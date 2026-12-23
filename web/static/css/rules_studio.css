@@ -1,0 +1,1859 @@
+    /* =====================================================================
+       PAYMENT RULES STUDIO — UNIFIED DESIGN SYSTEM (scoped to payment page)
+       ===================================================================== */
+    .payment-rules-scope {
+        --rs-font: var(--font-sans, 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif);
+        --rs-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        --rs-bg: #ffffff;
+        --rs-surface: #f8fafc;
+        --rs-surface-2: #f1f5f9;
+        --rs-border: #e5e7eb;
+        --rs-border-strong: #d1d5db;
+        --rs-text: #0f172a;
+        --rs-text-secondary: #475569;
+        --rs-text-muted: #64748b;
+        --rs-text-subtle: #94a3b8;
+        --rs-accent: #4f46e5;
+        --rs-accent-hover: #4338ca;
+        --rs-accent-soft: #eef2ff;
+        --rs-accent-border: #c7d2fe;
+        --rs-success: #047857;
+        --rs-success-soft: #ecfdf5;
+        --rs-success-border: #a7f3d0;
+        --rs-warning: #b45309;
+        --rs-warning-soft: #fffbeb;
+        --rs-warning-border: #fde68a;
+        --rs-danger: #b91c1c;
+        --rs-danger-soft: #fef2f2;
+        --rs-danger-border: #fecaca;
+        --rs-info: #1d4ed8;
+        --rs-info-soft: #eff6ff;
+        --rs-info-border: #bfdbfe;
+        --rs-violet: #6d28d9;
+        --rs-violet-soft: #f5f3ff;
+        --rs-violet-border: #ddd6fe;
+        --rs-cyan: #0e7490;
+        --rs-cyan-soft: #ecfeff;
+        --rs-cyan-border: #a5f3fc;
+        --rs-radius-sm: 6px;
+        --rs-radius-md: 8px;
+        --rs-radius-lg: 12px;
+        --rs-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+        --rs-shadow-md: 0 4px 16px rgba(15, 23, 42, 0.07);
+        font-family: var(--rs-font);
+        color: var(--rs-text);
+        font-size: 0.84rem;
+        line-height: 1.45;
+    }
+
+    /* Typography & shared controls */
+    .payment-rules-scope h1,
+    .payment-rules-scope h2,
+    .payment-rules-scope h3,
+    .payment-rules-scope h4,
+    .payment-rules-scope h5,
+    .payment-rules-scope h6 {
+        font-family: var(--rs-font);
+        color: var(--rs-text);
+        letter-spacing: -0.01em;
+    }
+    .payment-rules-scope h6 { font-size: 0.9rem; font-weight: 700; }
+    .payment-rules-scope h5 { font-size: 1rem; font-weight: 700; }
+    .payment-rules-scope .rs-section-title {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--rs-text);
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .payment-rules-scope .rs-subtitle {
+        font-size: 0.76rem;
+        color: var(--rs-text-muted);
+        line-height: 1.35;
+    }
+    .payment-rules-scope .rs-muted-label {
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--rs-text-muted);
+    }
+    .payment-rules-scope .form-label {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--rs-text-secondary);
+        margin-bottom: 0.25rem;
+    }
+    .payment-rules-scope .form-control-sm,
+    .payment-rules-scope .form-select-sm {
+        font-size: 0.78rem;
+        border-color: var(--rs-border);
+        border-radius: var(--rs-radius-sm);
+        color: var(--rs-text);
+    }
+    .payment-rules-scope .form-control:focus,
+    .payment-rules-scope .form-select:focus {
+        border-color: var(--rs-accent);
+        box-shadow: 0 0 0 0.16rem rgba(79, 70, 229, 0.14);
+    }
+    .payment-rules-scope .form-control::placeholder { color: var(--rs-text-subtle); }
+    .payment-rules-scope .btn {
+        font-family: var(--rs-font);
+        border-radius: var(--rs-radius-sm);
+    }
+    .payment-rules-scope .btn-sm {
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 0.34rem 0.7rem;
+    }
+    .payment-rules-scope .btn-primary {
+        background-color: var(--rs-accent);
+        border-color: var(--rs-accent);
+        color: #ffffff;
+    }
+    .payment-rules-scope .btn-primary:hover,
+    .payment-rules-scope .btn-primary:focus {
+        background-color: var(--rs-accent-hover);
+        border-color: var(--rs-accent-hover);
+        color: #ffffff;
+    }
+    .payment-rules-scope .btn-outline-primary {
+        color: var(--rs-accent);
+        border-color: var(--rs-accent-border);
+        background-color: transparent;
+    }
+    .payment-rules-scope .btn-outline-primary:hover,
+    .payment-rules-scope .btn-outline-primary:focus {
+        background-color: var(--rs-accent-soft);
+        border-color: var(--rs-accent);
+        color: var(--rs-accent-hover);
+    }
+    .payment-rules-scope .btn-success {
+        background-color: var(--rs-accent);
+        border-color: var(--rs-accent);
+    }
+    .payment-rules-scope .btn-success:hover,
+    .payment-rules-scope .btn-success:focus {
+        background-color: var(--rs-accent-hover);
+        border-color: var(--rs-accent-hover);
+    }
+    .payment-rules-scope .btn-outline-secondary {
+        color: var(--rs-text-secondary);
+        border-color: var(--rs-border);
+        background-color: var(--rs-bg);
+    }
+    .payment-rules-scope .btn-outline-secondary:hover {
+        background-color: var(--rs-surface);
+        color: var(--rs-text);
+        border-color: var(--rs-border-strong);
+    }
+    .payment-rules-scope .text-primary { color: var(--rs-accent) !important; }
+    .payment-rules-scope .text-success { color: var(--rs-success) !important; }
+    .payment-rules-scope .text-danger { color: var(--rs-danger) !important; }
+    .payment-rules-scope .font-monospace,
+    .payment-rules-scope code {
+        font-family: var(--rs-mono);
+    }
+    .payment-rules-scope .table {
+        --bs-table-bg: transparent;
+        font-size: 0.8rem;
+        color: var(--rs-text);
+    }
+    .payment-rules-scope .table thead th {
+        font-size: 0.67rem;
+        font-weight: 700;
+        letter-spacing: 0.045em;
+        text-transform: uppercase;
+        color: var(--rs-text-secondary);
+        background-color: var(--rs-surface);
+        border-bottom-color: var(--rs-border-strong);
+        white-space: nowrap;
+    }
+    .payment-rules-scope .table > :not(caption) > * > * {
+        border-color: var(--rs-border);
+    }
+    .payment-rules-scope .rs-panel {
+        background: var(--rs-bg);
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-radius-lg);
+        box-shadow: var(--rs-shadow-sm);
+    }
+    .payment-rules-scope .rs-soft-panel {
+        background: var(--rs-surface);
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-radius-md);
+    }
+
+    /* Workbook shell */
+    .payment-rules-scope .excel-workbook {
+        border: 1px solid var(--rs-border-strong);
+        border-radius: var(--rs-radius-lg);
+        background: var(--rs-bg);
+        overflow: hidden;
+        box-shadow: var(--rs-shadow-sm);
+    }
+    .payment-rules-scope .excel-ribbon {
+        background: var(--rs-surface);
+        border-bottom: 1px solid var(--rs-border);
+        padding: 10px 16px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+    .payment-rules-scope .excel-grid-wrap {
+        overflow-x: auto;
+        background: var(--rs-bg);
+    }
+    .payment-rules-scope .excel-grid {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.79rem;
+        font-family: var(--rs-font);
+    }
+    .payment-rules-scope .excel-grid th,
+    .payment-rules-scope .excel-grid td {
+        border: 1px solid var(--rs-border-strong);
+        padding: 5px 8px;
+        white-space: nowrap;
+    }
+    .payment-rules-scope .excel-col-letter {
+        background: var(--rs-surface-2);
+        color: var(--rs-text-secondary);
+        font-weight: 700;
+        text-align: center;
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.12s, color 0.12s;
+    }
+    .payment-rules-scope .excel-col-letter:hover {
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent-hover);
+    }
+    .payment-rules-scope .excel-col-letter.output-col {
+        background: var(--rs-success-soft);
+        color: var(--rs-success);
+        cursor: default;
+    }
+    .payment-rules-scope .excel-row-num {
+        background: var(--rs-surface-2);
+        color: var(--rs-text-secondary);
+        font-weight: 700;
+        text-align: center;
+        width: 36px;
+        user-select: none;
+    }
+    .payment-rules-scope .excel-cell-input {
+        width: 100%;
+        min-width: 90px;
+        border: none;
+        background: transparent;
+        font-family: var(--rs-mono);
+        font-size: 0.77rem;
+        padding: 2px 4px;
+        outline: none;
+        color: var(--rs-text);
+    }
+    .payment-rules-scope .excel-cell-input:focus {
+        background: var(--rs-info-soft);
+        box-shadow: inset 0 0 0 2px var(--rs-accent);
+    }
+    .payment-rules-scope .excel-output-cell {
+        background: var(--rs-success-soft);
+        font-family: var(--rs-mono);
+        font-weight: 700;
+        color: var(--rs-success);
+    }
+    /* Operation tabs */
+    .payment-rules-scope .op-rule-tabs {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+        padding: 3px;
+        background: var(--rs-surface-2);
+        border: 1px solid var(--rs-border-strong);
+        border-radius: 9px;
+        max-width: 100%;
+    }
+    .payment-rules-scope .op-rule-tab {
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--rs-text-secondary);
+        font-size: 0.77rem;
+        font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 7px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        transition: background 0.12s, color 0.12s, box-shadow 0.12s;
+    }
+    .payment-rules-scope .op-rule-tab:hover {
+        background: var(--rs-bg);
+        color: var(--rs-text);
+    }
+    .payment-rules-scope .op-rule-tab.active {
+        background: var(--rs-bg);
+        color: var(--rs-accent);
+        border-color: var(--rs-accent-border);
+        box-shadow: var(--rs-shadow-sm);
+    }
+    .payment-rules-scope .op-rule-tab .op-tab-dirty {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #f59e0b;
+        display: inline-block;
+        box-shadow: 0 0 0 2px var(--rs-warning-border);
+    }
+    .payment-rules-scope #btnResetCurrentOp { white-space: nowrap; }
+
+    /* Source chips & statuses */
+    .payment-rules-scope .col-map-source-chip {
+        font-size: 0.68rem;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 100px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        border: 1px solid var(--rs-border-strong);
+        background: var(--rs-surface);
+        color: var(--rs-text-secondary);
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+    .payment-rules-scope .col-map-source-chip.source-db { background: var(--rs-info-soft); border-color: var(--rs-info-border); color: var(--rs-info); }
+    .payment-rules-scope .col-map-source-chip.source-breakdown { background: var(--rs-success-soft); border-color: var(--rs-success-border); color: var(--rs-success); }
+    .payment-rules-scope .col-map-source-chip.source-fixed { background: var(--rs-warning-soft); border-color: var(--rs-warning-border); color: var(--rs-warning); }
+    .payment-rules-scope .col-map-source-chip.source-formula { background: var(--rs-violet-soft); border-color: var(--rs-violet-border); color: var(--rs-violet); }
+    .payment-rules-scope .col-map-source-chip.source-default { background: var(--rs-surface-2); border-color: var(--rs-border-strong); color: var(--rs-text-secondary); }
+    .payment-rules-scope .col-map-source-chip.source-export { background: var(--rs-cyan-soft); border-color: var(--rs-cyan-border); color: var(--rs-cyan); }
+    .payment-rules-scope .col-map-source-chip.source-blank { background: var(--rs-surface); border-color: var(--rs-border); color: var(--rs-text-subtle); }
+    .payment-rules-scope .col-map-status-ok { background: var(--rs-success-soft); color: var(--rs-success); border: 1px solid var(--rs-success-border); }
+    .payment-rules-scope .col-map-status-warn { background: var(--rs-warning-soft); color: var(--rs-warning); border: 1px solid var(--rs-warning-border); }
+    .payment-rules-scope .col-map-status-error { background: var(--rs-danger-soft); color: var(--rs-danger); border: 1px solid var(--rs-danger-border); }
+    .payment-rules-scope .col-map-row-warn { background: var(--rs-warning-soft); }
+    .payment-rules-scope .col-map-row-error { background: var(--rs-danger-soft); }
+
+    /* Sticky action bar & steps */
+    .payment-rules-scope .rules-sticky-bar {
+        position: sticky;
+        top: 106px;
+        z-index: 1020;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(8px);
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-radius-lg);
+        padding: 10px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+        box-shadow: var(--rs-shadow-md);
+    }
+    .payment-rules-scope .rules-step-indicator {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        flex-wrap: wrap;
+    }
+    .payment-rules-scope .rules-step {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        border: 1px solid transparent;
+        background: transparent;
+        color: var(--rs-text-muted);
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 5px 9px;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+    .payment-rules-scope button.rules-step:hover {
+        background: var(--rs-surface-2);
+        color: var(--rs-text);
+    }
+    .payment-rules-scope .rules-step-num {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.66rem;
+        font-weight: 800;
+        background: var(--rs-border);
+        color: var(--rs-text-secondary);
+    }
+    .payment-rules-scope .rules-step.is-done { color: var(--rs-success); }
+    .payment-rules-scope .rules-step.is-done .rules-step-num { background: var(--rs-success-soft); color: var(--rs-success); }
+    .payment-rules-scope .rules-step.is-active {
+        background: var(--rs-accent-soft);
+        border-color: var(--rs-accent-border);
+        color: var(--rs-accent-hover);
+        box-shadow: var(--rs-shadow-sm);
+    }
+    .payment-rules-scope .rules-step.is-active .rules-step-num { background: var(--rs-accent); color: #ffffff; }
+    .payment-rules-scope .rules-step-sep { color: var(--rs-border-strong); font-size: 0.58rem; }
+
+    /* Operation context header */
+    .payment-rules-scope .operation-context-header {
+        background: linear-gradient(180deg, var(--rs-bg) 0%, var(--rs-surface) 100%);
+        border-bottom: 1px solid var(--rs-border);
+        padding: 14px 18px;
+    }
+    .payment-rules-scope .operation-context-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+
+    /* Column sources groups & bulk actions */
+    .payment-rules-scope .col-map-bulk-bar {
+        background: var(--rs-surface);
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-radius-md);
+        padding: 8px 10px;
+    }
+    .payment-rules-scope .col-map-group-row td {
+        background: var(--rs-surface-2);
+        border-top: 1px solid var(--rs-border-strong);
+        padding: 6px 10px !important;
+    }
+    .payment-rules-scope .col-map-group-row:first-child td { border-top: none; }
+    .payment-rules-scope .col-map-required-badge {
+        background: var(--rs-danger-soft);
+        color: var(--rs-danger);
+        border: 1px solid var(--rs-danger-border);
+        font-size: 0.64rem;
+        font-weight: 700;
+    }
+    .payment-rules-scope .col-map-row-required > td:first-child { box-shadow: inset 2px 0 0 #c7d2fe; }
+
+    /* Full output preview table */
+    .payment-rules-scope .rs-preview-scroll {
+        max-height: 430px;
+        overflow: auto;
+    }
+    .payment-rules-scope .rs-preview-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+    .payment-rules-scope .rs-preview-table td {
+        vertical-align: middle;
+    }
+    .payment-rules-scope .rs-preview-value {
+        font-family: var(--rs-mono);
+        font-weight: 700;
+        color: var(--rs-text);
+        word-break: break-word;
+        min-width: 140px;
+    }
+    .payment-rules-scope .rs-preview-row-override td {
+        background: #fffbeb;
+    }
+    .payment-rules-scope .rs-override-badge {
+        background: var(--rs-warning-soft);
+        color: var(--rs-warning);
+        border: 1px solid var(--rs-warning-border);
+        font-size: 0.62rem;
+        font-weight: 700;
+    }
+    .payment-rules-scope .rs-conditional-banner {
+        background: var(--rs-warning-soft);
+        border: 1px solid var(--rs-warning-border);
+        color: var(--rs-warning);
+        border-radius: var(--rs-radius-md);
+        padding: 7px 10px;
+        font-size: 0.75rem;
+    }
+    .payment-rules-scope .rs-conditional-banner.is-none {
+        background: var(--rs-surface);
+        border-color: var(--rs-border);
+        color: var(--rs-text-muted);
+    }
+
+    /* Conditional rules list */
+    .payment-rules-scope .pay-rules-list-host {
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-radius-lg);
+        background: var(--rs-bg);
+        overflow: hidden;
+        box-shadow: var(--rs-shadow-sm);
+    }
+    /* Neutralize the legacy card styling when the conditional list uses table rows. */
+    .payment-rules-scope tr.rule-card,
+    .payment-rules-scope tr.rule-card:hover,
+    .payment-rules-scope tr.rule-card.is-disabled-card {
+        display: table-row;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        box-shadow: none;
+        transform: none;
+        opacity: 1;
+        transition: none;
+    }
+    .payment-rules-scope .pay-rules-table { margin: 0; }
+    .payment-rules-scope .pay-rules-table td {
+        vertical-align: middle;
+        padding: 0.7rem 0.75rem;
+    }
+    .payment-rules-scope .pay-rules-table thead th { padding: 0.55rem 0.75rem; }
+    .payment-rules-scope .pay-rule-row { transition: background 0.12s; }
+    .payment-rules-scope .pay-rule-row:hover td { background: var(--rs-surface); }
+    .payment-rules-scope .pay-rule-row.is-disabled td { background: #fcfcfd; color: var(--rs-text-muted); }
+    .payment-rules-scope .pay-rule-row.is-disabled .pay-rule-title { color: var(--rs-text-muted); }
+    .payment-rules-scope .pay-rule-title {
+        font-size: 0.85rem;
+        font-weight: 700;
+        color: var(--rs-text);
+        line-height: 1.3;
+    }
+    .payment-rules-scope .pay-rule-desc {
+        font-size: 0.74rem;
+        color: var(--rs-text-muted);
+        line-height: 1.35;
+        margin-top: 2px;
+        max-width: 360px;
+    }
+    .payment-rules-scope .pay-rule-id {
+        font-family: var(--rs-mono);
+        font-size: 0.64rem;
+        color: var(--rs-text-subtle);
+        margin-top: 3px;
+    }
+    .payment-rules-scope .pay-rule-op-badge {
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent-hover);
+        border: 1px solid var(--rs-accent-border);
+        font-size: 0.68rem;
+        font-weight: 700;
+        border-radius: 999px;
+        padding: 0.2rem 0.55rem;
+    }
+    .payment-rules-scope .pay-logic-chip {
+        display: inline-flex;
+        align-items: center;
+        font-size: 0.64rem;
+        font-weight: 800;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        padding: 0.14rem 0.48rem;
+        border-radius: 999px;
+        border: 1px solid transparent;
+    }
+    .payment-rules-scope .pay-logic-chip.and { background: var(--rs-info-soft); color: var(--rs-info); border-color: var(--rs-info-border); }
+    .payment-rules-scope .pay-logic-chip.or { background: var(--rs-warning-soft); color: var(--rs-warning); border-color: var(--rs-warning-border); }
+    .payment-rules-scope .pay-rule-condition-list,
+    .payment-rules-scope .pay-rule-action-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        margin-top: 0.35rem;
+    }
+    .payment-rules-scope .condition-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        padding: 0.16rem 0.5rem;
+        border-radius: 999px;
+        border: 1px solid var(--rs-border);
+        background: var(--rs-surface);
+        font-family: var(--rs-mono);
+        font-size: 0.68rem;
+        line-height: 1.4;
+        max-width: 100%;
+        word-break: break-word;
+    }
+    .payment-rules-scope .condition-pill .cond-col { color: var(--rs-info); font-weight: 700; }
+    .payment-rules-scope .condition-pill .cond-op { color: var(--rs-warning); font-weight: 600; }
+    .payment-rules-scope .condition-pill .cond-val { color: var(--rs-success); font-weight: 600; }
+    .payment-rules-scope .pay-rule-action-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.32rem;
+        padding: 0.16rem 0.5rem;
+        border-radius: var(--rs-radius-sm);
+        border: 1px solid var(--rs-border);
+        background: var(--rs-surface);
+        font-size: 0.68rem;
+        max-width: 100%;
+    }
+    .payment-rules-scope .pay-rule-action-label {
+        font-weight: 700;
+        color: var(--rs-success);
+        white-space: nowrap;
+    }
+    .payment-rules-scope .pay-rule-action-chip code {
+        color: var(--rs-text);
+        font-size: 0.67rem;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 220px;
+        background: transparent;
+        padding: 0;
+    }
+    .payment-rules-scope .pay-rule-status {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        white-space: nowrap;
+    }
+    .payment-rules-scope .pay-rule-status .form-check-input { cursor: pointer; margin: 0; }
+    .payment-rules-scope .pay-rule-status-label {
+        font-size: 0.71rem;
+        font-weight: 700;
+    }
+    .payment-rules-scope .pay-rule-status-label.is-active { color: var(--rs-success); }
+    .payment-rules-scope .pay-rule-status-label.is-disabled { color: var(--rs-text-muted); }
+    .payment-rules-scope .pay-rules-no-match {
+        border: 1px dashed var(--rs-border-strong);
+        border-radius: var(--rs-radius-lg);
+        background: var(--rs-surface);
+        color: var(--rs-text-muted);
+        padding: 1.25rem;
+        text-align: center;
+        font-size: 0.78rem;
+    }
+    .payment-rules-scope .pay-rules-empty {
+        padding: 2rem 1rem;
+        text-align: center;
+        color: var(--rs-text-muted);
+    }
+    .payment-rules-scope .pay-rules-empty i { font-size: 1.6rem; color: var(--rs-accent-border); display: block; margin-bottom: 0.5rem; }
+    .payment-rules-scope .pay-rules-empty h6 { font-size: 0.88rem; margin-bottom: 0.25rem; }
+    .payment-rules-scope .pay-rules-empty p { font-size: 0.76rem; margin: 0; }
+
+    /* Conditional rule builder modal */
+    .payment-rules-scope .rs-builder-modal .modal-content {
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-radius-lg);
+        overflow: hidden;
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.18);
+    }
+    .payment-rules-scope .rs-builder-modal .modal-header {
+        background: linear-gradient(180deg, var(--rs-bg) 0%, var(--rs-surface) 100%);
+        border-bottom: 1px solid var(--rs-border);
+        padding: 14px 20px;
+    }
+    .payment-rules-scope .rs-builder-modal .modal-body {
+        padding: 18px 20px;
+        background: var(--rs-bg);
+        max-height: 72vh;
+        overflow-y: auto;
+    }
+    .payment-rules-scope .rs-builder-modal .modal-footer {
+        background: var(--rs-surface);
+        border-top: 1px solid var(--rs-border);
+        padding: 10px 20px;
+    }
+    .payment-rules-scope .rs-builder-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .payment-rules-scope .rs-builder-step {
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-radius-md);
+        background: var(--rs-bg);
+        padding: 12px 14px;
+        margin-bottom: 12px;
+    }
+    .payment-rules-scope .rs-builder-step-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+    }
+    .payment-rules-scope .rs-builder-step-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--rs-text);
+    }
+    .payment-rules-scope .rs-builder-step-num {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent-hover);
+        border: 1px solid var(--rs-accent-border);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.68rem;
+        font-weight: 800;
+    }
+    .payment-rules-scope .rs-builder-step-hint {
+        font-size: 0.72rem;
+        color: var(--rs-text-muted);
+    }
+    .payment-rules-scope .pay-filter-row {
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-radius-md);
+        background: var(--rs-surface);
+        padding: 9px 10px;
+        margin-bottom: 8px;
+    }
+    .payment-rules-scope .pay-filter-row-head {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-bottom: 6px;
+    }
+    .payment-rules-scope .pay-filter-row-head .pay-logic-chip { font-size: 0.6rem; }
+    .payment-rules-scope .pay-filter-fields {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .payment-rules-scope .pay-filter-field { flex: 1 1 160px; min-width: 130px; }
+    .payment-rules-scope .pay-filter-field.is-op { flex: 0 1 190px; }
+    .payment-rules-scope .pay-filter-field.is-value { flex: 1 1 180px; }
+    .payment-rules-scope .pay-filter-remove { flex: 0 0 auto; }
+    .payment-rules-scope .pay-filter-sample {
+        margin-top: 6px;
+        font-size: 0.69rem;
+        color: var(--rs-text-muted);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+    }
+    .payment-rules-scope .pay-filter-sample code {
+        color: var(--rs-text-secondary);
+        background: var(--rs-bg);
+        border: 1px solid var(--rs-border);
+        border-radius: 4px;
+        padding: 1px 5px;
+        font-size: 0.68rem;
+    }
+    .payment-rules-scope .pay-filter-sample .sample-state { font-weight: 700; }
+    .payment-rules-scope .pay-filter-sample.is-match .sample-state { color: var(--rs-success); }
+    .payment-rules-scope .pay-filter-sample.is-miss .sample-state { color: var(--rs-warning); }
+    .payment-rules-scope .rs-token-palette {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        padding: 8px;
+        background: var(--rs-surface);
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-radius-md);
+        margin-bottom: 10px;
+    }
+    .payment-rules-scope .rs-token-btn {
+        border: 1px solid var(--rs-border-strong);
+        background: var(--rs-bg);
+        color: var(--rs-text-secondary);
+        border-radius: 999px;
+        font-family: var(--rs-mono);
+        font-size: 0.66rem;
+        font-weight: 600;
+        padding: 2px 8px;
+        cursor: pointer;
+        transition: all 0.12s;
+    }
+    .payment-rules-scope .rs-token-btn:hover {
+        background: var(--rs-accent-soft);
+        border-color: var(--rs-accent-border);
+        color: var(--rs-accent-hover);
+    }
+    .payment-rules-scope .rs-builder-summary {
+        background: var(--rs-surface);
+        border: 1px dashed var(--rs-border-strong);
+        border-radius: var(--rs-radius-md);
+        padding: 10px 12px;
+        font-size: 0.75rem;
+        color: var(--rs-text-secondary);
+    }
+    .payment-rules-scope .rs-builder-summary strong { color: var(--rs-text); }
+    .payment-rules-scope .rs-builder-summary code {
+        color: var(--rs-accent-hover);
+        font-size: 0.7rem;
+    }
+    .payment-rules-scope .rs-test-result {
+        border-radius: var(--rs-radius-md);
+        font-size: 0.76rem;
+        padding: 10px 12px;
+        border: 1px solid var(--rs-border);
+        background: var(--rs-surface);
+    }
+    .payment-rules-scope .rs-test-result.is-match {
+        background: var(--rs-success-soft);
+        border-color: var(--rs-success-border);
+        color: #14532d;
+    }
+    .payment-rules-scope .rs-test-result.is-miss {
+        background: var(--rs-warning-soft);
+        border-color: var(--rs-warning-border);
+        color: #78350f;
+    }
+    .payment-rules-scope .rs-test-result.is-error {
+        background: var(--rs-danger-soft);
+        border-color: var(--rs-danger-border);
+        color: #7f1d1d;
+    }
+    .payment-rules-scope .rs-test-output-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 6px;
+        margin-top: 8px;
+    }
+    .payment-rules-scope .rs-test-output {
+        background: rgba(255, 255, 255, 0.75);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: var(--rs-radius-sm);
+        padding: 5px 8px;
+        font-size: 0.7rem;
+    }
+    .payment-rules-scope .rs-test-output-label {
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--rs-text-muted);
+        display: block;
+    }
+    .payment-rules-scope .rs-test-output code {
+        color: var(--rs-text);
+        word-break: break-word;
+    }
+    .payment-rules-scope .rs-condition-check-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 7px;
+    }
+    .payment-rules-scope .rs-condition-check {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.66rem;
+        font-family: var(--rs-mono);
+        padding: 1px 6px;
+        border-radius: 999px;
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        background: rgba(255, 255, 255, 0.7);
+    }
+    .payment-rules-scope .rs-condition-check.is-pass { color: var(--rs-success); }
+    .payment-rules-scope .rs-condition-check.is-fail { color: var(--rs-accent-hover); }
+
+    /* Conditional rules controls, filter chips & preview refinements */
+    .payment-rules-scope #paymentCondRulesSection .studio-controls-bar {
+        background: var(--rs-bg);
+        border: 1px solid var(--rs-border);
+        border-radius: var(--rs-radius-lg);
+        padding: 0.75rem 1rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.85rem;
+        flex-wrap: wrap;
+        box-shadow: var(--rs-shadow-sm);
+    }
+    .payment-rules-scope .studio-controls-bar .search-box-wrap {
+        position: relative;
+        flex: 1 1 220px;
+        min-width: 220px;
+        max-width: 420px;
+    }
+    .payment-rules-scope .search-input-field {
+        width: 100%;
+        font-size: 0.8rem;
+        padding: 0.45rem 0.85rem 0.45rem 2.1rem;
+        border: 1px solid var(--rs-border-strong);
+        border-radius: var(--rs-radius-md);
+        background-color: var(--rs-bg);
+        color: var(--rs-text);
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .payment-rules-scope .search-input-field:focus {
+        border-color: var(--rs-accent);
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+    }
+    .payment-rules-scope .search-icon-pos {
+        position: absolute;
+        left: 0.8rem;
+        top: 50%;
+        transform: translateY(-50%);
+        font-size: 0.78rem;
+        color: var(--rs-text-subtle);
+        pointer-events: none;
+    }
+    .payment-rules-scope .cat-chips-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+    .payment-rules-scope .cat-chip-btn {
+        background: var(--rs-bg);
+        border: 1px solid var(--rs-border);
+        color: var(--rs-text-secondary);
+        font-size: 0.72rem;
+        font-weight: 600;
+        padding: 0.28rem 0.62rem;
+        border-radius: 999px;
+        cursor: pointer;
+        transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .payment-rules-scope .cat-chip-btn:hover {
+        background: var(--rs-surface);
+        color: var(--rs-text);
+        border-color: var(--rs-border-strong);
+    }
+    .payment-rules-scope .cat-chip-btn.active {
+        background: var(--rs-accent);
+        border-color: var(--rs-accent);
+        color: #ffffff;
+    }
+    .payment-rules-scope .pay-rule-filter-btn {
+        font-size: 0.72rem;
+        font-weight: 600;
+    }
+    .payment-rules-scope .pay-rule-filter-btn.active {
+        background: var(--rs-accent);
+        border-color: var(--rs-accent);
+        color: #ffffff;
+    }
+    .payment-rules-scope .rs-preview-table {
+        font-size: 0.78rem;
+    }
+    .payment-rules-scope .text-warning-emphasis {
+        color: var(--rs-warning) !important;
+    }
+    .payment-rules-scope .rs-builder-modal .rs-token-palette {
+        max-height: 128px;
+        overflow-y: auto;
+    }
+    .payment-rules-scope .rs-builder-modal .rs-test-result code {
+        color: var(--rs-text);
+        word-break: break-word;
+    }
+    .payment-rules-scope .rs-builder-modal .rs-test-result.is-match code {
+        color: #14532d;
+    }
+    .payment-rules-scope .rs-builder-modal .rs-builder-summary code {
+        white-space: normal;
+    }
+    .payment-rules-scope .pay-rules-table th:last-child,
+    .payment-rules-scope .pay-rules-table td:last-child {
+        padding-right: 0.9rem;
+    }
+    .payment-rules-scope .pay-rule-condition-list .pay-logic-chip {
+        font-size: 0.58rem;
+    }
+
+    /* =====================================================================
+       VISUAL REFINEMENT PASS
+       Calmer surfaces, softer tags, clearer hierarchy. Scoped to the Studio.
+       ===================================================================== */
+
+    /* Sticky bar & steps */
+    .payment-rules-scope .rules-sticky-bar {
+        padding: 8px 10px 8px 12px;
+        border-radius: 12px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    }
+    .payment-rules-scope .rules-step-indicator { gap: 2px; }
+    .payment-rules-scope .rules-step {
+        font-size: 0.76rem;
+        font-weight: 600;
+        padding: 5px 10px 5px 6px;
+        gap: 7px;
+        border-radius: 8px;
+        color: var(--rs-text-subtle);
+    }
+    .payment-rules-scope button.rules-step:hover {
+        background: var(--rs-surface);
+        color: var(--rs-text-secondary);
+    }
+    .payment-rules-scope .rules-step-num {
+        width: 22px;
+        height: 22px;
+        font-size: 0.68rem;
+        font-weight: 700;
+        background: var(--rs-surface-2);
+        color: var(--rs-text-muted);
+    }
+    .payment-rules-scope .rules-step.is-done { color: var(--rs-success); }
+    .payment-rules-scope .rules-step.is-active {
+        background: var(--rs-accent-soft);
+        border-color: transparent;
+        color: var(--rs-accent-hover);
+        box-shadow: none;
+    }
+    .payment-rules-scope .rules-step.is-active .rules-step-num {
+        background: var(--rs-accent);
+        color: #ffffff;
+    }
+    .payment-rules-scope .rules-step-sep { color: #cbd5e1; font-size: 0.55rem; }
+    .payment-rules-scope #paymentRulesSaveState {
+        font-size: 0.76rem !important;
+        font-weight: 500 !important;
+        display: inline-flex;
+        align-items: center;
+        color: var(--rs-text-muted);
+    }
+    .payment-rules-scope #paymentRulesSaveState::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+        opacity: 0.65;
+        margin-right: 6px;
+        display: inline-block;
+        flex-shrink: 0;
+    }
+    .payment-rules-scope #paymentRulesSaveState.text-success { color: var(--rs-success) !important; }
+    .payment-rules-scope #paymentRulesSaveState.text-warning-emphasis { color: var(--rs-warning) !important; }
+    .payment-rules-scope #paymentRulesDirtyBadge {
+        background: var(--rs-warning-soft) !important;
+        color: var(--rs-warning) !important;
+        border: none !important;
+        border-radius: 6px;
+        font-size: 0.68rem;
+        font-weight: 600;
+        padding: 0.25rem 0.5rem;
+    }
+    .payment-rules-scope #btnDiscardRuleChanges {
+        background: transparent;
+        border-color: transparent;
+        color: var(--rs-text-secondary);
+    }
+    .payment-rules-scope #btnDiscardRuleChanges:hover:not(:disabled) {
+        background: var(--rs-surface);
+        border-color: transparent;
+        color: var(--rs-text);
+    }
+    .payment-rules-scope #btnSavePaymentRules {
+        border-radius: 8px;
+        box-shadow: 0 1px 2px rgba(79, 70, 229, 0.25) !important;
+    }
+
+    /* Soft badge language (replaces bordered pills) */
+    .payment-rules-scope .badge.bg-secondary-subtle {
+        background: var(--rs-surface-2) !important;
+        color: var(--rs-text-muted) !important;
+        border: none !important;
+        font-weight: 600;
+        font-size: 0.64rem;
+        padding: 0.16rem 0.42rem;
+        border-radius: 5px;
+    }
+    .payment-rules-scope .badge.bg-light.text-secondary.border,
+    .payment-rules-scope .badge.bg-light.text-dark.border {
+        background: var(--rs-surface-2) !important;
+        color: var(--rs-text-muted) !important;
+        border: none !important;
+        font-weight: 600;
+        font-size: 0.62rem;
+        padding: 0.14rem 0.4rem;
+        border-radius: 5px;
+    }
+
+    /* Conditional rules toggle */
+    .payment-rules-scope [data-bs-target="#paymentCondRulesBody"] {
+        background: var(--rs-bg);
+        border-color: var(--rs-border);
+        color: var(--rs-text-secondary);
+        font-weight: 600;
+        box-shadow: var(--rs-shadow-sm);
+    }
+    .payment-rules-scope [data-bs-target="#paymentCondRulesBody"]:hover {
+        background: var(--rs-surface);
+        border-color: var(--rs-border-strong);
+        color: var(--rs-text);
+    }
+
+    /* Workbook shell, operation tabs & active operation context */
+    .payment-rules-scope .excel-workbook {
+        border: 1px solid var(--rs-border);
+        border-radius: 14px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .payment-rules-scope .excel-ribbon {
+        background: var(--rs-bg);
+        padding: 10px 14px;
+        gap: 10px;
+    }
+    .payment-rules-scope .op-rule-tabs {
+        padding: 3px;
+        gap: 2px;
+        background: var(--rs-surface);
+        border: 1px solid var(--rs-border);
+        border-radius: 9px;
+    }
+    .payment-rules-scope .op-rule-tab {
+        font-size: 0.77rem;
+        font-weight: 600;
+        color: var(--rs-text-muted);
+        padding: 5px 13px;
+        border-radius: 7px;
+        border: 1px solid transparent;
+    }
+    .payment-rules-scope .op-rule-tab:hover {
+        background: rgba(255, 255, 255, 0.7);
+        color: var(--rs-text);
+    }
+    .payment-rules-scope .op-rule-tab.active {
+        background: var(--rs-bg);
+        color: var(--rs-accent);
+        border-color: var(--rs-border);
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+    .payment-rules-scope .operation-context-header {
+        background: var(--rs-bg);
+        padding: 12px 16px;
+    }
+    .payment-rules-scope .operation-context-icon {
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent);
+        font-size: 0.88rem;
+    }
+    .payment-rules-scope .operation-context-header .text-uppercase {
+        font-size: 0.64rem !important;
+        letter-spacing: 0.07em !important;
+        color: var(--rs-text-subtle) !important;
+    }
+    .payment-rules-scope #operationContextName {
+        font-size: 1.02rem;
+        letter-spacing: -0.01em;
+    }
+    .payment-rules-scope #operationContextStatus {
+        border: none !important;
+        font-size: 0.64rem;
+        font-weight: 600;
+        padding: 0.2rem 0.45rem;
+        border-radius: 5px;
+    }
+    .payment-rules-scope #operationContextMeta { font-size: 0.76rem; }
+
+    /* Column Sources workspace */
+    .payment-rules-scope #excelSheet4 { padding: 18px 20px 20px !important; }
+    .payment-rules-scope #excelSheet4 h6 { font-size: 0.95rem; letter-spacing: -0.01em; }
+    .payment-rules-scope #excelSheet4 h6 i { color: var(--rs-accent) !important; }
+    .payment-rules-scope #excelSheet4 .text-muted { color: var(--rs-text-muted) !important; }
+    .payment-rules-scope #excelSheet4 .btn-link { color: var(--rs-accent); font-weight: 600; }
+
+    .payment-rules-scope #colMapValidationSummary {
+        border: 1px solid transparent;
+        border-radius: 9px;
+        padding: 8px 12px !important;
+        margin-bottom: 12px !important;
+        align-items: center !important;
+        gap: 8px !important;
+        background: var(--rs-surface);
+    }
+    .payment-rules-scope #colMapValidationSummary .small {
+        font-size: 0.76rem !important;
+        font-weight: 500 !important;
+        line-height: 1.4;
+    }
+    .payment-rules-scope #colMapValidationSummary.alert-warning {
+        background: var(--rs-warning-soft);
+        border-color: var(--rs-warning-border);
+    }
+    .payment-rules-scope #colMapValidationSummary.alert-success {
+        background: var(--rs-success-soft);
+        border-color: var(--rs-success-border);
+    }
+    .payment-rules-scope #colMapValidationSummary.alert-danger {
+        background: var(--rs-danger-soft);
+        border-color: var(--rs-danger-border);
+    }
+    .payment-rules-scope #colMapValidationSummary > i { margin-top: 0 !important; font-size: 0.8rem; }
+
+    .payment-rules-scope .col-map-bulk-bar {
+        background: var(--rs-surface);
+        border: 1px solid var(--rs-border);
+        border-radius: 10px;
+        padding: 7px 10px !important;
+        margin-bottom: 12px !important;
+        row-gap: 6px !important;
+    }
+    .payment-rules-scope #colMapBulkBar > span:first-child {
+        color: var(--rs-text-subtle) !important;
+        font-size: 0.62rem !important;
+        letter-spacing: 0.08em !important;
+        padding-right: 2px;
+    }
+    .payment-rules-scope #colMapBulkBar .btn {
+        font-size: 0.74rem;
+        font-weight: 600;
+        padding: 0.28rem 0.6rem;
+        border-color: var(--rs-border);
+        background: var(--rs-bg);
+        color: var(--rs-text-secondary);
+        border-radius: 7px;
+    }
+    .payment-rules-scope #colMapBulkBar .btn:hover {
+        background: var(--rs-surface-2);
+        border-color: var(--rs-border-strong);
+        color: var(--rs-text);
+    }
+    .payment-rules-scope #colMapBulkBar .btn.text-danger { color: var(--rs-text-secondary) !important; }
+    .payment-rules-scope #colMapBulkBar .btn.text-danger:hover {
+        color: var(--rs-danger) !important;
+        background: var(--rs-danger-soft) !important;
+        border-color: var(--rs-danger-border) !important;
+    }
+    .payment-rules-scope #colMapBulkBar .form-select {
+        font-size: 0.74rem;
+        border-color: var(--rs-border);
+        background-color: var(--rs-bg);
+        border-radius: 7px;
+    }
+
+    /* Column mapping table */
+    .payment-rules-scope #excelSheet4 > .table-responsive {
+        border: 1px solid var(--rs-border) !important;
+        border-radius: 10px !important;
+        background: var(--rs-bg);
+    }
+    .payment-rules-scope #excelSheet4 > .table-responsive > .table {
+        margin-bottom: 0;
+        --bs-table-hover-bg: transparent;
+    }
+    .payment-rules-scope #excelSheet4 > .table-responsive > .table > thead > tr > th {
+        background: var(--rs-surface);
+        color: var(--rs-text-muted);
+        font-size: 0.65rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--rs-border);
+        white-space: nowrap;
+    }
+    .payment-rules-scope #templateColumnMapBody > tr[data-col-map-row] > td {
+        padding: 9px 10px;
+        vertical-align: middle;
+        border-bottom: 1px solid #eef2f6;
+        font-size: 0.8rem;
+        background-color: var(--rs-bg);
+    }
+    .payment-rules-scope #templateColumnMapBody > tr[data-col-map-row]:last-child > td { border-bottom: none; }
+    .payment-rules-scope #templateColumnMapBody > tr[data-col-map-row]:hover > td { background-color: #fafbfc; }
+    .payment-rules-scope #templateColumnMapBody > tr[data-col-map-row] > td:first-child {
+        color: var(--rs-text-subtle);
+        font-size: 0.7rem;
+        font-weight: 600;
+    }
+    .payment-rules-scope #templateColumnMapBody > tr.col-map-row-warn > td { background-color: #fffdf7; }
+    .payment-rules-scope #templateColumnMapBody > tr.col-map-row-warn:hover > td { background-color: #fffaf0; }
+    .payment-rules-scope #templateColumnMapBody > tr.col-map-row-error > td { background-color: #fffafa; }
+
+    .payment-rules-scope #templateColumnMapBody > tr.col-map-group-row > td {
+        background: var(--rs-surface);
+        border-top: 1px solid var(--rs-border);
+        border-bottom: 1px solid #eef2f6;
+        padding: 6px 10px !important;
+    }
+    .payment-rules-scope .col-map-group-row i { color: var(--rs-text-subtle) !important; font-size: 0.66rem; }
+    .payment-rules-scope .col-map-group-row .fw-bold.text-dark {
+        color: var(--rs-text-muted) !important;
+        font-size: 0.65rem !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.08em !important;
+    }
+    .payment-rules-scope .col-map-group-row .badge {
+        background: transparent !important;
+        border: none !important;
+        color: var(--rs-text-subtle) !important;
+        padding: 0 !important;
+        font-size: 0.68rem !important;
+        font-weight: 600 !important;
+        box-shadow: none;
+    }
+    .payment-rules-scope .col-map-group-row .text-muted.small {
+        font-size: 0.72rem !important;
+        color: var(--rs-text-subtle) !important;
+    }
+
+    .payment-rules-scope #templateColumnMapBody [data-col-map-row] td:nth-child(2) .fw-bold.text-dark {
+        font-size: 0.81rem;
+        font-weight: 600;
+        color: var(--rs-text) !important;
+    }
+    .payment-rules-scope [data-col-map-row] [aria-label="required"] {
+        color: var(--rs-danger) !important;
+        font-weight: 600;
+        font-size: 0.82rem;
+    }
+    .payment-rules-scope .col-map-required-badge {
+        background: #fff1f2;
+        color: #be123c;
+        border: none;
+        font-size: 0.6rem;
+        font-weight: 600;
+        padding: 0.14rem 0.4rem;
+        border-radius: 5px;
+    }
+    .payment-rules-scope [data-col-map-row] .badge.bg-primary-subtle {
+        background: var(--rs-accent-soft) !important;
+        color: var(--rs-accent) !important;
+        border: none !important;
+        font-size: 0.6rem;
+        font-weight: 600;
+        padding: 0.14rem 0.4rem;
+        border-radius: 5px;
+    }
+    .payment-rules-scope [data-col-map-row] .badge.bg-secondary-subtle {
+        background: var(--rs-surface-2) !important;
+        color: var(--rs-text-muted) !important;
+        border: none !important;
+        font-size: 0.6rem;
+        font-weight: 600;
+        padding: 0.14rem 0.4rem;
+        border-radius: 5px;
+    }
+    .payment-rules-scope [data-col-map-row] .form-select-sm,
+    .payment-rules-scope [data-col-map-row] .form-control-sm {
+        font-size: 0.76rem;
+        min-height: 30px;
+        padding-top: 0.28rem;
+        padding-bottom: 0.28rem;
+        border-color: var(--rs-border);
+        border-radius: 7px;
+        background-color: var(--rs-bg);
+        color: var(--rs-text-secondary);
+    }
+    .payment-rules-scope [data-col-map-row] td:nth-child(3) > .d-flex > .form-select:first-child {
+        max-width: 190px;
+        min-height: 26px;
+        padding-top: 0.18rem;
+        padding-bottom: 0.18rem;
+        background-color: var(--rs-surface);
+        border-color: #eef2f6;
+        color: var(--rs-text-muted);
+        font-size: 0.71rem;
+        font-weight: 600;
+    }
+    .payment-rules-scope [data-col-map-row] td:nth-child(3) > .d-flex > .form-select:first-child:hover {
+        background-color: var(--rs-surface-2);
+        border-color: var(--rs-border);
+        color: var(--rs-text-secondary);
+    }
+    .payment-rules-scope [data-col-map-row] td:nth-child(3) .text-muted.small {
+        font-size: 0.73rem !important;
+        color: var(--rs-text-muted) !important;
+        line-height: 1.35;
+        padding: 1px 0;
+    }
+    .payment-rules-scope [data-col-map-row] td:nth-child(3) .form-text {
+        font-size: 0.68rem !important;
+        color: var(--rs-text-subtle) !important;
+        margin-top: 0 !important;
+        line-height: 1.3;
+    }
+    .payment-rules-scope .col-map-source-chip {
+        border: none;
+        border-radius: 5px;
+        font-size: 0.63rem;
+        font-weight: 600;
+        padding: 0.15rem 0.42rem;
+    }
+    .payment-rules-scope [data-col-map-row] [data-col-map-preview] {
+        font-size: 0.76rem;
+        font-weight: 600;
+        color: var(--rs-text);
+    }
+    .payment-rules-scope .col-map-status-ok,
+    .payment-rules-scope .col-map-status-warn,
+    .payment-rules-scope .col-map-status-error {
+        border: none;
+        font-size: 0.61rem;
+        font-weight: 600;
+        padding: 0.14rem 0.4rem;
+        border-radius: 5px;
+        letter-spacing: 0.01em;
+    }
+    .payment-rules-scope [data-col-map-row] .btn-link { color: var(--rs-text-subtle) !important; }
+    .payment-rules-scope [data-col-map-row] .btn-link:hover { color: var(--rs-text-secondary) !important; }
+    .payment-rules-scope [data-col-map-warning] {
+        font-size: 0.68rem !important;
+        line-height: 1.35;
+        color: var(--rs-warning) !important;
+        font-weight: 500;
+    }
+    .payment-rules-scope [data-col-map-warning]:empty { display: none; }
+    .payment-rules-scope tr.col-map-row-error [data-col-map-warning] { color: var(--rs-danger) !important; }
+
+    /* Operation formulas & footer sheet tabs */
+    .payment-rules-scope #operationFormulaSection {
+        margin-top: 14px !important;
+        background: var(--rs-surface) !important;
+        border: 1px solid var(--rs-border) !important;
+        border-radius: 10px !important;
+        padding: 12px 14px !important;
+    }
+    .payment-rules-scope #operationFormulaSection > summary {
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--rs-text-secondary);
+        cursor: pointer;
+    }
+    .payment-rules-scope #operationFormulaSection > summary .text-muted {
+        color: var(--rs-text-subtle) !important;
+        font-weight: 400;
+        font-size: 0.74rem;
+    }
+    .payment-rules-scope #operationFormulaSection > p {
+        font-size: 0.75rem;
+        color: var(--rs-text-muted);
+    }
+    .payment-rules-scope #operationFormulaTokens { gap: 5px !important; margin-bottom: 12px !important; }
+    .payment-rules-scope #operationFormulaTokens .btn {
+        font-family: var(--rs-mono);
+        font-size: 0.68rem;
+        font-weight: 500;
+        color: var(--rs-text-secondary);
+        background: var(--rs-bg);
+        border: 1px solid var(--rs-border);
+        border-radius: 6px;
+        padding: 0.18rem 0.45rem;
+        line-height: 1.3;
+    }
+    .payment-rules-scope #operationFormulaTokens .btn:hover {
+        background: var(--rs-accent-soft);
+        border-color: var(--rs-accent-border);
+        color: var(--rs-accent-hover);
+    }
+    .payment-rules-scope #operationFormulaSection .form-label {
+        font-size: 0.71rem;
+        font-weight: 600;
+        color: var(--rs-text-secondary);
+        margin-bottom: 4px;
+    }
+    .payment-rules-scope #operationFormulaSection .form-control-sm {
+        font-size: 0.76rem;
+        border-color: var(--rs-border);
+        border-radius: 7px;
+    }
+    .payment-rules-scope #formulaTestResult {
+        border: 1px solid var(--rs-border);
+        border-radius: 8px;
+        font-size: 0.76rem;
+        background: var(--rs-bg);
+    }
+    /* Inline collapsible sections (sample preview, advanced settings) */
+    .payment-rules-scope .rs-fold-panel {
+        margin-top: 14px;
+        border: 1px solid var(--rs-border);
+        border-radius: 10px;
+        background: var(--rs-bg);
+        overflow: hidden;
+        scroll-margin-top: 170px;
+    }
+    .payment-rules-scope .rs-fold-summary {
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 11px 14px;
+        background: var(--rs-surface);
+        color: var(--rs-text-secondary);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+        transition: background 0.12s, color 0.12s;
+    }
+    .payment-rules-scope .rs-fold-summary::-webkit-details-marker { display: none; }
+    .payment-rules-scope .rs-fold-summary:hover {
+        background: var(--rs-surface-2);
+        color: var(--rs-text);
+    }
+    .payment-rules-scope .rs-fold-panel[open] > .rs-fold-summary {
+        border-bottom: 1px solid var(--rs-border);
+    }
+    .payment-rules-scope .rs-fold-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+    .payment-rules-scope .rs-fold-title i { color: var(--rs-accent); }
+    .payment-rules-scope .rs-fold-title .text-muted {
+        color: var(--rs-text-subtle) !important;
+        font-weight: 400;
+        font-size: 0.74rem;
+    }
+    .payment-rules-scope .rs-fold-hint {
+        flex: 1 1 auto;
+        min-width: 0;
+        color: var(--rs-text-subtle);
+        font-size: 0.74rem;
+        font-weight: 400;
+    }
+    .payment-rules-scope .rs-fold-chevron {
+        margin-left: auto;
+        color: var(--rs-text-subtle);
+        font-size: 0.7rem;
+        transition: transform 0.15s ease;
+    }
+    .payment-rules-scope .rs-fold-panel[open] > .rs-fold-summary .rs-fold-chevron {
+        transform: rotate(180deg);
+    }
+    .payment-rules-scope .rs-fold-content { background: var(--rs-bg); }
+
+    /* Sample row & full output preview (inline panel) */
+    .payment-rules-scope .rs-sample-panel > .excel-grid-wrap {
+        border-bottom: 1px solid var(--rs-border);
+    }
+    .payment-rules-scope .excel-grid th,
+    .payment-rules-scope .excel-grid td { border-color: var(--rs-border); padding: 6px 8px; }
+    .payment-rules-scope .excel-col-letter {
+        background: var(--rs-surface);
+        color: var(--rs-text-muted);
+        font-weight: 600;
+        font-size: 0.74rem;
+    }
+    .payment-rules-scope .excel-col-letter:hover {
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent-hover);
+    }
+    .payment-rules-scope .excel-col-letter.output-col {
+        background: var(--rs-success-soft);
+        color: var(--rs-success);
+    }
+    .payment-rules-scope .excel-row-num {
+        background: var(--rs-surface);
+        color: var(--rs-text-subtle);
+        font-weight: 600;
+    }
+    .payment-rules-scope .excel-cell-input { font-size: 0.76rem; }
+    .payment-rules-scope .excel-output-cell {
+        background: var(--rs-success-soft);
+        color: var(--rs-success);
+        font-weight: 600;
+    }
+    .payment-rules-scope #fullOutputPreviewPanel { padding: 16px 20px 18px !important; }
+    .payment-rules-scope #fullOutputPreviewPanel .rs-subtitle { font-size: 0.75rem; color: var(--rs-text-muted); }
+    .payment-rules-scope .rs-conditional-banner {
+        padding: 6px 10px;
+        font-size: 0.73rem;
+        border-radius: 8px;
+        font-weight: 500;
+    }
+    .payment-rules-scope .rs-override-badge {
+        border: none;
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent-hover);
+        font-size: 0.64rem;
+        font-weight: 600;
+        padding: 0.2rem 0.45rem;
+        border-radius: 5px;
+    }
+    .payment-rules-scope .rs-preview-scroll {
+        border-color: var(--rs-border) !important;
+        border-radius: 10px !important;
+    }
+    .payment-rules-scope .rs-preview-table { font-size: 0.78rem; }
+    .payment-rules-scope .rs-preview-table thead th {
+        background: var(--rs-surface);
+        font-size: 0.65rem;
+        letter-spacing: 0.06em;
+        color: var(--rs-text-muted);
+        padding: 8px 10px;
+    }
+    .payment-rules-scope .rs-preview-table td { padding: 8px 10px; border-color: #eef2f6; }
+    .payment-rules-scope .rs-preview-row-override td { background: #f7f8ff; }
+    .payment-rules-scope #fullOutputPreviewBody .small.text-danger {
+        color: var(--rs-warning) !important;
+        font-size: 0.69rem;
+        font-weight: 500;
+        line-height: 1.3;
+    }
+    .payment-rules-scope #fullOutputPreviewBody .text-warning-emphasis {
+        color: var(--rs-accent) !important;
+        font-size: 0.69rem;
+    }
+    .payment-rules-scope .rs-sample-panel > .p-3.bg-light.border-top {
+        background: var(--rs-surface) !important;
+        padding: 10px 20px !important;
+        font-size: 0.75rem;
+        border-color: var(--rs-border) !important;
+    }
+
+    /* Advanced settings (VLOOKUP + workbook rules) */
+    .payment-rules-scope #excelSheet2 { background: var(--rs-bg); }
+    .payment-rules-scope #excelSheet2 > .p-3 h6 { font-size: 0.92rem; }
+    .payment-rules-scope #excelSheet2 .btn-outline-success {
+        color: var(--rs-accent);
+        border-color: var(--rs-accent-border);
+        background: var(--rs-bg);
+    }
+    .payment-rules-scope #excelSheet2 .btn-outline-success:hover {
+        background: var(--rs-accent-soft);
+        border-color: var(--rs-accent);
+        color: var(--rs-accent-hover);
+    }
+    .payment-rules-scope #excelSheet3 {
+        background: var(--rs-surface) !important;
+        border-top-color: var(--rs-border) !important;
+        padding: 16px !important;
+    }
+    .payment-rules-scope #excelSheet3 .card {
+        border: 1px solid var(--rs-border) !important;
+        border-radius: 10px !important;
+        box-shadow: none !important;
+        background: var(--rs-bg);
+    }
+    .payment-rules-scope #excelSheet3 .card-header {
+        background: transparent !important;
+        border-bottom: 1px solid #eef2f6 !important;
+        color: var(--rs-text-secondary) !important;
+        font-weight: 600 !important;
+        font-size: 0.79rem !important;
+        padding: 9px 14px !important;
+    }
+    .payment-rules-scope #excelSheet3 .card-header i.text-danger { color: var(--rs-accent) !important; }
+    .payment-rules-scope #excelSheet3 .form-label {
+        color: var(--rs-text-secondary) !important;
+        font-weight: 600 !important;
+    }
+    .payment-rules-scope #excelSheet3 .form-control.text-danger,
+    .payment-rules-scope #excelSheet3 .font-monospace.text-danger { color: var(--rs-text) !important; }
+    .payment-rules-scope #excelSheet3 .form-check-label {
+        font-size: 0.78rem !important;
+        font-weight: 500 !important;
+        color: var(--rs-text-secondary) !important;
+    }
+
+    /* Conditional rules list & builder */
+    .payment-rules-scope .pay-rules-list-host {
+        border-color: var(--rs-border);
+        border-radius: 12px;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .payment-rules-scope .pay-rules-table > thead > tr > th {
+        background: var(--rs-surface) !important;
+        color: var(--rs-text-muted) !important;
+        font-size: 0.65rem;
+        letter-spacing: 0.06em;
+        padding: 8px 12px;
+        border-bottom: 1px solid var(--rs-border);
+    }
+    .payment-rules-scope .pay-rules-table > tbody > tr > td {
+        padding: 11px 12px;
+        border-color: #eef2f6;
+        vertical-align: middle;
+    }
+    .payment-rules-scope .pay-rule-title { font-size: 0.82rem; font-weight: 600; }
+    .payment-rules-scope .pay-rule-desc { font-size: 0.73rem; margin-top: 2px; }
+    .payment-rules-scope .pay-rule-id { font-size: 0.62rem; }
+    .payment-rules-scope .pay-rule-op-badge {
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent);
+        border: none;
+        font-size: 0.64rem;
+        font-weight: 600;
+        padding: 0.16rem 0.45rem;
+        border-radius: 5px;
+    }
+    .payment-rules-scope .pay-logic-chip {
+        border: none;
+        font-size: 0.6rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        padding: 0.15rem 0.4rem;
+        border-radius: 4px;
+    }
+    .payment-rules-scope .pay-logic-chip.and { background: var(--rs-accent-soft); color: var(--rs-accent-hover); }
+    .payment-rules-scope .pay-logic-chip.or { background: #fff7ed; color: var(--rs-warning); }
+    .payment-rules-scope .condition-pill {
+        border: 1px solid var(--rs-border);
+        background: var(--rs-bg);
+        border-radius: 6px;
+        font-size: 0.66rem;
+        padding: 0.16rem 0.45rem;
+        gap: 0.25rem;
+    }
+    .payment-rules-scope .pay-rule-action-chip {
+        border: 1px solid var(--rs-border);
+        background: var(--rs-bg);
+        border-radius: 6px;
+        font-size: 0.66rem;
+    }
+    .payment-rules-scope .pay-rule-action-label { color: var(--rs-text-muted); font-weight: 600; }
+    .payment-rules-scope .pay-rule-status-label { font-size: 0.7rem; font-weight: 600; }
+    .payment-rules-scope .pay-rules-empty i {
+        color: var(--rs-text-subtle);
+        font-size: 1.4rem;
+    }
+    .payment-rules-scope .pay-rules-empty h6 { font-size: 0.86rem; }
+    .payment-rules-scope .pay-rules-empty p { font-size: 0.74rem; }
+    .payment-rules-scope .pay-rules-no-match { font-size: 0.76rem; padding: 12px; }
+    .payment-rules-scope .pay-rules-table .btn-outline-danger {
+        color: var(--rs-text-subtle);
+        border-color: var(--rs-border);
+        background: var(--rs-bg);
+    }
+    .payment-rules-scope .pay-rules-table .btn-outline-danger:hover {
+        color: var(--rs-danger);
+        border-color: var(--rs-danger-border);
+        background: var(--rs-danger-soft);
+    }
+    .payment-rules-scope .rs-builder-modal .modal-header {
+        background: var(--rs-bg);
+        padding: 14px 20px;
+    }
+    .payment-rules-scope .rs-builder-icon {
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent);
+    }
+    .payment-rules-scope .rs-builder-step {
+        border-color: var(--rs-border);
+        padding: 14px 16px;
+        margin-bottom: 10px;
+    }
+    .payment-rules-scope .rs-builder-step-num {
+        background: var(--rs-accent-soft);
+        color: var(--rs-accent);
+        border: none;
+    }
+    .payment-rules-scope .pay-filter-row {
+        background: var(--rs-surface);
+        border-color: var(--rs-border);
+        padding: 10px 12px;
+        border-radius: 8px;
+    }
+    .payment-rules-scope .rs-token-palette {
+        background: var(--rs-surface);
+        border-color: var(--rs-border);
+        padding: 8px 10px;
+        gap: 5px;
+    }
+    .payment-rules-scope .rs-token-btn {
+        border-color: var(--rs-border);
+        background: var(--rs-bg);
+        color: var(--rs-text-secondary);
+        border-radius: 6px;
+        font-size: 0.66rem;
+        padding: 0.16rem 0.45rem;
+    }
+    .payment-rules-scope .rs-builder-summary {
+        background: var(--rs-surface);
+        border-color: var(--rs-border);
+        border-radius: 8px;
+        font-size: 0.74rem;
+    }
+    .payment-rules-scope .rs-test-result {
+        border-radius: 8px;
+        font-size: 0.74rem;
+        padding: 9px 11px;
+    }
+    .payment-rules-scope .rs-condition-check {
+        border-color: var(--rs-border);
+        font-size: 0.64rem;
+        border-radius: 5px;
+    }
+
+    /* Final consistency pass: form controls, VLOOKUP grid & preview chips */
+    .payment-rules-scope .form-check-input:checked {
+        background-color: var(--rs-accent);
+        border-color: var(--rs-accent);
+    }
+    .payment-rules-scope .form-check-input:focus {
+        border-color: var(--rs-accent);
+        box-shadow: 0 0 0 0.16rem rgba(79, 70, 229, 0.14);
+    }
+    .payment-rules-scope .form-switch .form-check-input {
+        cursor: pointer;
+        background-color: #e2e8f0;
+        border-color: #cbd5e1;
+    }
+    .payment-rules-scope .form-switch .form-check-input:checked {
+        background-color: var(--rs-accent);
+        border-color: var(--rs-accent);
+    }
+    .payment-rules-scope #excelSheet2 .excel-grid-wrap {
+        border: 1px solid var(--rs-border);
+        border-radius: 10px;
+        overflow: auto;
+        background: var(--rs-bg);
+    }
+    .payment-rules-scope #vlookupTableBody td {
+        padding: 7px 10px;
+        font-size: 0.79rem;
+    }
+    .payment-rules-scope #vlookupTableBody .btn-link.text-danger {
+        color: var(--rs-text-subtle) !important;
+        font-size: 0.72rem;
+        font-weight: 600;
+        text-decoration: none;
+    }
+    .payment-rules-scope #vlookupTableBody .btn-link.text-danger:hover {
+        color: var(--rs-danger) !important;
+    }
+    .payment-rules-scope #previewFormatCode {
+        background: var(--rs-surface-2) !important;
+        color: var(--rs-text-secondary) !important;
+        border-radius: 5px !important;
+        font-size: 0.68rem !important;
+        font-weight: 600 !important;
+        padding: 0.28rem 0.45rem !important;
+    }
+    .payment-rules-scope #excelSheet3 .bg-light.rounded.border {
+        background: var(--rs-surface) !important;
+        border-color: var(--rs-border) !important;
+        border-radius: 8px !important;
+    }
+    .payment-rules-scope #excelSheet3 .bg-light.rounded.border .text-muted.small {
+        font-size: 0.7rem !important;
+        color: var(--rs-text-subtle) !important;
+    }
+
+    @media (max-width: 820px) {
+        .payment-rules-scope .rules-sticky-bar { top: 82px; }
+        .payment-rules-scope .rs-fold-panel { scroll-margin-top: 146px; }
+    }
+
+    @media (max-width: 767.98px) {
+        .payment-rules-scope .rules-sticky-bar { position: static; }
+        .payment-rules-scope .op-rule-tabs { width: 100%; }
+        .payment-rules-scope .rs-preview-scroll { max-height: none; }
+        .payment-rules-scope .rs-fold-panel { scroll-margin-top: 88px; }
+        .payment-rules-scope .rs-fold-hint { display: none; }
+        .payment-rules-scope .rs-fold-chevron { margin-left: auto; }
+    }

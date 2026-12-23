@@ -1,0 +1,192 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dceaf2"/>
+      <stop offset=".48" stop-color="#eef3f5"/>
+      <stop offset="1" stop-color="#cbdde7"/>
+    </linearGradient>
+    <linearGradient id="ambient" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffffff" stop-opacity=".92"/>
+      <stop offset=".5" stop-color="#aac8d8" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#739bb4" stop-opacity=".18"/>
+    </linearGradient>
+    <linearGradient id="panel" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#ffffff" stop-opacity=".78"/>
+      <stop offset=".55" stop-color="#f8fbfd" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#dceaf2" stop-opacity=".48"/>
+    </linearGradient>
+    <linearGradient id="iris" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#6b73ff"/>
+      <stop offset=".48" stop-color="#4e62dd"/>
+      <stop offset="1" stop-color="#28b8bd"/>
+    </linearGradient>
+    <linearGradient id="chart" x1="0" y1="0" x2="1" y2="0">
+      <stop stop-color="#6a78ff"/>
+      <stop offset="1" stop-color="#42c8c1"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="22"/>
+      <feOffset dy="22"/>
+      <feColorMatrix values="0 0 0 0 0.12 0 0 0 0 0.18 0 0 0 0 0.27 0 0 0 .24 0"/>
+      <feBlend in="SourceGraphic"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="34"/>
+    </filter>
+    <clipPath id="mainClip"><rect x="330" y="118" width="1035" height="630" rx="28"/></clipPath>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <circle cx="1320" cy="110" r="330" fill="#ffffff" opacity=".48" filter="url(#soft)"/>
+  <circle cx="310" cy="835" r="280" fill="#93b4c8" opacity=".22" filter="url(#soft)"/>
+  <path d="M0 720 C260 620 410 760 630 650 C900 510 1130 670 1600 510 L1600 900 L0 900Z" fill="#a6c1d1" opacity=".18"/>
+  <path d="M-80 90 C220 220 260 560 540 610" fill="none" stroke="#ffffff" stroke-width="120" opacity=".26"/>
+  <path d="M1280 -80 C1170 170 1390 340 1660 410" fill="none" stroke="#ffffff" stroke-width="160" opacity=".18"/>
+
+  <g filter="url(#shadow)">
+    <rect x="104" y="84" width="1392" height="74" rx="24" fill="url(#panel)" stroke="#ffffff" stroke-opacity=".82"/>
+  </g>
+  <g font-family="Inter,Segoe UI,sans-serif" fill="#17243a">
+    <circle cx="142" cy="121" r="19" fill="url(#iris)"/>
+    <path d="M134 121l8-8 8 8-8 8z" fill="#fff" opacity=".9"/>
+    <text x="174" y="116" font-size="18" font-weight="700">SIGMA OS</text>
+    <text x="174" y="137" font-size="10" letter-spacing="2" fill="#6a7890">SPATIAL WORKSPACE</text>
+  </g>
+  <rect x="545" y="101" width="510" height="40" rx="20" fill="#ffffff" fill-opacity=".58" stroke="#ffffff"/>
+  <circle cx="572" cy="121" r="7" fill="none" stroke="#718096" stroke-width="2"/>
+  <path d="M577 126l6 6" stroke="#718096" stroke-width="2"/>
+  <text x="598" y="126" font-family="Inter,Segoe UI,sans-serif" font-size="13" fill="#738098">Search spatial workspace</text>
+  <circle cx="1370" cy="121" r="6" fill="#35c78a"/>
+  <text x="1390" y="126" font-family="Inter,Segoe UI,sans-serif" font-size="12" fill="#56657a">Connected</text>
+  <circle cx="1464" cy="121" r="18" fill="#6d79d8"/>
+  <text x="1457" y="127" font-family="Inter,Segoe UI,sans-serif" font-size="12" fill="#fff">AK</text>
+
+  <g filter="url(#shadow)">
+    <rect x="104" y="182" width="190" height="566" rx="26" fill="url(#panel)" stroke="#ffffff" stroke-opacity=".82"/>
+  </g>
+  <g font-family="Inter,Segoe UI,sans-serif" fill="#536178" font-size="13">
+    <rect x="122" y="210" width="154" height="52" rx="16" fill="#5d70dc" fill-opacity=".14"/>
+    <circle cx="151" cy="236" r="13" fill="#6171dc"/>
+    <path d="M146 236h10M151 231v10" stroke="#fff" stroke-width="1.6"/>
+    <text x="174" y="241" fill="#304a94" font-weight="700">Overview</text>
+    <g fill="#738096">
+      <circle cx="151" cy="305" r="12" fill="#dbe7ef"/>
+      <text x="174" y="310">Analytics</text>
+      <circle cx="151" cy="365" r="12" fill="#dbe7ef"/>
+      <text x="174" y="370">Media</text>
+      <circle cx="151" cy="425" r="12" fill="#dbe7ef"/>
+      <text x="174" y="430">Spatial Mode</text>
+      <circle cx="151" cy="485" r="12" fill="#dbe7ef"/>
+      <text x="174" y="490">Automation</text>
+      <circle cx="151" cy="545" r="12" fill="#dbe7ef"/>
+      <text x="174" y="550">Settings</text>
+    </g>
+  </g>
+  <rect x="122" y="687" width="154" height="38" rx="19" fill="#ffffff" fill-opacity=".55"/>
+  <text x="145" y="711" font-family="Inter,Segoe UI,sans-serif" font-size="11" fill="#718096">System stable</text>
+
+  <g filter="url(#shadow)">
+    <rect x="324" y="112" width="1058" height="636" rx="30" fill="url(#panel)" stroke="#ffffff" stroke-opacity=".9"/>
+  </g>
+  <g clip-path="url(#mainClip)">
+    <rect x="330" y="118" width="1035" height="630" fill="#ffffff" fill-opacity=".08"/>
+    <circle cx="1200" cy="180" r="180" fill="#91dbe0" opacity=".16"/>
+  </g>
+  <g font-family="Inter,Segoe UI,sans-serif">
+    <text x="374" y="166" font-size="12" letter-spacing="3" fill="#708097">SPATIAL INTERACTION</text>
+    <text x="374" y="205" font-size="31" font-weight="750" fill="#17243a">Design System Ecosystem</text>
+    <text x="374" y="231" font-size="13" fill="#718098">A transparent workspace for connected operations.</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="374" y="268" width="320" height="188" rx="22" fill="#ffffff" fill-opacity=".64" stroke="#ffffff"/>
+  </g>
+  <g font-family="Inter,Segoe UI,sans-serif">
+    <text x="398" y="300" font-size="12" fill="#738198">SYSTEM ACTIVITY</text>
+    <text x="398" y="340" font-size="34" font-weight="750" fill="#1a2941">84.2%</text>
+    <text x="398" y="363" font-size="12" fill="#35a47d">↑ 12.4% this cycle</text>
+    <path d="M398 420 C430 402 452 414 482 384 S540 410 568 368 S624 376 674 334" fill="none" stroke="url(#chart)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M398 420 C430 402 452 414 482 384 S540 410 568 368 S624 376 674 334 L674 442 L398 442Z" fill="#7185e8" opacity=".09"/>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="718" y="268" width="300" height="188" rx="22" fill="#ffffff" fill-opacity=".64" stroke="#ffffff"/>
+  </g>
+  <g font-family="Inter,Segoe UI,sans-serif">
+    <text x="742" y="300" font-size="12" fill="#738198">ACTIVE WORKFLOWS</text>
+    <text x="742" y="345" font-size="38" font-weight="750" fill="#1a2941">128</text>
+    <rect x="742" y="370" width="246" height="8" rx="4" fill="#dbe3ec"/>
+    <rect x="742" y="370" width="188" height="8" rx="4" fill="url(#iris)"/>
+    <text x="742" y="408" font-size="11" fill="#738198">76% completed across 14 projects</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="1042" y="268" width="294" height="188" rx="22" fill="#ffffff" fill-opacity=".64" stroke="#ffffff"/>
+  </g>
+  <g font-family="Inter,Segoe UI,sans-serif">
+    <text x="1066" y="300" font-size="12" fill="#738198">CURRENT WINDOW</text>
+    <circle cx="1088" cy="348" r="22" fill="#eef2ff"/>
+    <path d="M1078 348h20M1088 338v20" stroke="#6575dd" stroke-width="2"/>
+    <text x="1124" y="344" font-size="15" font-weight="700" fill="#263650">Spatial Review</text>
+    <text x="1124" y="365" font-size="11" fill="#738198">Session 04 • in progress</text>
+    <rect x="1066" y="392" width="244" height="36" rx="18" fill="#ffffff" fill-opacity=".72"/>
+    <circle cx="1087" cy="410" r="7" fill="#38c78c"/>
+    <text x="1104" y="414" font-size="11" fill="#526177">Live collaboration enabled</text>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="374" y="480" width="644" height="224" rx="22" fill="#ffffff" fill-opacity=".64" stroke="#ffffff"/>
+  </g>
+  <g font-family="Inter,Segoe UI,sans-serif">
+    <text x="398" y="512" font-size="12" fill="#738198">ACTIVITY STREAM</text>
+    <g font-size="12" fill="#344258">
+      <circle cx="406" cy="548" r="5" fill="#6878e6"/>
+      <text x="424" y="552">Spatial panel prototype synchronized</text>
+      <text x="924" y="552" fill="#8794a8" text-anchor="end">09:42</text>
+      <circle cx="406" cy="590" r="5" fill="#35bfc1"/>
+      <text x="424" y="594">Analytics workspace updated</text>
+      <text x="924" y="594" fill="#8794a8" text-anchor="end">09:31</text>
+      <circle cx="406" cy="632" r="5" fill="#f29a61"/>
+      <text x="424" y="636">New automation rule approved</text>
+      <text x="924" y="636" fill="#8794a8" text-anchor="end">08:58</text>
+      <circle cx="406" cy="674" r="5" fill="#9b7be8"/>
+      <text x="424" y="678">Environment snapshot created</text>
+      <text x="924" y="678" fill="#8794a8" text-anchor="end">08:44</text>
+    </g>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="1042" y="480" width="294" height="224" rx="22" fill="#ffffff" fill-opacity=".64" stroke="#ffffff"/>
+  </g>
+  <g font-family="Inter,Segoe UI,sans-serif">
+    <text x="1066" y="512" font-size="12" fill="#738198">TODAY</text>
+    <text x="1066" y="550" font-size="26" font-weight="750" fill="#1a2941">24</text>
+    <text x="1110" y="549" font-size="12" fill="#738198">October</text>
+    <g font-size="11" fill="#66758c">
+      <text x="1066" y="590">10:00  Design review</text>
+      <text x="1066" y="620">13:30  Spatial workshop</text>
+      <text x="1066" y="650">16:15  Ecosystem sync</text>
+    </g>
+  </g>
+
+  <g filter="url(#shadow)">
+    <rect x="462" y="785" width="676" height="74" rx="37" fill="url(#panel)" stroke="#ffffff" stroke-opacity=".9"/>
+  </g>
+  <g font-family="Inter,Segoe UI,sans-serif" font-size="12" fill="#536178">
+    <rect x="486" y="804" width="116" height="36" rx="18" fill="#ffffff" fill-opacity=".68"/>
+    <text x="516" y="827">Light Mode</text>
+    <rect x="608" y="804" width="116" height="36" rx="18" fill="#ffffff" fill-opacity=".68"/>
+    <text x="640" y="827">Dark Mode</text>
+    <rect x="730" y="800" width="182" height="44" rx="22" fill="url(#iris)" fill-opacity=".92"/>
+    <text x="765" y="827" fill="#ffffff" font-weight="700">Spatial Mode</text>
+    <circle cx="981" cy="822" r="20" fill="#ffffff" fill-opacity=".68"/>
+    <circle cx="1031" cy="822" r="20" fill="#ffffff" fill-opacity=".68"/>
+    <circle cx="1081" cy="822" r="20" fill="#ffffff" fill-opacity=".68"/>
+  </g>
+
+  <g opacity=".8" font-family="Inter,Segoe UI,sans-serif">
+    <rect x="1380" y="782" width="116" height="58" rx="18" fill="#ffffff" fill-opacity=".42" stroke="#ffffff"/>
+    <text x="1402" y="806" font-size="9" letter-spacing="2" fill="#718096">MATERIAL</text>
+    <text x="1402" y="826" font-size="13" font-weight="700" fill="#29384f">Frosted Glass</text>
+  </g>
+</svg>

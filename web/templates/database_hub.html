@@ -1,0 +1,777 @@
+{% extends "base.html" %}
+
+{% block title %}Operations Database &bull; Operations Automation{% endblock %}
+
+{% block extra_head %}
+<link href="{{ url_for('static', filename='css/database_hub.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header Area -->
+    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-3 pb-3 border-bottom">
+        <div class="d-flex align-items-center gap-3">
+            <div style="width: 44px; height: 44px; border-radius: 10px; background: #eef2ff; color: #4338ca; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                <i class="fa-solid fa-database"></i>
+            </div>
+            <div>
+                <h1 class="h5 fw-bold text-dark mb-0">Operations Database Hub</h1>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <form action="{{ url_for('database.re_merge_database') }}" method="POST" style="margin: 0;">
+                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold shadow-sm" title="Re-consolidate all uploaded sources into Database.xlsx" aria-label="Re-consolidate all uploaded sources into Database.xlsx">
+                    <i class="fa-solid fa-arrows-rotate me-1"></i> Re-Merge Database
+                </button>
+            </form>
+            <a href="{{ url_for('database.download_database') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" title="Download consolidated Database.xlsx" aria-label="Download consolidated Database.xlsx">
+                <i class="fa-solid fa-download me-1"></i> Download .xlsx
+            </a>
+            <a href="{{ url_for('ir_unbill.ir_unbill') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" title="Go to IR Unbill Processing Workspace" aria-label="Go to IR Unbill Processing Workspace">
+                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> IR Unbill
+            </a>
+        </div>
+    </div>
+
+    <!-- Navigation Tabs: Database Hub vs IR Status -->
+    <div class="db-nav-tabs">
+        <button type="button" class="db-nav-tab {% if active_tab != 'ir-status' %}active{% endif %}" id="tabBtnHub" onclick="switchDatabaseTab('hub')">
+            <i class="fa-solid fa-database"></i>
+            <span>Database Hub &amp; Repository</span>
+        </button>
+        <button type="button" class="db-nav-tab {% if active_tab == 'ir-status' %}active{% endif %}" id="tabBtnIrStatus" onclick="switchDatabaseTab('ir-status')">
+            <i class="fa-solid fa-id-card-clip"></i>
+            <span>IR Status Generator</span>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1" style="font-size: 0.65rem;">Lookup</span>
+        </button>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- TAB 1: MASTER DATABASE HUB & REPOSITORY                              -->
+    <!-- ==================================================================== -->
+    <div id="panelDbHub" class="{% if active_tab == 'ir-status' %}d-none{% endif %}">
+        <!-- Quick Stats Overview -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-3">
+                <div class="db-stat-card">
+                    <div class="db-stat-icon" style="background: #ecfdf5; color: #059669;">
+                        <i class="fa-solid fa-users-viewfinder"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold">Master Subscribers</div>
+                        <div class="fs-5 fw-bold text-dark" id="statTotalSubscribers">{{ "{:,}".format(total_records) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-3">
+                <div class="db-stat-card">
+                    <div class="db-stat-icon" style="background: #fee2e2; color: #dc2626;">
+                        <i class="fa-solid fa-tower-cell"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold">Robi Roaming</div>
+                        <div class="fs-5 fw-bold text-dark">{{ "{:,}".format(robi_count) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-3">
+                <div class="db-stat-card">
+                    <div class="db-stat-icon" style="background: #fef3c7; color: #d97706;">
+                        <i class="fa-solid fa-sim-card"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold">Airtel IR Local Info</div>
+                        <div class="fs-5 fw-bold text-dark">{{ "{:,}".format(airtel_count) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-3">
+                <div class="db-stat-card">
+                    <div class="db-stat-icon" style="background: #e0f2fe; color: #0284c7;">
+                        <i class="fa-solid fa-money-bill-transfer"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold">Local Auto Debit</div>
+                        <div class="fs-5 fw-bold text-dark">{{ "{:,}".format(autodebit_count) }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Sync Alert with IR Unbill -->
+        <div class="d-flex align-items-center justify-content-between p-2 px-3 mb-4 bg-white border rounded-2" style="border-color: var(--border-color) !important;">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 small fw-semibold">
+                    <i class="fa-solid fa-circle-check me-1"></i> Auto-Sync Active
+                </span>
+                <span class="small text-muted">
+                    Consolidated <code>Database.xlsx</code> automatically syncs with IR Unbill.
+                </span>
+            </div>
+            <span class="badge bg-light text-secondary border small">Central Repository</span>
+        </div>
+
+        <!-- Database Password Management Card -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0;">
+            <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 32px; height: 32px; border-radius: 6px; background: #fef3c7; color: #b45309; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+                        <i class="fa-solid fa-key"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold text-dark mb-0">Database File Passwords &amp; Decryption</h6>
+                        <span class="text-muted small" style="font-size: 0.72rem;">Required for encrypted Robi and Airtel database workbooks</span>
+                    </div>
+                </div>
+                <span class="badge bg-light text-secondary border small px-2 py-1">Auto-applied during upload</span>
+            </div>
+            <div class="card-body p-3">
+                <div class="row g-3">
+                    <!-- Robi Password -->
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-semibold text-dark mb-1">
+                            <span class="badge badge-robi me-1">Robi</span> Database Password:
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input type="password" id="dbPwdRobi" class="form-control" placeholder="Enter Robi Excel password..." value="{{ excel_passwords.robi or '' }}" aria-label="Enter Robi Excel password...">
+                            <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('dbPwdRobi', this)" title="Show/Hide" aria-label="Show/Hide">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                            <button class="btn btn-primary fw-semibold" type="button" onclick="saveDatabaseBrandPassword('robi', 'dbPwdRobi')">
+                                <i class="fa-solid fa-save me-1"></i> Save
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Airtel Password -->
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-semibold text-dark mb-1">
+                            <span class="badge badge-airtel me-1">Airtel</span> Database Password:
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input type="password" id="dbPwdAirtel" class="form-control" placeholder="Enter Airtel Excel password..." value="{{ excel_passwords.airtel or '' }}" aria-label="Enter Airtel Excel password...">
+                            <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('dbPwdAirtel', this)" title="Show/Hide" aria-label="Show/Hide">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                            <button class="btn btn-primary fw-semibold" type="button" onclick="saveDatabaseBrandPassword('airtel', 'dbPwdAirtel')">
+                                <i class="fa-solid fa-save me-1"></i> Save
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Master / General Password -->
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-semibold text-dark mb-1">
+                            <span class="badge bg-secondary text-white me-1">Master</span> General File Password:
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input type="password" id="dbPwdMaster" class="form-control" placeholder="Enter general password..." value="{{ excel_password or '' }}" aria-label="Enter general password...">
+                            <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('dbPwdMaster', this)" title="Show/Hide" aria-label="Show/Hide">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                            <button class="btn btn-outline-primary fw-semibold" type="button" onclick="saveDatabaseMasterPassword('dbPwdMaster')">
+                                <i class="fa-solid fa-save me-1"></i> Save
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3 Core Database Upload Cards -->
+        <div class="row g-3 mb-4">
+            <!-- 1. Robi Database -->
+            <div class="col-12 col-lg-4">
+                <div class="source-upload-card">
+                    <div>
+                        <div class="source-card-header mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="source-brand-badge badge-robi">Robi</span>
+                                <span class="fw-bold text-dark small">Roaming Subscribers</span>
+                            </div>
+                            {% if robi_meta %}
+                            <span class="source-status-pill status-ready">
+                                <i class="fa-solid fa-circle-check"></i> Ready
+                            </span>
+                            {% else %}
+                            <span class="source-status-pill status-missing">
+                                <i class="fa-regular fa-circle"></i> Pending
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        {% if robi_meta %}
+                        <div class="p-2 mb-3 bg-light rounded border" style="font-size: 0.74rem;">
+                            <div class="fw-semibold text-truncate" title="{{ robi_meta.original_filename }}">
+                                <i class="fa-solid fa-file-excel text-success me-1"></i> {{ robi_meta.original_filename }}
+                            </div>
+                            <div class="text-muted mt-1">
+                                {{ robi_meta.size_formatted }} &bull; {{ robi_meta.uploaded_at }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <form action="{{ url_for('database.upload_database_source', slot_key='roaming_subscribers') }}" method="POST" enctype="multipart/form-data">
+                            <div class="input-group input-group-sm mb-2">
+                                <input type="file" name="file" class="form-control" accept=".xlsx,.xls,.csv" required>
+                                <button type="submit" class="btn btn-outline-secondary fw-semibold">
+                                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload
+                                </button>
+                            </div>
+                        </form>
+                        {% if robi_meta %}
+                        <form action="{{ url_for('database.delete_database_source', slot_key='roaming_subscribers') }}" method="POST" data-confirm="Remove Robi source file?">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.72rem;">
+                                <i class="fa-regular fa-trash-can me-1"></i> Remove Robi file
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Airtel Database -->
+            <div class="col-12 col-lg-4">
+                <div class="source-upload-card">
+                    <div>
+                        <div class="source-card-header mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="source-brand-badge badge-airtel">Airtel</span>
+                                <span class="fw-bold text-dark small">Airtel IR Local Info</span>
+                            </div>
+                            {% if airtel_meta %}
+                            <span class="source-status-pill status-ready">
+                                <i class="fa-solid fa-circle-check"></i> Ready
+                            </span>
+                            {% else %}
+                            <span class="source-status-pill status-missing">
+                                <i class="fa-regular fa-circle"></i> Pending
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        {% if airtel_meta %}
+                        <div class="p-2 mb-3 bg-light rounded border" style="font-size: 0.74rem;">
+                            <div class="fw-semibold text-truncate" title="{{ airtel_meta.original_filename }}">
+                                <i class="fa-solid fa-file-excel text-success me-1"></i> {{ airtel_meta.original_filename }}
+                            </div>
+                            <div class="text-muted mt-1">
+                                {{ airtel_meta.size_formatted }} &bull; {{ airtel_meta.uploaded_at }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <form action="{{ url_for('database.upload_database_source', slot_key='airtel_roaming') }}" method="POST" enctype="multipart/form-data">
+                            <div class="input-group input-group-sm mb-2">
+                                <input type="file" name="file" class="form-control" accept=".xlsx,.xls,.csv" required>
+                                <button type="submit" class="btn btn-outline-secondary fw-semibold">
+                                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload
+                                </button>
+                            </div>
+                        </form>
+                        {% if airtel_meta %}
+                        <form action="{{ url_for('database.delete_database_source', slot_key='airtel_roaming') }}" method="POST" data-confirm="Remove Airtel source file?">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.72rem;">
+                                <i class="fa-regular fa-trash-can me-1"></i> Remove Airtel file
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Local Auto Debit Database -->
+            <div class="col-12 col-lg-4">
+                <div class="source-upload-card">
+                    <div>
+                        <div class="source-card-header mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="source-brand-badge badge-autodebit">Auto Debit</span>
+                                <span class="fw-bold text-dark small">Local Auto Debit Database</span>
+                            </div>
+                            {% if autodebit_meta %}
+                            <span class="source-status-pill status-ready">
+                                <i class="fa-solid fa-circle-check"></i> Ready
+                            </span>
+                            {% else %}
+                            <span class="source-status-pill status-missing">
+                                <i class="fa-regular fa-circle"></i> Pending
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        {% if autodebit_meta %}
+                        <div class="p-2 mb-3 bg-light rounded border" style="font-size: 0.74rem;">
+                            <div class="fw-semibold text-truncate" title="{{ autodebit_meta.original_filename }}">
+                                <i class="fa-solid fa-file-excel text-success me-1"></i> {{ autodebit_meta.original_filename }}
+                            </div>
+                            <div class="text-muted mt-1">
+                                {{ autodebit_meta.size_formatted }} &bull; {{ autodebit_meta.uploaded_at }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <form action="{{ url_for('database.upload_database_source', slot_key='local_auto_debit') }}" method="POST" enctype="multipart/form-data">
+                            <div class="input-group input-group-sm mb-2">
+                                <input type="file" name="file" class="form-control" accept=".xlsx,.xls,.csv" required>
+                                <button type="submit" class="btn btn-outline-secondary fw-semibold">
+                                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload
+                                </button>
+                            </div>
+                        </form>
+                        {% if autodebit_meta %}
+                        <form action="{{ url_for('database.delete_database_source', slot_key='local_auto_debit') }}" method="POST" data-confirm="Remove Local Auto Debit source file?">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.72rem;">
+                                <i class="fa-regular fa-trash-can me-1"></i> Remove Auto Debit file
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Search & Preview Section -->
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+            <div class="card-header bg-white border-bottom p-3">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0" style="font-size: 0.98rem;">
+                            <i class="fa-solid fa-magnifying-glass text-primary me-2"></i>Live Master Database Search &amp; Records Preview
+                        </h5>
+                        <div class="text-muted small" style="font-size: 0.74rem;">
+                            Instant lookup by MSISDN, Master Account, Account Number, or Company across all 3 databases
+                        </div>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2" style="max-width: 380px; width: 100%;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                            <input type="text" class="form-control border-start-0" id="dbLiveSearchInput" placeholder="Type MSISDN or Account..." onkeyup="handleDatabaseSearch(event)" aria-label="Type MSISDN or Account...">
+                            <button class="btn btn-primary btn-sm px-3" type="button" onclick="executeDatabaseSearch()">Search</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+                    <table class="table table-hover mb-0 db-table-preview">
+                        <thead>
+                            <tr>
+                                {% for col in columns %}
+                                <th>{{ col }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody id="dbPreviewTableBody">
+                            {% if preview_rows %}
+                                {% for r in preview_rows %}
+                                <tr>
+                                    {% for col in columns %}
+                                    <td>
+                                        {% if col == 'Brand' %}
+                                            {% if r.get('Brand') == 'Robi' %}
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Robi</span>
+                                            {% elif r.get('Brand') == 'Airtel' %}
+                                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle">Airtel</span>
+                                            {% else %}
+                                            <span class="badge bg-info-subtle text-info border border-info-subtle">{{ r.get('Brand', 'Auto Debit') }}</span>
+                                            {% endif %}
+                                        {% else %}
+                                            {{ r.get(col, '') }}
+                                        {% endif %}
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="{{ columns|length }}" class="text-center py-5 text-muted">
+                                        <i class="fa-solid fa-database fs-3 mb-2 d-block text-secondary"></i>
+                                        No consolidated records available yet. Upload Robi, Airtel or Auto Debit files above.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <!-- ==================================================================== -->
+    <!-- TAB 2: IR STATUS GENERATOR & LOOKUP WORKSPACE                        -->
+    <!-- ==================================================================== -->
+    <div id="panelIrStatus" class="{% if active_tab != 'ir-status' %}d-none{% endif %}">
+        
+        <!-- Sub-Navigation: Single vs Multiple Bulk MSISDN -->
+        <div class="d-flex align-items-center justify-content-between mb-4 border-bottom pb-2">
+            <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-primary fw-semibold shadow-sm" id="btnSubSingle" onclick="switchIrSubMode('single')">
+                    <i class="fa-solid fa-mobile-screen me-1"></i> Single MSISDN
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold" id="btnSubBulk" onclick="switchIrSubMode('bulk')">
+                    <i class="fa-solid fa-layer-group me-1"></i> Multiple MSISDNs (Bulk)
+                </button>
+            </div>
+            <span id="irModeBadge" class="badge bg-light text-secondary border">Single Mode</span>
+        </div>
+
+        <!-- 1. SINGLE MSISDN / IR STATUS WORKSPACE (Clean, Centered, Unified SaaS View) -->
+        <div id="irSingleModeContainer" class="mx-auto" style="max-width: 880px;">
+            
+            <!-- 1. Top Search Bar -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-body p-3 bg-white border rounded-3">
+                    <div class="d-flex align-items-center justify-content-between mb-2 flex-wrap gap-2">
+                        <label for="inputMsisdn" class="fw-bold text-dark small mb-0">
+                            <i class="fa-solid fa-magnifying-glass text-primary me-1"></i> Search Subscriber Record by MSISDN or Account #:
+                        </label>
+                        <span id="lookupStatusBadge" class="badge bg-light text-secondary border">Ready</span>
+                    </div>
+
+                    <div class="input-group mb-2">
+                        <span class="input-group-text bg-light text-secondary font-monospace"><i class="fa-solid fa-id-card"></i></span>
+                        <input type="text" id="inputMsisdn" class="form-control fw-bold" placeholder="Enter MSISDN (e.g. 8801844221919, 8801777796811) or Account # (e.g. 2126330234272.IR)..." onkeydown="if(event.key==='Enter'){event.preventDefault(); fetchMsisdnDetails();}" autocomplete="off" aria-label="Enter MSISDN (e.g. 8801844221919, 8801777796811) or Account # (e.g. 2126330234272.IR)...">
+                        <button class="btn btn-outline-secondary" type="button" onclick="clearMsisdnSearch()" title="Clear" aria-label="Clear">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                        <button class="btn btn-primary px-4 fw-bold shadow-sm" type="button" id="btnFetchMsisdn" onclick="fetchMsisdnDetails()">
+                            <i class="fa-solid fa-magnifying-glass me-1"></i> Search
+                        </button>
+                    </div>
+
+                    <!-- Sample Quick-Fill Chips -->
+                    <div class="d-flex align-items-center gap-2 flex-wrap text-muted small">
+                        <span class="fw-semibold text-dark">Quick Select:</span>
+                        <button type="button" onclick="quickFillMsisdn('8801844221919')" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill font-monospace" style="font-size: 0.75rem;">8801844221919 &bull; Square Pharma</button>
+                        <button type="button" onclick="quickFillMsisdn('8801777796811')" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill font-monospace" style="font-size: 0.75rem;">8801777796811 &bull; Bin Habib (Expired)</button>
+                        <button type="button" onclick="quickFillMsisdn('201031568')" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill font-monospace" style="font-size: 0.75rem;">201031568 &bull; Siam Int. (Single App)</button>
+                        <button type="button" onclick="quickFillMsisdn('200760748')" class="btn btn-sm btn-outline-secondary py-0 px-2 rounded-pill font-monospace" style="font-size: 0.75rem;">200760748 &bull; Ahsanul Kabir</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Centered Unified Output & Editor Card -->
+            <div class="card border-0 shadow-sm rounded-3 mb-4">
+                <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width: 32px; height: 32px; border-radius: 8px; background: #ecfdf5; color: #047857; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+                            <i class="fa-solid fa-envelope-open-text"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold text-dark mb-0">Outlook Email &amp; Formatted Spec Table</h6>
+                            <span class="text-muted small" style="font-size: 0.72rem;">Edit any field directly below; copies ready for Outlook with 1-click</span>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold shadow-sm" onclick="copyFullEmailForOutlook()" title="Copy greeting preamble + formatted table for Outlook" aria-label="Copy greeting preamble + formatted table for Outlook">
+                            <i class="fa-solid fa-copy me-1"></i> Copy Full Email for Outlook
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" onclick="copyTsvForExcel()" title="Copy tab-separated text for Excel" aria-label="Copy tab-separated text for Excel">
+                            <i class="fa-solid fa-file-excel me-1"></i> Copy for Excel
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" onclick="downloadIrStatusExcel()" title="Download Excel workbook" aria-label="Download Excel workbook">
+                            <i class="fa-solid fa-download me-1"></i> Download .xlsx
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-2 fw-semibold" onclick="resetIrStatusForm()" title="Reset all fields to defaults" aria-label="Reset all fields to defaults">
+                            <i class="fa-solid fa-arrow-rotate-left"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="card-body p-4 bg-light">
+                    <!-- Dynamic Customizable Email Preamble Box -->
+                    <div class="email-preamble-box mb-3">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <label for="emailPreambleText" class="fw-bold small text-dark mb-0">
+                                <i class="fa-solid fa-pen-to-square text-primary me-1"></i> Email Preamble (Customizable / Auto-generated):
+                            </label>
+                            <span class="text-muted small" style="font-size: 0.72rem;">Updates automatically based on Due Bill &amp; Card Expiry</span>
+                        </div>
+                        <textarea id="emailPreambleText" class="form-control email-preamble-textarea" rows="4"></textarea>
+                    </div>
+
+                    <!-- Direct Editable Corporate Spec Table Container -->
+                    <div class="ir-status-table-container">
+                        <table class="ir-spec-table" id="renderedIrSpecTable">
+                            <tbody>
+                                <tr style="background: #ffffff;">
+                                    <td class="col-param fw-bold" style="background: #ffffff; text-align: center; border: 1px solid #000000; padding: 6px 12px; width: 44%;">Ref:</td>
+                                    <td class="col-val" style="background: #ffffff; text-align: center; border: 1px solid #000000; padding: 6px 12px; width: 56%;"></td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">MSISDN</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input font-monospace fw-bold" id="fieldMsisdn" value="8801777796811">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Company/Owner Name</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input fw-semibold" id="fieldCompany" value="BIN HABIB BD. LTD.">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">IR Service Status</td>
+                                    <td class="col-val">
+                                        <select class="table-inline-select fw-bold" id="fieldIrService">
+                                            <option value="Active" selected>Active</option>
+                                            <option value="Bar">Bar</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">HLR Status (Roaming)</td>
+                                    <td class="col-val">
+                                        <select class="table-inline-select fw-bold" id="fieldHlrStatus">
+                                            <option value="Active" selected>Active</option>
+                                            <option value="Bar">Bar</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Roaming CBS Bill Summery Status</td>
+                                    <td class="col-val">
+                                        <select class="table-inline-select fw-bold" id="fieldCbsStatus">
+                                            <option value="Active" selected>Active</option>
+                                            <option value="Bar">Bar</option>
+                                        </select>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">IR Data Plan</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input" id="fieldDataPlan" value="Roam_Data_400 MB_1Day_tk139_CP">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Current Balance BDT</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input font-monospace" id="fieldCurrentBalance" value="1507.0575" oninput="handleBalanceCalc()">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">IR Unbilled BDT</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input font-monospace" id="fieldUnbilled" value="0" oninput="handleBalanceCalc()">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Credit Exposure BDT</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input font-monospace fw-bold text-danger" id="fieldExposure" value="1507.0575" oninput="updateEmailPreamble()">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Write Off Amount (If Any)</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input font-monospace" id="fieldWriteOff" value="N/A">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Initial Credit Limit</td>
+                                    <td class="col-val">
+                                        <input type="number" class="table-inline-input font-monospace" id="fieldInitialLimit" value="5000" oninput="handleLimitCalc()">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Deposit Amount</td>
+                                    <td class="col-val">
+                                        <input type="number" class="table-inline-input font-monospace" id="fieldDeposit" value="0" oninput="handleLimitCalc()">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Total Credit Limit (SD+ Initial Limit)</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input font-monospace fw-bold bg-light" id="fieldTotalLimit" value="5000">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Card No</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input font-monospace" id="fieldCardNo" value="**** 6588">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Expiry</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input font-monospace" id="fieldExpiry" value="07--25" oninput="handleExpiryChange()">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Bank</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input" id="fieldBank" value="MTBL">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Number of open invoices</td>
+                                    <td class="col-val">
+                                        <input type="number" class="table-inline-input font-monospace" id="fieldOpenInvoices" value="1">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Barring Reason</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input" id="fieldBarringReason" value="N/A">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="col-param">Card/Deduction Status</td>
+                                    <td class="col-val">
+                                        <input type="text" class="table-inline-input fw-bold" id="fieldCardStatus" value="Card Expired" oninput="updateEmailPreamble()">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Snipping / Screenshot Box (Centered Directly Below Table) -->
+            <div class="snip-box shadow-sm mb-5">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width: 28px; height: 28px; border-radius: 6px; background: #e0f2fe; color: #0284c7; display: flex; align-items: center; justify-content: center; font-size: 0.85rem;">
+                            <i class="fa-solid fa-camera"></i>
+                        </div>
+                        <span class="fw-bold text-dark small">HLR &amp; System Snipping Attachment</span>
+                    </div>
+                    <span class="text-muted small" style="font-size: 0.72rem;">Press <strong>Ctrl+V</strong> anywhere on page to paste screenshot</span>
+                </div>
+
+                <div class="snip-dropzone" id="snipDropzone" onclick="promptPasteScreenshot()">
+                    <i class="fa-solid fa-scissors fs-4 text-secondary mb-1"></i>
+                    <div class="fw-semibold text-dark small">Paste Screenshot (Win+Shift+S &rarr; Ctrl+V)</div>
+                    <div class="text-muted" style="font-size: 0.75rem;">Or click here to paste clipboard screenshot directly</div>
+                    <div class="mt-2 d-flex justify-content-center gap-2">
+                        <label class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.75rem; cursor: pointer;" onclick="event.stopPropagation()">
+                            <i class="fa-solid fa-upload me-1"></i> Upload Image
+                            <input type="file" id="snipFileInput" accept="image/*" class="d-none" onchange="handleSnipFileUpload(this)">
+                        </label>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.75rem;" onclick="event.stopPropagation(); renderTableAsImage()">
+                            <i class="fa-solid fa-image me-1"></i> Render Table as Image
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Screenshot Preview (Hidden until image added) -->
+                <div id="snipPreviewContainer" class="d-none mt-2 p-2 bg-light rounded border text-center">
+                    <div class="d-flex align-items-center justify-content-between mb-2 px-1">
+                        <span class="badge bg-primary text-white" id="snipMetaBadge">Screenshot Attached</span>
+                        <div class="d-flex gap-1">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="copySnipImage()" title="Copy Image" aria-label="Copy Image">
+                                <i class="fa-solid fa-copy me-1"></i> Copy Image
+                            </button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="downloadSnipImage()" title="Download PNG" aria-label="Download PNG">
+                                <i class="fa-solid fa-download me-1"></i> Download
+                            </button>
+                            <button type="button" class="btn btn-outline-danger btn-sm py-0 px-2" onclick="removeSnipImage()" title="Remove" aria-label="Remove">
+                                <i class="fa-solid fa-trash-can me-1"></i> Remove
+                            </button>
+                        </div>
+                    </div>
+                    <img id="snipPreviewImg" class="snip-preview-img img-fluid" alt="Attached Screenshot">
+                </div>
+            </div>
+
+        </div> <!-- End irSingleModeContainer -->
+
+        <!-- 2. BULK MULTI-MSISDN WORKSPACE -->
+        <div id="irBulkModeContainer" class="d-none mx-auto" style="max-width: 1050px;">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width: 32px; height: 32px; border-radius: 6px; background: #e0e7ff; color: #4338ca; display: flex; align-items: center; justify-content: center;">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                        <div>
+                            <h6 class="fw-bold text-dark mb-0">Bulk MSISDN Status Generator</h6>
+                            <span class="text-muted small" style="font-size: 0.72rem;">Lookup multiple subscriber records and generate bulk formatted status</span>
+                        </div>
+                    </div>
+                    <span id="bulkStatusCountBadge" class="badge bg-light text-secondary border">0 MSISDNs</span>
+                </div>
+
+                <div class="card-body p-3">
+                    <div class="row g-3">
+                        <!-- Left: Input Textarea & Controls -->
+                        <div class="col-12 col-lg-5">
+                            <label for="textareaBulkMsisdns" class="form-label small fw-bold text-dark mb-1">
+                                Paste MSISDNs (one per line, comma or space separated):
+                            </label>
+                            <textarea id="textareaBulkMsisdns" class="form-control font-monospace" rows="8" placeholder="8801844221919&#10;8801819200000&#10;01811223344" style="font-size: 0.85rem;" oninput="updateBulkCount()"></textarea>
+                            <div class="d-flex align-items-center justify-content-between mt-2">
+                                <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold shadow-sm" id="btnExecuteBulkLookup" onclick="executeBulkLookup()">
+                                    <i class="fa-solid fa-magnifying-glass me-1"></i> Lookup All MSISDNs
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearBulkMsisdns()">
+                                    <i class="fa-solid fa-trash-can me-1"></i> Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Right: Results Table & Export -->
+                        <div class="col-12 col-lg-7">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <div class="fw-bold small text-dark">Lookup Results</div>
+                                <div class="d-flex gap-2">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm px-2 fw-semibold" id="btnBulkCopyTsv" onclick="copyBulkResultsTsv()" disabled>
+                                        <i class="fa-solid fa-copy me-1"></i> Copy for Excel
+                                    </button>
+                                    <button type="button" class="btn btn-success btn-sm px-3 fw-semibold" id="btnBulkDownloadExcel" onclick="downloadBulkExcel()" disabled>
+                                        <i class="fa-solid fa-file-excel me-1"></i> Download Bulk Excel (.xlsx)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="table-responsive border rounded-3 bg-white" style="max-height: 380px; overflow-y: auto;">
+                                <table class="table table-hover table-sm align-middle mb-0" id="bulkResultsTable" style="font-size: 0.82rem;">
+                                    <thead class="table-light sticky-top">
+                                        <tr>
+                                            <th>#</th>
+                                            <th>MSISDN</th>
+                                            <th>Company Name</th>
+                                            <th>Card No</th>
+                                            <th>Expiry</th>
+                                            <th>Bank</th>
+                                            <th>Brand</th>
+                                            <th>Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="bulkResultsTbody">
+                                        <tr>
+                                            <td colspan="8" class="text-center text-muted py-4">
+                                                <i class="fa-solid fa-arrow-left me-1"></i> Paste MSISDNs on the left and click "Lookup All MSISDNs"
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div> <!-- End irBulkModeContainer -->
+
+    </div> <!-- End panelIrStatus -->
+</div> <!-- End container-fluid px-0 -->
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/database_hub.js') }}"></script>
+{% endblock %}

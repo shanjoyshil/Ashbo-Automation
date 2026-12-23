@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Rules Studio Access Required &bull; Operations Automation{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-12 col-md-6 col-lg-5">
+            <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="card-header bg-light border-bottom p-4 text-center">
+                    <div style="width: 56px; height: 56px; border-radius: 14px; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin: 0 auto 1rem;">
+                        <i class="fa-solid fa-shield-halved"></i>
+                    </div>
+                    <h4 class="fw-bold text-dark mb-1">Rules Studio Protected</h4>
+                    <p class="text-muted small mb-0">Administrator password is required to access or edit operational rules.</p>
+                </div>
+                <div class="card-body p-4">
+                    <form id="rulesLockForm" onsubmit="handleLockScreenSubmit(event)">
+                        <div class="mb-3">
+                            <label for="lockPasswordInput" class="form-label small fw-semibold text-dark mb-1">Enter Administrator Password:</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control" id="lockPasswordInput" required placeholder="Enter password..." autocomplete="current-password" autofocus style="border-radius: 8px 0 0 8px;" aria-label="Enter password...">
+                                <button type="button" class="btn btn-outline-secondary" onclick="toggleLockPasswordVisibility()" title="Show/Hide Password" style="border-radius: 0 8px 8px 0;" aria-label="Show/Hide Password">
+                                    <i class="fa-regular fa-eye" id="lockEyeIcon"></i>
+                                </button>
+                            </div>
+                            <div id="lockErrorMsg" class="text-danger small mt-2 d-none">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i> Incorrect password. Please try again.
+                            </div>
+                            <div class="text-muted small mt-2" style="font-size: 0.72rem;">
+                                Default password: <code>admin123</code>
+                            </div>
+                        </div>
+
+                        <div class="d-grid gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary fw-semibold py-2" id="btnUnlockLockScreen">
+                                <i class="fa-solid fa-unlock me-1"></i> Unlock Rules Studio
+                            </button>
+                            <a href="{{ url_for('dashboard.dashboard', team='ir') }}" class="btn btn-outline-secondary py-2 small">
+                                <i class="fa-solid fa-arrow-left me-1"></i> Return to IR Dashboard
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function toggleLockPasswordVisibility() {
+        const inp = document.getElementById('lockPasswordInput');
+        const icon = document.getElementById('lockEyeIcon');
+        if (inp.type === 'password') {
+            inp.type = 'text';
+            icon.classList.replace('fa-eye', 'fa-eye-slash');
+        } else {
+            inp.type = 'password';
+            icon.classList.replace('fa-eye-slash', 'fa-eye');
+        }
+    }
+
+    function handleLockScreenSubmit(e) {
+        e.preventDefault();
+        const pwd = document.getElementById('lockPasswordInput').value;
+        const errDiv = document.getElementById('lockErrorMsg');
+        const btn = document.getElementById('btnUnlockLockScreen');
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Verifying...';
+
+        fetch("{{ url_for('reports_engine.rules_studio_verify_pwd') }}", {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({password: pwd})
+        })
+        .then(res => res.json())
+        .then(data => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-unlock me-1"></i> Unlock Rules Studio';
+            if (data.success) {
+                window.location.href = "{{ url_for('reports_engine.rules_studio') }}";
+            } else {
+                errDiv.textContent = data.error || 'Incorrect password. Please try again.';
+                errDiv.classList.remove('d-none');
+            }
+        })
+        .catch(err => {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-unlock me-1"></i> Unlock Rules Studio';
+            errDiv.textContent = 'Server error verifying password.';
+            errDiv.classList.remove('d-none');
+        });
+    }
+</script>
+{% endblock %}

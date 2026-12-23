@@ -33,6 +33,7 @@
         border-radius:999px;
         padding:.35rem .65rem;
     }
+    .dashboard-header-minimal .header-quick-stats .stat-pill:nth-of-type(2) { padding-left: 5px; }
     .view-tabs-group {
         background: rgba(255,255,255,.82)!important;
         border:1px solid rgba(15,23,42,.08)!important;
@@ -288,28 +289,6 @@
 
     <!-- Active Source Files Repository Table -->
     <div class="source-slots-container">
-        <div class="slots-table-header">
-            <div>
-                <h2 class="slots-table-title">
-                    <i class="fa-solid fa-folder-tree text-primary"></i>
-                    <span>Active Report Source Files</span>
-                </h2>
-            </div>
-            <div class="slots-table-meta d-flex align-items-center gap-2 flex-wrap">
-                <button type="button" class="btn btn-success btn-sm py-1 px-2 fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#createSourceSlotModal" style="font-size: 0.74rem;" title="Create a new source file upload slot">
-                    <i class="fa-solid fa-plus me-1"></i> Add Source Slot
-                </button>
-                <span><strong>{{ active_ready_count }}</strong> of <strong>{{ active_total_count }}</strong> active source files ready</span>
-                {% if source_stats.uploaded_count > 0 %}
-                <form action="{{ url_for('source_files.delete_all_files') }}" method="POST" style="margin: 0;" data-confirm="Delete all {{ source_stats.uploaded_count }} uploaded source files? This action cannot be undone.">
-                    <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2" style="font-size: 0.74rem; font-weight: 600;" title="Delete all uploaded source files">
-                        <i class="fa-regular fa-trash-can me-1"></i> Delete All
-                    </button>
-                </form>
-                {% endif %}
-            </div>
-        </div>
-
         <div class="table-responsive">
             <table class="source-slots-table">
                 <thead>
@@ -336,7 +315,22 @@
                                             <span class="badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.62rem; font-weight: 600; padding: 2px 6px;">Custom</span>
                                             {% endif %}
                                         </div>
+                                        {% if slot.description not in [
+                                            "Standard Prebar extract (ZIP / Excel / CSV)",
+                                            "Credit limit enhancement requests and corporate limits",
+                                            "Welcome call verification and activation log",
+                                            "Dunning stage classification for individual lines",
+                                            "Dunning stage classification for corporate lines",
+                                            "Prebar Skytech source report (ZIP / Excel)",
+                                            "Current balance report for individual subscribers",
+                                            "Current balance report for corporate accounts",
+                                            "Current balance report for other account classes",
+                                            "Dunning classification for other subscriber groups",
+                                            "Accounts receivable ageing breakdown for corporate",
+                                            "Accounts receivable ageing breakdown for retail / non-corporate"
+                                        ] %}
                                         <div class="report-cell-group">{{ slot.description }}</div>
+                                        {% endif %}
                                     </div>
                                 </div>
                             </td>
@@ -494,7 +488,22 @@
                                             <span class="badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.62rem; font-weight: 600; padding: 2px 6px;">Custom</span>
                                             {% endif %}
                                         </div>
+                                        {% if slot.description not in [
+                                            "Standard Prebar extract (ZIP / Excel / CSV)",
+                                            "Credit limit enhancement requests and corporate limits",
+                                            "Welcome call verification and activation log",
+                                            "Dunning stage classification for individual lines",
+                                            "Dunning stage classification for corporate lines",
+                                            "Prebar Skytech source report (ZIP / Excel)",
+                                            "Current balance report for individual subscribers",
+                                            "Current balance report for corporate accounts",
+                                            "Current balance report for other account classes",
+                                            "Dunning classification for other subscriber groups",
+                                            "Accounts receivable ageing breakdown for corporate",
+                                            "Accounts receivable ageing breakdown for retail / non-corporate"
+                                        ] %}
                                         <div class="report-cell-group">{{ slot.description }}</div>
+                                        {% endif %}
                                     </div>
                                 </div>
                             </td>

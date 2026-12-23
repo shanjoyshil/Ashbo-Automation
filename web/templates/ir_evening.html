@@ -177,14 +177,6 @@
             <span class="text-muted small fw-semibold me-1"><i class="fa-regular fa-clock me-1"></i>Date Presets:</span>
             <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-date-btn active-date" onclick="setPreset('today', this)">Today</button>
             <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-date-btn" onclick="setPreset('yesterday', this)">Yesterday</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-date-btn" onclick="setPreset('last3days', this)">Last 3 Days</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-date-btn" onclick="setPreset('last7days', this)">Last 7 Days</button>
-        </div>
-        <div class="d-flex align-items-center gap-1 flex-wrap">
-            <span class="text-muted small fw-semibold me-1">Shift Presets (Today):</span>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="setShiftPreset('full_day')">Full Day</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="setShiftPreset('working')">Working Hours</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" onclick="setShiftPreset('evening')">Evening Shift</button>
         </div>
     </div>
 
@@ -195,14 +187,12 @@
                 <i class="fa-regular fa-calendar-check text-primary me-1"></i>From Date &amp; Time
             </label>
             <input type="datetime-local" id="date_from" name="date_from" class="form-control form-control-sm" value="{{ default_from }}" required>
-            <div class="text-muted" style="font-size: 0.72rem; margin-top: 2px;">Select start of search window (Dhaka Local Time)</div>
         </div>
         <div class="col-md-4 col-sm-6">
             <label for="date_to" class="form-label fw-semibold small text-secondary mb-1">
                 <i class="fa-regular fa-calendar-xmark text-primary me-1"></i>To Date &amp; Time
             </label>
             <input type="datetime-local" id="date_to" name="date_to" class="form-control form-control-sm" value="{{ default_to }}" required>
-            <div class="text-muted" style="font-size: 0.72rem; margin-top: 2px;">Select end of search window (Dhaka Local Time)</div>
         </div>
         <div class="col-md-2 col-sm-6">
             <label for="outlookScope" class="form-label fw-semibold small text-secondary mb-1">Folder Scope</label>

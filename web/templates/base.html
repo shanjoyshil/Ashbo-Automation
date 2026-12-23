@@ -483,11 +483,10 @@
             border: 1px solid var(--border-color);
             background-color: var(--bg-surface);
             font-size: 0.85rem;
-            white-space: nowrap;
-            flex-shrink: 0;
-        }
             font-weight: 500;
             color: var(--text-primary);
+            white-space: nowrap;
+            flex-shrink: 0;
         }
 
         .avatar-box {
@@ -558,11 +557,10 @@
             }
         }
     </style>
-    <link href="{{ url_for('static', filename='css/spatial_tokens.css') }}" rel="stylesheet">
-    <link href="{{ url_for('static', filename='css/spatial_shell.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/ui_system.css') }}" rel="stylesheet">
     {% block extra_head %}{% endblock %}
 </head>
-<body data-spatial-theme="light">
+<body>
     <div class="app-layout">
         <!-- Collapsible Left Sidebar -->
         <aside class="app-sidebar" id="appSidebar">
@@ -734,51 +732,19 @@
         <div class="app-main">
             <!-- Topbar Header with Prominent 3-Team Navigation -->
             <header class="app-topbar">
-                <div class="spatial-brand-capsule" aria-label="Current workspace">
-                    <span class="spatial-brand-orb"></span>
-                    <span class="spatial-brand-copy">
+                <div class="workspace-brand-capsule" aria-label="Current workspace">
+                    <span class="workspace-brand-mark" aria-hidden="true">A</span>
+                    <span class="workspace-brand-copy">
                         Ashbo Communication World
                         <span class="spatial-brand-sub">{{ selected_team|default('ir')|upper }} workspace</span>
                     </span>
                 </div>
-                <!-- Three-Team Top Navigation Bar -->
-                <div class="teams-nav-menu">
-                    <a href="{{ url_for('dashboard.dashboard', team='ir') }}" 
-                       class="team-nav-pill {% if selected_team == 'ir' or not selected_team %}active{% endif %}">
-                        <span class="team-indicator-dot"></span>
-                        <i class="fa-solid fa-globe"></i>
-                        <span>IR</span>
-                        <span class="team-badge-tag badge-live">Active</span>
-                    </a>
-                    <a href="{{ url_for('dashboard.dashboard', team='payment') }}" 
-                       class="team-nav-pill {% if selected_team == 'payment' %}active{% endif %}">
-                        <span class="team-indicator-dot"></span>
-                        <i class="fa-solid fa-credit-card"></i>
-                        <span>Payment</span>
-                        <span class="team-badge-tag badge-live">Active</span>
-                    </a>
-                    <a href="{{ url_for('dashboard.dashboard', team='reconciliation') }}" 
-                       class="team-nav-pill {% if selected_team == 'reconciliation' %}active{% endif %}">
-                        <span class="team-indicator-dot"></span>
-                        <i class="fa-solid fa-scale-balanced"></i>
-                        <span>Reconciliation</span>
-                        <span class="team-badge-tag badge-planned-pill">Planned</span>
-                    </a>
-                </div>
-
                 <!-- Right Topbar Controls -->
                 <div class="topbar-actions d-flex align-items-center gap-2">
                     <span id="portalHealthPill" class="portal-health-pill" title="Live Server Health Status" aria-label="System Health Status">
                         <span class="health-dot"></span>
                         <span id="portalHealthText">Checking...</span>
                     </span>
-                    {% if selected_team == 'ir' or not selected_team %}
-                    <button type="button" class="btn btn-outline-dark btn-sm px-3 d-flex align-items-center gap-2 shadow-sm" style="border-radius: 8px; font-size: 0.76rem; font-weight: 600;" onclick="handleRulesStudioClick()" title="Protected Rules Studio">
-                        <i class="fa-solid fa-wand-magic-sparkles text-primary"></i>
-                        <span>Rules Studio</span>
-                        <i class="fa-solid fa-lock text-muted" style="font-size: 0.7rem;"></i>
-                    </button>
-                    {% endif %}
                     <div class="user-profile-chip">
                         <div class="avatar-box">OP</div>
                         <span>Operations</span>
@@ -846,9 +812,6 @@
                             </div>
                             <div id="rulesStudioPwdError" class="text-danger small mt-2 d-none">
                                 <i class="fa-solid fa-triangle-exclamation me-1"></i> Incorrect password. Please try again.
-                            </div>
-                            <div class="text-muted small mt-2" style="font-size: 0.72rem;">
-                                Default password: <code>admin123</code>
                             </div>
                         </div>
                     </div>

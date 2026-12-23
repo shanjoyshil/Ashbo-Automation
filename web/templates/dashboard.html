@@ -289,6 +289,25 @@
 
     <!-- Active Source Files Repository Table -->
     <div class="source-slots-container">
+        <div class="slots-table-header">
+            <div>
+                <h2 class="slots-table-title">
+                    <i class="fa-solid fa-folder-tree text-primary"></i>
+                    <span>Active Report Source Files</span>
+                </h2>
+            </div>
+            <div class="slots-table-meta d-flex align-items-center gap-2 flex-wrap">
+                <span><strong>{{ active_ready_count }}</strong> of <strong>{{ active_total_count }}</strong> active source files ready</span>
+                {% if source_stats.uploaded_count > 0 %}
+                <form action="{{ url_for('source_files.delete_all_files') }}" method="POST" style="margin: 0;" data-confirm="Delete all {{ source_stats.uploaded_count }} uploaded source files? This action cannot be undone.">
+                    <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2" style="font-size: 0.74rem; font-weight: 600;" title="Delete all uploaded source files">
+                        <i class="fa-regular fa-trash-can me-1"></i> Delete All
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
         <div class="table-responsive">
             <table class="source-slots-table">
                 <thead>

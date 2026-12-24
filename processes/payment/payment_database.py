@@ -406,6 +406,71 @@ class PaymentDatabaseManager:
                 pass
         return self.analyze_database()
 
+    def verify_voucher(self, payment_info: Dict[str, Any]) -> Tuple[bool, str]:
+        """Verify the selected voucher against the current master database."""
+        df = self.get_database_df()
+        if df is None or df.empty:
+            return False, "Master Payment Database is unavailable; upload it before generating an export."
+
+        record_id = payment_info.get("record_id")
+        if isinstance(record_id, bool):
+            return False, "Select a voucher from the Master Payment Database before generating an export."
+        if isinstance(record_id, int):
+            pass
+        elif isinstance(record_id, str) and re.fullmatch(r"\d+", record_id.strip()):
+            record_id = int(record_id.strip())
+        else:
+            return False, "Select a voucher from the Master Payment Database before generating an export."
+        if record_id < 0:
+            return False, "Select a voucher from the Master Payment Database before generating an export."
+
+        if record_id not in df.index:
+            return False, "The selected voucher no longer exists in the Master Payment Database. Search and select it again."
+
+        row = df.loc[record_id]
+        if isinstance(row, pd.DataFrame):
+            return False, "The selected voucher reference is ambiguous. Search and select it again."
+
+        amount_col = next((c for c in df.columns if str(c).strip().lower() in {
+            "chq amount", "chq_amount", "cheque amount", "payment amount", "paid amount", "amount"
+        }), None)
+        if amount_col is None:
+            return False, "The Master Payment Database has no recognizable voucher amount column."
+        try:
+            selected_amount = normalize_amount(payment_info.get("amount"))
+            database_amount = normalize_amount(row.get(amount_col))
+        except (TypeError, ValueError):
+            return False, "The selected voucher amount is invalid. Search and select it again."
+        if round(selected_amount * 100) != round(database_amount * 100):
+            return False, "The selected voucher amount does not match the Master Payment Database. Search and select it again."
+
+        def clean(value: Any) -> str:
+            if value is None:
+                return ""
+            try:
+                if pd.isna(value):
+                    return ""
+            except (TypeError, ValueError):
+                pass
+            text = str(value).strip()
+            return "" if text.lower() in {"nan", "none", "null"} else text.casefold()
+
+        company_col = next((c for c in df.columns if str(c).strip().lower() in {
+            "company name", "company", "company/owner name", "customer name", "subscriber name", "account name"
+        }), None)
+        selected_company = clean(payment_info.get("company_name"))
+        if company_col and selected_company and clean(row.get(company_col)) != selected_company:
+            return False, "The selected voucher company does not match the Master Payment Database. Search and select it again."
+
+        instrument_col = next((c for c in df.columns if any(alias in str(c).strip().lower() for alias in (
+            "chq no", "chq_no", "cheque no", "instrument no", "ref no", "author code"
+        ))), None)
+        selected_instrument = clean(payment_info.get("chq_no"))
+        if instrument_col and selected_instrument not in {"", "n/a", "na", "none"} and clean(row.get(instrument_col)) != selected_instrument:
+            return False, "The selected voucher reference does not match the Master Payment Database. Search and select it again."
+
+        return True, "Voucher verified against the Master Payment Database."
+
     def search_payments(self, query: str, limit: int = 50) -> List[Dict[str, Any]]:
         """
         Fast search across Master Payment Database by CHQ Amount or Company Name.

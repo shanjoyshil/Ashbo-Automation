@@ -528,6 +528,14 @@ def generate_payment_batch():
         }), 409
 
     service = PaymentService()
+    is_verified, verification_message = service.verify_payment_voucher(payment_info)
+    if not is_verified:
+        return jsonify({
+            "success": False,
+            "error": verification_message,
+            "voucher_verified": False,
+        }), 409
+
     try:
         res = service.generate_payment_output(
             payment_info=payment_info,
@@ -547,6 +555,8 @@ def generate_payment_batch():
             "filename": res["filename"],
             "download_url": url_for("payment.download_processed_file", filename=res["filename"]),
             "summary": res,
+            "voucher_verified": True,
+            "voucher_message": verification_message,
         })
     except Exception as e:
         logger.error(f"Error generating payment batch: {e}")

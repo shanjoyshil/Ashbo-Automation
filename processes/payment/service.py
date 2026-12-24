@@ -12,7 +12,7 @@ import json
 import logging
 import re
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Optional, Tuple
 import pandas as pd
 
 from core.config import DATA_DIR
@@ -251,6 +251,10 @@ class PaymentService:
     def search_payment_database(self, query: str, limit: int = 50) -> List[Dict[str, Any]]:
         """Search payments by CHQ Amount or Company Name."""
         return self.db_manager.search_payments(query, limit=limit)
+
+    def verify_payment_voucher(self, payment_info: Dict[str, Any]) -> Tuple[bool, str]:
+        """Verify a selected voucher against the current master database."""
+        return self.db_manager.verify_voucher(payment_info)
 
     def append_payment_database_rows(self, raw_text: str) -> Dict[str, Any]:
         """Append pasted spreadsheet rows directly to master database."""

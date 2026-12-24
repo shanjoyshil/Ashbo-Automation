@@ -309,19 +309,36 @@ def test_payment_web_database_and_breakdown_routes(client, tmp_path, monkeypatch
     assert p_data["count"] == 2
     assert p_data["variance"]["is_balanced"] is True
 
-    # 3. Generate batch
+    # 3. Seed a real Master Database voucher and generate from its selected row.
+    database_csv = b"Company Name,Payment Type,Amount,CHQ No\nWeb Test Corp,Card,40000,N/A\n"
+    db_upload = client.post(
+        "/payment/database/upload",
+        data={"file": (io.BytesIO(database_csv), "payment-database.csv")},
+        content_type="multipart/form-data",
+        headers={"Accept": "application/json"},
+    )
+    assert db_upload.status_code == 200
     resp_gen = client.post(
         "/payment/breakdown/generate",
         json={
-            "payment_info": {"company_name": "Web Test Corp", "payment_type": "Card", "amount": 40000.0},
+            "payment_info": {"record_id": 0, "company_name": "Web Test Corp", "payment_type": "Card", "amount": 40000.0, "chq_no": "N/A"},
             "breakdown_rows": p_data["rows"],
             "posting_date": "2026-11-21",
         },
     )
-    assert resp_gen.status_code == 200
+    assert resp_gen.status_code == 200, resp_gen.get_json()
     g_data = resp_gen.get_json()
     assert g_data["success"] is True
+    assert g_data["voucher_verified"] is True
     assert "filename" in g_data
+
+    tampered_payload = {
+        "payment_info": {"record_id": 0, "company_name": "Forged Company", "payment_type": "Card", "amount": 40000.0, "chq_no": "N/A"},
+        "breakdown_rows": p_data["rows"],
+    }
+    rejected = client.post("/payment/breakdown/generate", json=tampered_payload)
+    assert rejected.status_code == 409
+    assert rejected.get_json()["voucher_verified"] is False
 
     # 4. Download processed file
     resp_dl = client.get(f"/payment/download/{g_data['filename']}")
@@ -641,8 +658,24 @@ def _generate_and_read_workbook(client, payment_info, breakdown_rows, **extra_pa
     """POST /payment/breakdown/generate, download the output, and return headers/rows/summary/ws."""
     import openpyxl
 
+    voucher_row = {
+        "Company Name": payment_info.get("company_name", "Test Company"),
+        "Payment Type": payment_info.get("payment_type", "CHQ"),
+        "Amount": payment_info.get("amount", 0),
+        "CHQ No": payment_info.get("chq_no", ""),
+    }
+    database_csv = pd.DataFrame([voucher_row]).to_csv(index=False).encode("utf-8")
+    upload = client.post(
+        "/payment/database/upload",
+        data={"file": (io.BytesIO(database_csv), "payment-database.csv")},
+        content_type="multipart/form-data",
+        headers={"Accept": "application/json"},
+    )
+    assert upload.status_code == 200, upload.get_json()
+    verified_payment_info = {**payment_info, "record_id": 0}
+
     payload = {
-        "payment_info": payment_info,
+        "payment_info": verified_payment_info,
         "breakdown_rows": breakdown_rows,
         "posting_date": "2026-12-17",
         **extra_payload,
@@ -928,7 +961,7 @@ def test_breakdown_available_columns_exposed_and_selected_export_payment_column(
     second_out = client.post(
         "/payment/breakdown/generate",
         json={
-            "payment_info": payment_info,
+            "payment_info": {**payment_info, "record_id": 0},
             "breakdown_rows": rows,
             "payment_column": "Voucher Code",
             "matched_amount_column": "Allocated Amount",

@@ -10,6 +10,7 @@ Handles:
 
 import json
 import logging
+from decimal import Decimal, DecimalException
 from flask import Blueprint, Response, render_template, request, jsonify, redirect, url_for, flash, send_file
 import pandas as pd
 
@@ -476,17 +477,55 @@ def recalculate_variance():
 @payment_bp.route("/breakdown/generate", methods=["POST"])
 def generate_payment_batch():
     """Generate final output Excel file mapped to template format."""
-    data = request.get_json() or {}
+    data = request.get_json(silent=True) or {}
+    if not isinstance(data, dict):
+        return jsonify({"success": False, "error": "Invalid payment generation request."}), 400
     payment_info = data.get("payment_info", {})
     breakdown_rows = data.get("breakdown_rows", [])
     posting_date = data.get("posting_date")
     payment_column = data.get("payment_column")
     matched_amount_column = data.get("matched_amount_column") or data.get("amount_column")
 
-    if not payment_info:
+    if not isinstance(payment_info, dict) or not payment_info:
         return jsonify({"success": False, "error": "Missing payment header details."}), 400
-    if not breakdown_rows:
+    if not isinstance(breakdown_rows, list) or not breakdown_rows:
         return jsonify({"success": False, "error": "No breakdown rows to process."}), 400
+
+    try:
+        target_amount = Decimal(str(payment_info.get("amount")))
+        if not target_amount.is_finite() or target_amount < 0:
+            raise DecimalException
+        breakdown_total = Decimal("0")
+        for row in breakdown_rows:
+            if not isinstance(row, dict) or isinstance(row.get("amount"), bool):
+                raise DecimalException
+            amount = Decimal(str(row.get("amount", 0) or 0))
+            if not amount.is_finite():
+                raise DecimalException
+            breakdown_total += amount
+        target_amount = target_amount.quantize(Decimal("0.01"))
+        breakdown_total = breakdown_total.quantize(Decimal("0.01"))
+        variance = (breakdown_total - target_amount).quantize(Decimal("0.01"))
+    except (DecimalException, TypeError, ValueError):
+        return jsonify({
+            "success": False,
+            "error": "Payment target and breakdown amounts must be valid finite numbers.",
+        }), 400
+    if abs(variance) >= Decimal("0.01"):
+        return jsonify({
+            "success": False,
+            "error": (
+                f"Export blocked: breakdown total BDT {breakdown_total:,.2f} does not match "
+                f"target BDT {target_amount:,.2f} (variance BDT {variance:+,.2f}). "
+                "Correct the rows before exporting."
+            ),
+            "variance": {
+                "breakdown_total": float(breakdown_total),
+                "target_amount": float(target_amount),
+                "variance": float(variance),
+                "is_balanced": False,
+            },
+        }), 409
 
     service = PaymentService()
     try:

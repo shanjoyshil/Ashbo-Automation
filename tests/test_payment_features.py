@@ -328,6 +328,39 @@ def test_payment_web_database_and_breakdown_routes(client, tmp_path, monkeypatch
     assert resp_dl.status_code == 200
 
 
+def test_payment_generation_blocks_unbalanced_breakdown_on_server(client, payment_storage):
+    response = client.post(
+        "/payment/breakdown/generate",
+        json={
+            "payment_info": {"company_name": "Variance Test", "payment_type": "CHQ", "amount": 100.00},
+            "breakdown_rows": [
+                {"msisdn": "8801811223344", "amount": 60.00},
+                {"msisdn": "8801811223355", "amount": 39.99},
+            ],
+        },
+    )
+
+    assert response.status_code == 409
+    payload = response.get_json()
+    assert payload["success"] is False
+    assert payload["variance"]["breakdown_total"] == 99.99
+    assert payload["variance"]["target_amount"] == 100.0
+    assert "Export blocked" in payload["error"]
+
+
+def test_payment_generation_rejects_non_finite_amounts(client, payment_storage):
+    response = client.post(
+        "/payment/breakdown/generate",
+        json={
+            "payment_info": {"company_name": "Invalid Amount", "payment_type": "CHQ", "amount": 100.00},
+            "breakdown_rows": [{"msisdn": "8801811223344", "amount": "NaN"}],
+        },
+    )
+
+    assert response.status_code == 400
+    assert "valid finite numbers" in response.get_json()["error"]
+
+
 def test_excel_remarks_formula_and_multi_sheet_database(client, tmp_path, monkeypatch):
     """Test Excel-style formula evaluation and multi-sheet database handling."""
     from processes.payment.breakdown_processor import evaluate_excel_formula, BreakdownProcessor
@@ -732,7 +765,7 @@ def test_payment_rules_studio_persisted_column_field_map_applied_across_operatio
             "bank": "City Bank",
             "deposit_bank": "BRAC Bank",
         },
-        breakdown_row,
+        [{**breakdown_row[0], "amount": 2500.0}],
     )
     values = dict(zip(headers, row))
     assert values["Remarks"] == "Beta Corp"
@@ -753,7 +786,7 @@ def test_payment_rules_studio_persisted_column_field_map_applied_across_operatio
             "bank": "EBL",
             "deposit_bank": "City Bank",
         },
-        breakdown_row,
+        [{**breakdown_row[0], "amount": 1000.0}],
     )
     values = dict(zip(headers, row))
     assert values["Remarks"] == "CASH FIXED REMARK"
@@ -772,7 +805,7 @@ def test_payment_rules_studio_persisted_column_field_map_applied_across_operatio
             "source_wic": "SYL",
             "bank": "EBL",
         },
-        breakdown_row,
+        [{**breakdown_row[0], "amount": 4000.0}],
     )
     values = dict(zip(headers, row))
     assert values["Card Type"] == "VISA"
@@ -1311,7 +1344,7 @@ def test_breakdown_formula_tokens_preview_and_generate(client, payment_storage):
         "company_name": "Apex Ltd",
         "payment_type": "FTR",
         "chq_no": "FTR-HEADER",
-        "amount": 3500.0,
+        "amount": 2500.0,
         "source_wic": "KCP",
     }
     breakdown_rows = [

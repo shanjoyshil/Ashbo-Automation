@@ -47,6 +47,8 @@
         function clearAmountSearch() {
         const input = document.getElementById('amountSearchInput');
         if (input) input.value = '';
+        const searchStatus = document.getElementById('paymentSearchStatus');
+        if (searchStatus) searchStatus.textContent = '';
         // Invalidate any in-flight search so a late response cannot repopulate the results.
         searchRequestSeq += 1;
         const voucherCard = document.getElementById('activeVoucherCard');
@@ -70,10 +72,12 @@
     }
 
     async function performAmountSearch(q = null) {
-        const query = (q !== null ? q : document.getElementById('amountSearchInput').value).trim();
+        const input = document.getElementById('amountSearchInput');
+        const query = (q !== null ? q : input.value).trim();
         const tbody = document.getElementById('resultsTableBody');
         const voucherCard = document.getElementById('activeVoucherCard');
         const noRecordAlert = document.getElementById('noRecordAlert');
+        const searchStatus = document.getElementById('paymentSearchStatus');
 
         if (!query) {
             clearAmountSearch();
@@ -81,74 +85,83 @@
         }
 
         const requestSeq = ++searchRequestSeq;
+        activeVoucherRecord = null;
+        if (voucherCard) voucherCard.classList.add('d-none');
+        if (noRecordAlert) noRecordAlert.classList.add('d-none');
+        const count = document.getElementById('resultsCount');
+        if (count) count.textContent = '0';
+        if (searchStatus) {
+            searchStatus.className = 'small mt-2 text-muted';
+            searchStatus.textContent = 'Searching payment database…';
+        }
+        if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted"><i class="fa-solid fa-spinner fa-spin me-2" aria-hidden="true"></i>Searching…</td></tr>';
+
         try {
             const resp = await fetch(`${window.PAYMENT_API.search}?q=${encodeURIComponent(query)}&limit=25`);
             const data = await resp.json();
-            // Ignore stale responses from earlier keystrokes (prevents the stale "Record Not Found" flash).
             if (requestSeq !== searchRequestSeq) return;
+            if (!resp.ok || !data.success) throw new Error(data.error || 'Search could not be completed.');
 
-            if (!data.success || !data.results || !data.results.length) {
-                if (voucherCard) voucherCard.classList.add('d-none');
+            const results = Array.isArray(data.results) ? data.results : [];
+            if (!results.length) {
+                if (searchStatus) searchStatus.textContent = '';
                 if (noRecordAlert) {
                     document.getElementById('noRecordTitle').textContent = `Record Not Found (BDT ${query})`;
-                    document.getElementById('noRecordMessage').textContent = `No payment record found in Master Database matching amount "${query}". Please check the amount or add the row in Database and Formate.`;
+                    document.getElementById('noRecordMessage').textContent = `No payment record found in the Master Database matching amount "${query}".`;
                     noRecordAlert.classList.remove('d-none');
                 }
-                activeVoucherRecord = null;
-                if (tbody) {
-                    tbody.innerHTML = `
-                        <tr>
-                            <td colspan="7" class="text-center py-4 text-muted">
-                                <i class="fa-solid fa-database me-2"></i> No database records found matching amount "<strong>${escapeHtml(query)}</strong>".
-                            </td>
-                        </tr>
-                    `;
-                }
-                const cnt = document.getElementById('resultsCount');
-                if (cnt) cnt.textContent = '0';
+                if (tbody) tbody.innerHTML = `<tr><td colspan="7" class="text-center py-4 text-muted"><i class="fa-solid fa-database me-2" aria-hidden="true"></i>No database records found matching amount "<strong>${escapeHtml(query)}</strong>".</td></tr>`;
+                const count = document.getElementById('resultsCount');
+                if (count) count.textContent = '0';
                 return;
             }
 
-            if (noRecordAlert) noRecordAlert.classList.add('d-none');
-            const cnt = document.getElementById('resultsCount');
-            if (cnt) cnt.textContent = data.results.length;
-
+            if (searchStatus) {
+                searchStatus.className = 'small mt-2 text-primary';
+                searchStatus.textContent = `${results.length} match${results.length === 1 ? '' : 'es'} found. Select the correct voucher to continue.`;
+            }
+            const count = document.getElementById('resultsCount');
+            if (count) count.textContent = results.length;
             if (tbody) tbody.innerHTML = '';
-            data.results.forEach((rec, idx) => {
+
+            results.forEach((rec) => {
                 const tr = document.createElement('tr');
                 tr.className = 'cursor-pointer';
-                if (idx === 0) {
-                    tr.classList.add('table-active-voucher');
-                    selectActiveRecord(rec);
-                    if (voucherCard) voucherCard.classList.remove('d-none');
-                }
-
                 tr.innerHTML = `
-                    <td class="fw-bold">${escapeHtml(rec.company_name)}</td>
-                    <td class="metric-mono">${escapeHtml(rec.account_no || '-')}</td>
-                    <td><strong class="font-monospace">${escapeHtml(rec.chq_no)}</strong></td>
-                    <td class="metric-mono fw-bold">${escapeHtml(rec.amount_formatted)}</td>
-                    <td>${escapeHtml(rec.issue_bank || rec.bank || '-')} &rarr; ${escapeHtml(rec.deposit_bank || '-')}</td>
-                    <td><span class="badge bg-light text-secondary border py-0">${escapeHtml(rec.raw_record ? (rec.raw_record['POSTING STATUS'] || 'ACTIVE') : 'ACTIVE')}</span></td>
-                    <td class="text-end">
-                        <button type="button" class="btn btn-danger btn-sm py-0 px-2 fw-bold" style="font-size: 0.72rem;">
-                            <i class="fa-solid fa-bolt me-1"></i> Process
+                    <td class="fw-bold" data-label="Company">${escapeHtml(rec.company_name)}</td>
+                    <td class="metric-mono" data-label="Account">${escapeHtml(rec.account_no || '-')}</td>
+                    <td data-label="Instrument"><strong class="font-monospace">${escapeHtml(rec.chq_no)}</strong></td>
+                    <td class="metric-mono fw-bold" data-label="Target amount">${escapeHtml(rec.amount_formatted)}</td>
+                    <td data-label="Issue to deposit bank">${escapeHtml(rec.issue_bank || rec.bank || '-')} &rarr; ${escapeHtml(rec.deposit_bank || '-')}</td>
+                    <td data-label="Status"><span class="badge bg-light text-secondary border py-0">${escapeHtml(rec.raw_record ? (rec.raw_record['POSTING STATUS'] || 'ACTIVE') : 'ACTIVE')}</span></td>
+                    <td class="text-end" data-label="Action">
+                        <button type="button" class="btn btn-danger btn-sm py-0 px-2 fw-bold" data-select-voucher>
+                            <i class="fa-solid fa-check me-1" aria-hidden="true"></i><span>Select voucher</span>
                         </button>
                     </td>
                 `;
 
-                tr.onclick = () => {
-                    document.querySelectorAll('#resultsTableBody tr').forEach(r => r.classList.remove('table-active-voucher'));
+                tr.querySelector('[data-select-voucher]').addEventListener('click', () => {
+                    document.querySelectorAll('#resultsTableBody tr').forEach(row => row.classList.remove('table-active-voucher'));
                     tr.classList.add('table-active-voucher');
                     selectActiveRecord(rec);
                     if (voucherCard) voucherCard.classList.remove('d-none');
-                    openBreakdownModalDirect();
-                };
-
+                    if (searchStatus) {
+                        searchStatus.className = 'small mt-2 text-success';
+                        searchStatus.textContent = `Selected ${rec.company_name || 'voucher'} · ${rec.amount_formatted || `BDT ${rec.amount}`}. Use “Upload Breakdown & Process File” to continue.`;
+                    }
+                });
                 if (tbody) tbody.appendChild(tr);
             });
         } catch (e) {
+            if (requestSeq !== searchRequestSeq) return;
             console.error('Search error:', e);
+            if (noRecordAlert) noRecordAlert.classList.add('d-none');
+            if (searchStatus) {
+                searchStatus.className = 'small mt-2 text-danger';
+                searchStatus.innerHTML = `Search failed. Check your connection and try again. <button type="button" class="btn btn-link btn-sm p-0 align-baseline" onclick="performAmountSearch()">Retry</button>`;
+            }
+            if (tbody) tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-danger">Search failed. Use Retry above to try again.</td></tr>';
         }
     }
 
@@ -336,6 +349,11 @@
 
         const dropzone = document.getElementById('modalDropzone');
         if (dropzone) dropzone.classList.remove('dragover');
+        const varianceMessage = document.getElementById('varianceBlockMessage');
+        if (varianceMessage) {
+            varianceMessage.textContent = '';
+            varianceMessage.classList.add('d-none');
+        }
 
         // Renders the empty table, resets "0 rows", "Awaiting File" and the breakdown total.
         renderModalTable();
@@ -411,6 +429,7 @@
                     data.column_mapping || {},
                     data.detected_amount_column || data.amount_column || ''
                 );
+                recalcModalVariance();
             } else {
                 showToast('Could not parse breakdown file: ' + (data.error || 'Unknown error'));
             }
@@ -541,6 +560,7 @@
                         data.column_mapping || breakdownMapping,
                         keepExportCol || data.detected_amount_column || data.amount_column || ''
                     );
+                    recalcModalVariance();
                     showToast(`Mapped ${data.count} breakdown rows.`);
                 } else {
                     showToast(data.error || 'Could not apply breakdown mapping.');
@@ -589,6 +609,7 @@
                     data.column_mapping || {},
                     preferredExportColumn || data.detected_amount_column || data.amount_column || ''
                 );
+                recalcModalVariance();
                 document.getElementById('modalPasteWrap').classList.add('d-none');
             } else {
                 showToast('Could not parse pasted cells: ' + (data.error || 'Unknown error'));
@@ -677,6 +698,25 @@
         renderModalTable();
     }
 
+    function updateBreakdownWorkflowSteps(isBalanced) {
+        const hasRows = currentWorksheetRows.length > 0;
+        const hasMapping = !currentBreakdownFile || Boolean(breakdownMapping.msisdn && breakdownMapping.amount);
+        const activeStep = !hasRows ? 0 : !hasMapping ? 1 : isBalanced ? 3 : 2;
+        const steps = [
+            document.getElementById('breakdownStepUpload'),
+            document.getElementById('breakdownStepMapping'),
+            document.getElementById('breakdownStepReview'),
+            document.getElementById('breakdownStepReconcile'),
+        ];
+        steps.forEach((step, index) => {
+            if (!step) return;
+            step.classList.toggle('is-active', index === activeStep);
+            step.classList.toggle('is-done', index < activeStep);
+            if (index === activeStep) step.setAttribute('aria-current', 'step');
+            else step.removeAttribute('aria-current');
+        });
+    }
+
     // Real-time Variance Calculation
     function recalcModalVariance() {
         const targetAmt = activeVoucherRecord ? (Number(activeVoucherRecord.amount) || 0) : 0;
@@ -690,14 +730,28 @@
         const pill = document.getElementById('modalStatusPill');
         if (currentWorksheetRows.length === 0) {
             pill.className = 'badge bg-secondary text-white py-1 px-2';
-            pill.innerHTML = 'Awaiting File';
+            pill.textContent = 'Awaiting File';
         } else if (isBalanced) {
             pill.className = 'badge bg-success text-white py-1 px-2';
-            pill.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Balanced (0.00)';
+            pill.innerHTML = '<i class="fa-solid fa-circle-check me-1" aria-hidden="true"></i> Balanced (0.00)';
         } else {
             pill.className = 'badge bg-danger text-white py-1 px-2';
-            pill.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1"></i> Diff: BDT ${variance.toFixed(2)}`;
+            pill.innerHTML = `<i class="fa-solid fa-triangle-exclamation me-1" aria-hidden="true"></i> Diff: BDT ${variance.toFixed(2)}`;
         }
+
+        const processButton = document.getElementById('btnModalProcess');
+        if (processButton) processButton.disabled = !currentWorksheetRows.length || !isBalanced;
+        const blockMessage = document.getElementById('varianceBlockMessage');
+        if (blockMessage) {
+            if (currentWorksheetRows.length && !isBalanced) {
+                blockMessage.textContent = `Export blocked until the totals match. Difference: BDT ${variance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`;
+                blockMessage.classList.remove('d-none');
+            } else {
+                blockMessage.textContent = '';
+                blockMessage.classList.add('d-none');
+            }
+        }
+        updateBreakdownWorkflowSteps(isBalanced);
     }
 
     // Generate Production Excel Output
@@ -705,6 +759,19 @@
         if (!activeVoucherRecord) return;
         if (!currentWorksheetRows.length) {
             showToast('Please upload a breakdown spreadsheet (.xlsx, .csv) or add rows first.');
+            return;
+        }
+        const validRows = currentWorksheetRows.filter(r => r.msisdn && r.msisdn.trim() !== '' && !r.msisdn.toLowerCase().includes('total'));
+        const targetAmount = Number(activeVoucherRecord.amount);
+        const breakdownTotal = validRows.reduce((sum, row) => sum + Number(row.amount), 0);
+        if (!validRows.length || !Number.isFinite(targetAmount) || validRows.some(row => !Number.isFinite(Number(row.amount))) || Math.abs(breakdownTotal - targetAmount) >= 0.01) {
+            const blockMessage = document.getElementById('varianceBlockMessage');
+            if (blockMessage) {
+                blockMessage.textContent = !validRows.length
+                    ? 'Export blocked: add at least one row with an MSISDN before exporting.'
+                    : 'Export blocked: the breakdown total does not match the selected voucher amount. Correct the rows and try again.';
+                blockMessage.classList.remove('d-none');
+            }
             return;
         }
         try {
@@ -723,14 +790,6 @@
         const origText = btn.innerHTML;
         btn.disabled = true;
         btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Generating Production Excel...';
-
-        const validRows = currentWorksheetRows.filter(r => r.msisdn && r.msisdn.trim() !== '' && !r.msisdn.toLowerCase().includes('total'));
-        if (!validRows.length) {
-            showToast('No valid rows with MSISDN found. Please ensure rows have a valid MSISDN.');
-            btn.disabled = false;
-            btn.innerHTML = origText;
-            return;
-        }
 
         const selectedFormat = document.getElementById('modalOpFormat').value;
         const checkDate = currentPostingDate
@@ -761,11 +820,22 @@
                 if (breakdownModalInstance) breakdownModalInstance.hide();
                 resetBreakdownModalState();
                 showToast(`Success! Generated ${data.filename} (${data.summary.record_count} MSISDNs in ${selectedFormat} format). Download started!`);
+            } else if (resp.status === 409) {
+                const blockMessage = document.getElementById('varianceBlockMessage');
+                if (blockMessage) {
+                    blockMessage.textContent = data.error || 'Export blocked because the totals do not match.';
+                    blockMessage.classList.remove('d-none');
+                }
             } else {
                 showToast('Generation failed: ' + (data.error || 'Unknown error'));
             }
         } catch (e) {
             console.error('Generation error:', e);
+            const blockMessage = document.getElementById('varianceBlockMessage');
+            if (blockMessage) {
+                blockMessage.textContent = 'Could not verify the export. Check your connection and try again.';
+                blockMessage.classList.remove('d-none');
+            }
             showToast('Error generating batch.');
         } finally {
             btn.disabled = false;

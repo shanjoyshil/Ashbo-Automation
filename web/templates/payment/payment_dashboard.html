@@ -50,7 +50,7 @@
 
                 <div class="input-group input-group-lg">
                     <span class="input-group-text bg-light text-dark fw-bold metric-mono">BDT</span>
-                    <input type="text" id="amountSearchInput" class="form-control fw-bold metric-mono" placeholder="Enter amount..." onkeydown="if(event.key==='Enter') performAmountSearch()" autocomplete="off">
+                    <input type="text" id="amountSearchInput" class="form-control fw-bold metric-mono" placeholder="Enter amount..." onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229) performAmountSearch()" autocomplete="off">
                     <button class="btn btn-outline-secondary" type="button" onclick="clearAmountSearch()" title="Clear">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -58,6 +58,7 @@
                         Search
                     </button>
                 </div>
+                <div id="paymentSearchStatus" class="small mt-2" role="status" aria-live="polite"></div>
             </div>
         </div>
 
@@ -197,7 +198,7 @@
                 <span class="fw-bold small text-dark">
                     <i class="fa-solid fa-table-list text-danger me-1"></i> Database Matches (<span id="resultsCount">0</span> records)
                 </span>
-                <span class="text-muted small" style="font-size: 0.72rem;">Click any row to open breakdown modal</span>
+                <span class="text-muted small" style="font-size: 0.72rem;">Select the correct voucher before processing</span>
             </div>
             <div class="table-responsive">
                 <table class="table table-hover mb-0 pu-results-table" style="font-size: 0.82rem;">
@@ -232,7 +233,7 @@
 
 <!-- BREAKDOWN PROCESSING POPUP MODAL -->
 <div class="modal fade payment-update-scope pu-modal" id="breakdownDirectModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content border-0 shadow-lg rounded-3">
             <div class="modal-header bg-white border-bottom p-3">
                 <div>
@@ -243,6 +244,13 @@
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
+
+            <ol class="pu-workflow-steps" aria-label="Breakdown processing steps">
+                <li id="breakdownStepUpload" aria-current="step"><span>1</span> Upload</li>
+                <li id="breakdownStepMapping"><span>2</span> Map columns</li>
+                <li id="breakdownStepReview"><span>3</span> Review rows</li>
+                <li id="breakdownStepReconcile"><span>4</span> Reconcile &amp; export</li>
+            </ol>
 
             <div class="modal-body p-4">
                 <div class="d-flex align-items-center justify-content-between mb-3 p-2 bg-light rounded-2 border flex-wrap gap-2">
@@ -260,12 +268,12 @@
                     </div>
                 </div>
 
-                <div class="minimal-dropzone mb-3" id="modalDropzone" onclick="document.getElementById('modalFileInput').click()" ondragover="modalDragOver(event)" ondragleave="modalDragLeave(event)" ondrop="modalDrop(event)">
-                    <input type="file" id="modalFileInput" class="d-none" accept=".xlsx,.xls,.csv" onchange="handleModalFileSelect(this.files)">
-                    <i class="fa-solid fa-cloud-arrow-up text-danger fs-3 mb-2"></i>
-                    <div class="fw-bold text-dark mb-1">Drag &amp; Drop Breakdown Spreadsheet (.xlsx, .csv) Here</div>
-                    <div class="text-muted small">or click to browse your computer &bull; MSISDN &amp; Amount columns</div>
-                </div>
+                <input type="file" id="modalFileInput" class="visually-hidden" accept=".xlsx,.xls,.csv" aria-hidden="true" tabindex="-1" onchange="handleModalFileSelect(this.files)">
+                <button type="button" class="minimal-dropzone mb-3 w-100" id="modalDropzone" onclick="document.getElementById('modalFileInput').click()" ondragover="modalDragOver(event)" ondragleave="modalDragLeave(event)" ondrop="modalDrop(event)">
+                    <i class="fa-solid fa-cloud-arrow-up text-danger fs-3 mb-2" aria-hidden="true"></i>
+                    <span class="fw-bold text-dark mb-1 d-block">Drag &amp; Drop Breakdown Spreadsheet (.xlsx, .csv) Here</span>
+                    <span class="text-muted small d-block">or activate to browse your computer &bull; MSISDN &amp; Amount columns</span>
+                </button>
 
                 <div id="breakdownColumnMapping" class="d-none mb-3 p-3 border rounded-2 bg-light">
                     <div class="d-flex align-items-center justify-content-between mb-2">
@@ -326,6 +334,7 @@
                         </div>
                     </div>
                 </div>
+                <div id="varianceBlockMessage" class="alert alert-danger py-2 px-3 small d-none" role="alert" aria-live="assertive"></div>
 
                 <div class="border rounded-2 mb-2" style="max-height: 250px; overflow-y: auto;" id="modalTableContainer">
                     <table class="table table-sm table-hover mb-0" style="font-size: 0.8rem;">

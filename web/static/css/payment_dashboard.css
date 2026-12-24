@@ -1499,3 +1499,169 @@ body[data-spatial-theme="dark"] .payment-update-scope .pu-record-table td {
     background: #4338ca !important;
     border-color: #4338ca !important;
 }
+
+.payment-update-scope #paymentSearchStatus {
+    min-height: 1.25rem;
+    line-height: 1.5;
+}
+
+.payment-update-scope .pu-results-table .btn-danger {
+    white-space: nowrap;
+}
+
+.payment-update-scope.pu-modal .minimal-dropzone {
+    width: 100%;
+    color: #334155;
+    font: inherit;
+}
+
+.payment-update-scope.pu-modal .minimal-dropzone:focus-visible {
+    outline: 3px solid #1d4ed8;
+    outline-offset: 3px;
+}
+
+.payment-update-scope.pu-modal .pu-workflow-steps {
+    display: flex;
+    gap: 0.45rem;
+    margin: 0;
+    padding: 0.75rem 1.2rem;
+    overflow-x: auto;
+    list-style: none;
+    border-bottom: 1px solid #e5e7eb;
+    background: #f8fafc;
+}
+
+.payment-update-scope.pu-modal .pu-workflow-steps li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex: 1 0 auto;
+    color: #64748b;
+    font-size: 0.72rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.payment-update-scope.pu-modal .pu-workflow-steps li > span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.45rem;
+    height: 1.45rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #64748b;
+    font-size: 0.68rem;
+}
+
+.payment-update-scope.pu-modal .pu-workflow-steps li.is-active {
+    color: #1d4ed8;
+}
+
+.payment-update-scope.pu-modal .pu-workflow-steps li.is-active > span {
+    border-color: #1d4ed8;
+    background: #1d4ed8;
+    color: #ffffff;
+}
+
+.payment-update-scope.pu-modal .pu-workflow-steps li.is-done > span {
+    border-color: #15803d;
+    background: #15803d;
+    color: #ffffff;
+}
+
+.payment-update-scope.pu-modal #btnModalProcess:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
+@media (max-width: 991.98px) {
+    .payment-update-scope .pu-results-table {
+        display: block;
+        width: 100%;
+    }
+
+    .payment-update-scope .pu-results-table thead {
+        display: none;
+    }
+
+    .payment-update-scope .pu-results-table tbody {
+        display: grid;
+        gap: 0.65rem;
+        padding: 0.65rem;
+    }
+
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.55rem 0.8rem;
+        padding: 0.8rem;
+        border: 1px solid #e5e7eb;
+        border-radius: 10px;
+        background: #ffffff;
+    }
+
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer > td {
+        display: block;
+        min-width: 0;
+        padding: 0.15rem 0;
+        overflow-wrap: anywhere;
+        border: 0;
+        font-size: 0.76rem;
+    }
+
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer > td::before {
+        display: block;
+        margin-bottom: 0.12rem;
+        color: #64748b;
+        content: attr(data-label);
+        font-size: 0.61rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer > td:first-child {
+        grid-column: 1 / -1;
+        font-size: 0.9rem;
+    }
+
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer > td:nth-child(4) {
+        color: #1d4ed8;
+    }
+
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer > td:nth-child(5) {
+        grid-column: 1 / -1;
+    }
+
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer > td:last-child {
+        grid-column: 1 / -1;
+    }
+
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer > td:last-child .btn {
+        width: 100%;
+        padding: 0.42rem 0.65rem !important;
+    }
+
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer.table-active-voucher {
+        border-color: #1d4ed8;
+        box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.1);
+    }
+}
+
+@media (max-width: 480px) {
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer > td:nth-child(2),
+    .payment-update-scope .pu-results-table tbody tr.cursor-pointer > td:nth-child(3) {
+        grid-column: 1 / -1;
+    }
+
+    .payment-update-scope.pu-modal .pu-workflow-steps {
+        gap: 0.8rem;
+        padding: 0.7rem 0.9rem;
+    }
+
+    .payment-update-scope.pu-modal .pu-workflow-steps li {
+        font-size: 0.67rem;
+    }
+}

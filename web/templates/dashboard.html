@@ -654,7 +654,9 @@
 
                 <div class="card-category-tag">{{ module.category }} &bull; <span class="text-primary">{{ module.badge }}</span></div>
                 <h3 class="card-title-text">{{ module.title }}</h3>
+                {% if module.id not in ['prebar_null_to_ind', 'prebar_null_account', 'prebar_billcycle'] %}
                 <p class="card-description-text">{{ module.description }}</p>
+                {% endif %}
             </div>
 
             <div class="card-footer-action">

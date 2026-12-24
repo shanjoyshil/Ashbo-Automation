@@ -88,6 +88,15 @@
 
     <div id="paymentCondRulesBody" class="collapse mb-4">
         <div id="paymentCondRulesSection">
+            <div class="pay-rules-howto mb-3" role="note" aria-label="How conditional payment rules work">
+                <div class="pay-rules-howto-title"><i class="fa-solid fa-circle-info me-2"></i>How these rules are applied</div>
+                <ol class="pay-rules-howto-steps mb-2">
+                    <li>Start with the selected operation&apos;s default output formulas.</li>
+                    <li>Check active rules from top to bottom; skip rules for a different operation.</li>
+                    <li>On the <strong>first matching rule</strong>, use its filled-in outputs. Blank outputs keep the operation defaults, and later rules are not checked.</li>
+                </ol>
+                <div class="pay-rules-howto-note">AND means every condition must match; OR means at least one must match. Saving or toggling a conditional rule applies it immediately. Use the main <strong>Save Changes</strong> button for the operation settings and column mappings below.</div>
+            </div>
             <div class="studio-controls-bar rs-cond-controls mb-3">
                 <div class="d-flex align-items-center gap-2 flex-wrap" style="flex: 1; min-width: 280px;">
                     <div class="search-box-wrap">
@@ -719,7 +728,7 @@
                     <div id="payRuleFiltersList" class="d-flex flex-column"></div>
                     <div class="rs-builder-step-hint mt-2">
                         <i class="fa-solid fa-circle-info me-1"></i>
-                        Leave the list empty to apply the rule to every row of the selected operation. Sample-row values update as you type.
+                        AND requires every condition to match; OR requires at least one. With no conditions, this rule matches every row for its selected operation. Sample-row checks update as you edit.
                     </div>
                 </section>
 

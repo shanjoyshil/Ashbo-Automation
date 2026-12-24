@@ -2236,7 +2236,7 @@
             return;
         }
 
-        const rows = conditionalRulesList.map(rule => {
+        const rows = conditionalRulesList.map((rule, ruleIndex) => {
             const isActive = rule.is_active !== false;
             const opType = String(rule.operation_type || 'ALL').toUpperCase();
             const filters = Array.isArray(rule.filters) ? rule.filters : [];
@@ -2261,7 +2261,10 @@
                     data-active="${isActive ? 'true' : 'false'}"
                     data-search="${escapeHtml(searchText)}">
                     <td>
-                        <div class="pay-rule-title">${escapeHtml(title)}</div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <span class="pay-rule-priority">Priority ${ruleIndex + 1}</span>
+                            <div class="pay-rule-title">${escapeHtml(title)}</div>
+                        </div>
                         <div class="pay-rule-desc">${escapeHtml(description)}</div>
                         <div class="pay-rule-id">${escapeHtml(rule.id || '')}</div>
                     </td>
@@ -2616,7 +2619,7 @@
         if (!matched) {
             box.innerHTML = `
                 <div class="fw-bold"><i class="fa-solid fa-circle-xmark me-1"></i>Did not match the sample row</div>
-                <div class="small mt-1">At least one IF condition did not match the current sample values for <span class="font-monospace">${escapeHtml(currentOp)}</span>. Adjust the sample row or the conditions and test again.</div>
+                <div class="small mt-1">This rule did not match the current sample values for <span class="font-monospace">${escapeHtml(currentOp)}</span>. With ${String(rule.filters_logic || 'AND').toUpperCase() === 'OR' ? 'OR, at least one condition must match' : 'AND, every condition must match'}; confirm the operation, sample values, and conditions, then test again.</div>
             `;
             return;
         }

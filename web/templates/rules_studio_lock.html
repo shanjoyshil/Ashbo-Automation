@@ -8,7 +8,7 @@
         <div class="col-12 col-md-6 col-lg-5">
             <div class="card border-0 shadow-lg rounded-4 overflow-hidden">
                 <div class="card-header bg-light border-bottom p-4 text-center">
-                    <div style="width: 56px; height: 56px; border-radius: 14px; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin: 0 auto 1rem;">
+                    <div style="width: 56px; height: 56px; border-radius: 14px; background: color-mix(in srgb, #1d4ed8 10%, #ffffff); color: #1d4ed8; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; margin: 0 auto 1rem;">
                         <i class="fa-solid fa-shield-halved"></i>
                     </div>
                     <h4 class="fw-bold text-dark mb-1">Rules Studio Protected</h4>
@@ -27,9 +27,11 @@
                             <div id="lockErrorMsg" class="text-danger small mt-2 d-none">
                                 <i class="fa-solid fa-triangle-exclamation me-1"></i> Incorrect password. Please try again.
                             </div>
-                            <div class="text-muted small mt-2" style="font-size: 0.72rem;">
-                                Default password: <code>admin123</code>
+                            {% if not password_setup_ready %}
+                            <div class="alert alert-warning small mt-3 mb-0" role="status">
+                                Rules Studio setup is incomplete. Configure <code>RULES_STUDIO_DEFAULT_PASSWORD</code> in the project environment before first access.
                             </div>
+                            {% endif %}
                         </div>
 
                         <div class="d-grid gap-2 mt-4">

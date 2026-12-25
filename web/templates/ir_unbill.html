@@ -684,24 +684,60 @@
         </section>
 
         <section class="rule-panel">
-            <div class="rule-panel-heading"><div><span class="rule-eyebrow">PHASE 2</span><h3>Decline recipients</h3></div><i class="fa-solid fa-comment-sms"></i></div>
-            <p class="text-muted small">These configured numbers are appended to the decline SMS output when not already present.</p>
-            <label class="form-label small fw-semibold" for="settingsFixedRecipientsInput">Always include MSISDNs</label>
+            <div class="rule-panel-heading"><div><span class="rule-eyebrow">PHASE 2</span><h3>Settlement decisions</h3></div><i class="fa-solid fa-list-check"></i></div>
+            <p class="text-muted small">Match terms are case-insensitive and checked against the settlement status column.</p>
+            <label class="form-label small fw-semibold" for="phase2ApprovedTerms">Approved when status contains</label>
+            <input id="phase2ApprovedTerms" class="form-control form-control-sm mb-2" aria-label="Approved status match terms, comma separated" placeholder="APPROV, SUCCESS">
+            <label class="form-label small fw-semibold" for="phase2DeclinedTerms">Declined when status contains</label>
+            <input id="phase2DeclinedTerms" class="form-control form-control-sm mb-2" aria-label="Declined status match terms, comma separated" placeholder="DECLIN, FAIL, REJECT">
+            <label class="d-flex align-items-center gap-2 small mb-2"><input type="checkbox" id="phase2PostApproved"> Include approved rows in RIRSBILL</label>
+            <div class="border-top pt-2 mt-2">
+                <strong class="small">Route declined rows to Corporate when</strong>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <select class="form-select form-select-sm" id="phase2CorpField" aria-label="Corporate routing field" style="max-width: 160px"><option value="master_account">Master Account</option><option value="remarks">Remarks</option><option value="status">Status</option><option value="company_name">Company name</option></select>
+                    <select class="form-select form-select-sm" id="phase2CorpCondition" aria-label="Corporate routing condition" style="max-width: 160px"><option value="exists">has a value</option><option value="contains">contains</option><option value="equals">equals</option><option value="not_contains">does not contain</option></select>
+                    <input class="form-control form-control-sm" id="phase2CorpValue" aria-label="Corporate routing match value" placeholder="e.g. IRUB" style="max-width: 180px">
+                </div>
+            </div>
+            <div class="rule-panel-footer"><span id="phase2RulesStatus" class="text-muted small" role="status"></span><button type="button" class="btn btn-primary btn-sm" onclick="savePhase2Rules()">Save Phase 2 rules</button></div>
+            <div class="rule-note"><i class="fa-solid fa-circle-info me-1"></i> Rows that do not match either status list are ignored. Corporate routing defaults to rows with a Master Account; unmatched declined rows go to the individual list.</div>
+        </section>
+
+        <section class="rule-panel">
+            <div class="rule-panel-heading"><div><span class="rule-eyebrow">PHASE 2</span><h3>KAM / RAM mapping</h3></div><i class="fa-solid fa-address-book"></i></div>
+            <p class="text-muted small">Upload an Excel or CSV mapping keyed by ACCOUNT. Corporate decline reports use its KAM, ERM/RAM, and team lead columns.</p>
+            <label class="form-label small fw-semibold" for="kamMappingFile">Mapping file</label>
+            <input type="file" id="kamMappingFile" class="form-control form-control-sm" accept=".xlsx,.xls,.csv">
+            <div class="rule-panel-footer"><span id="kamMappingStatus" class="text-muted small" role="status"></span><button type="button" class="btn btn-primary btn-sm" onclick="uploadKamMapping()">Upload mapping</button></div>
+            <div class="rule-note"><i class="fa-solid fa-comment-sms me-1"></i> These configured numbers are appended to decline SMS when not already present.</div>
+            <label class="form-label small fw-semibold mt-2" for="settingsFixedRecipientsInput">Always include MSISDNs</label>
             <textarea id="settingsFixedRecipientsInput" class="form-control form-control-sm font-monospace" rows="2" placeholder="8801844170355, 8801817182525"></textarea>
-            <div class="rule-panel-footer"><span id="fixedRecipientsStatus" class="text-muted small" role="status"></span><button type="button" class="btn btn-primary btn-sm" onclick="saveSettingsFixedRecipients()">Save recipients</button></div>
-            <div class="rule-note"><i class="fa-solid fa-circle-info me-1"></i> Approved transactions generate RIRSBILL. Declined records route to corporate mail when Master Account exists; otherwise they go to the individual decline list. Corporate contact fields use the available KAM/RAM account mapping.</div>
+            <div class="rule-panel-footer"><span id="fixedRecipientsStatus" class="text-muted small" role="status"></span><button type="button" class="btn btn-outline-primary btn-sm" onclick="saveSettingsFixedRecipients()">Save recipients</button></div>
         </section>
     </div>
 
     <section class="rule-panel mt-3">
         <div class="rule-panel-heading"><div><span class="rule-eyebrow">CUSTOM CONDITIONS</span><h3>Working file rules</h3><p class="text-muted small mb-0">Add rules such as “Company Name contains X → Don&apos;t Deduct”. Rules run against the unified Robi + Airtel database match.</p></div><span class="rule-count" id="customRuleCount">0 active</span></div>
         <form id="customRuleForm" class="custom-rule-form" onsubmit="saveCustomRule(event)">
+            <input type="hidden" id="customRuleId">
             <label class="rule-field"><span>Rule name</span><input class="form-control form-control-sm" id="customRuleName" required maxlength="80" placeholder="Example: Exclude special account"></label>
-            <label class="rule-field"><span>Matched field</span><select class="form-select form-select-sm" id="customRuleField"><option>Company Name</option><option>Master Account</option><option>Account Number</option><option>C. Holder Name</option><option>Card No</option><option>BANK</option><option>MSISDN</option><option>USD Amount</option></select></label>
-            <label class="rule-field"><span>Condition</span><select class="form-select form-select-sm" id="customRuleCondition"><option value="contains">Contains</option><option value="equals">Equals</option><option value="starts_with">Starts with</option><option value="less_than_equal">Less than or equal</option><option value="has_letters">Contains letters</option></select></label>
-            <label class="rule-field"><span>Match value</span><input class="form-control form-control-sm" id="customRuleValue" maxlength="120" placeholder="e.g. IRUB"></label>
             <label class="rule-field"><span>Then do</span><select class="form-select form-select-sm" id="customRuleAction"><option value="dont_deduct">Don't Deduct</option><option value="working">Keep in Working File</option></select></label>
-            <button type="submit" class="btn btn-primary btn-sm rule-add-button"><i class="fa-solid fa-plus me-1"></i> Add rule</button>
+            <div class="rule-condition-builder">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                    <strong class="small">Match conditions</strong>
+                    <div class="d-flex align-items-center gap-2">
+                        <label for="customRuleLogic" class="small text-muted mb-0">Match</label>
+                        <select class="form-select form-select-sm" id="customRuleLogic" aria-label="Condition logic" style="width:auto"><option value="AND">ALL conditions (AND)</option><option value="OR">ANY condition (OR)</option></select>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="addCustomRuleCondition"><i class="fa-solid fa-plus me-1"></i>Add condition</button>
+                    </div>
+                </div>
+                <div id="customRuleConditions" class="custom-rule-conditions" aria-live="polite"></div>
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+                <button type="submit" class="btn btn-primary btn-sm" id="customRuleSubmit"><i class="fa-solid fa-plus me-1"></i> Add rule</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="customRuleCancel" hidden>Cancel edit</button>
+                <span id="customRuleFormStatus" class="small text-muted" role="status"></span>
+            </div>
         </form>
         <div id="customRulesList" class="custom-rules-list" aria-live="polite"><p class="text-muted small mb-0">Loading saved rules…</p></div>
     </section>

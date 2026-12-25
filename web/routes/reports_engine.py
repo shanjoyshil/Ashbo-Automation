@@ -13,6 +13,7 @@ import json
 import time
 import threading
 import logging
+import secrets
 from functools import wraps
 from datetime import datetime
 from pathlib import Path
@@ -167,14 +168,17 @@ def rules_studio_verify_pwd():
             verified = check_password_hash(stored, pwd)
         else:
             # Upgrade legacy plaintext password
-            if pwd == stored:
+            if secrets.compare_digest(pwd, stored):
                 verified = True
                 set_admin_password(pwd)
-    else:
-        # Check against default password (set RULES_STUDIO_DEFAULT_PASSWORD to override)
-        if pwd == DEFAULT_ADMIN_PWD:
-            verified = True
-            set_admin_password(DEFAULT_ADMIN_PWD)
+    elif not DEFAULT_ADMIN_PWD:
+        return jsonify({
+            "success": False,
+            "error": "Rules Studio is not configured. Set RULES_STUDIO_DEFAULT_PASSWORD in the project environment.",
+        }), 503
+    elif secrets.compare_digest(pwd, DEFAULT_ADMIN_PWD):
+        verified = True
+        set_admin_password(DEFAULT_ADMIN_PWD)
 
     if verified:
         _clear_failed_logins(client_ip)
@@ -223,7 +227,12 @@ def rules_studio():
     """Rules Studio: Visual interface to view, create, edit, and test dynamic report rules."""
     # Check if session is authenticated
     if not session.get("rules_studio_authenticated") and not current_app.config.get("TESTING"):
-        return render_template("rules_studio_lock.html", selected_team="ir")
+        password_setup_ready = bool(get_admin_password_hash() or DEFAULT_ADMIN_PWD)
+        return render_template(
+            "rules_studio_lock.html",
+            selected_team="ir",
+            password_setup_ready=password_setup_ready,
+        )
 
     rules = rule_manager.load_rules()
     slots = source_manager.get_slots()

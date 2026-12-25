@@ -440,6 +440,30 @@ def test_custom_rules_and_card_note_exclusion(tmp_path, monkeypatch):
     rules = service.get_rules()
     assert len(rules["custom_rules"]) == 0
 
+    compound = service.add_custom_rule({
+        "name": "Company and amount check",
+        "filters_logic": "AND",
+        "filters": [
+            {"field": "Company Name", "condition": "contains", "value": "Acme"},
+            {"field": "USD Amount", "condition": "less_than_equal", "value": "50"},
+        ],
+        "action": "working",
+    })
+    assert compound["filters_logic"] == "AND"
+    assert len(compound["filters"]) == 2
+    updated = service.add_custom_rule({
+        "id": compound["id"],
+        "name": "Company or amount check",
+        "filters_logic": "OR",
+        "filters": compound["filters"],
+        "action": "dont_deduct",
+    })
+    assert updated["id"] == compound["id"]
+    assert updated["filters_logic"] == "OR"
+    assert len(service.get_rules()["custom_rules"]) == 1
+    with pytest.raises(ValueError):
+        service.add_custom_rule({"name": "Invalid", "filters_logic": "XOR", "filters": compound["filters"]})
+
 
 def test_quick_override_and_remark_scope(tmp_path, monkeypatch):
     monkeypatch.setattr("processes.ir_unbill.service.IR_UNBILL_DIR", tmp_path)

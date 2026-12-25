@@ -32,6 +32,12 @@ let currentMasterTab = 'daily';
     }
 
     const IR_RULE_FIELDS = ['Company Name', 'Master Account', 'Account Number', 'C. Holder Name', 'Card No', 'BANK', 'MSISDN', 'USD Amount'];
+    const IR_RULE_CONDITIONS = [
+        { value: 'contains', label: 'Contains' }, { value: 'equals', label: 'Equals' },
+        { value: 'starts_with', label: 'Starts with' }, { value: 'less_than_equal', label: 'Less than or equal' },
+        { value: 'has_letters', label: 'Contains letters' }
+    ];
+    let customRuleConditions = [{ field: 'Company Name', condition: 'contains', value: '' }];
 
     async function loadIRUnbillRules() {
         try {
@@ -42,6 +48,13 @@ let currentMasterTab = 'daily';
             document.getElementById('ruleExcludeNoCards').checked = rules.exclude_no_cards !== false;
             document.getElementById('ruleExcludeExpired').checked = rules.exclude_expired_cards !== false;
             document.getElementById('ruleExcludeCardRemarks').checked = rules.exclude_card_remarks !== false;
+            const phase2 = rules.phase2_rules || {};
+            document.getElementById('phase2ApprovedTerms').value = (phase2.approved_status_terms || ['APPROV', 'SUCCESS']).join(', ');
+            document.getElementById('phase2DeclinedTerms').value = (phase2.declined_status_terms || ['DECLIN', 'FAIL', 'REJECT']).join(', ');
+            document.getElementById('phase2PostApproved').checked = phase2.post_approved !== false;
+            document.getElementById('phase2CorpField').value = phase2.corporate_route_field || 'master_account';
+            document.getElementById('phase2CorpCondition').value = phase2.corporate_route_condition || 'exists';
+            document.getElementById('phase2CorpValue').value = phase2.corporate_route_value || '';
             renderCustomRules(rules.custom_rules || []);
         } catch (error) {
             document.getElementById('customRulesList').textContent = 'Could not load saved rules. Refresh and try again.';
@@ -70,6 +83,51 @@ let currentMasterTab = 'daily';
         }
     }
 
+    async function savePhase2Rules() {
+        const status = document.getElementById('phase2RulesStatus');
+        const terms = id => document.getElementById(id).value.split(',').map(value => value.trim()).filter(Boolean);
+        const condition = document.getElementById('phase2CorpCondition').value;
+        const value = document.getElementById('phase2CorpValue').value.trim();
+        if (condition !== 'exists' && !value) {
+            status.textContent = 'Enter a routing match value.';
+            return;
+        }
+        status.textContent = 'Saving…';
+        try {
+            const response = await fetch('/ir-unbill/api/rules', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ phase2_rules: {
+                    approved_status_terms: terms('phase2ApprovedTerms'),
+                    declined_status_terms: terms('phase2DeclinedTerms'),
+                    post_approved: document.getElementById('phase2PostApproved').checked,
+                    corporate_route_field: document.getElementById('phase2CorpField').value,
+                    corporate_route_condition: condition,
+                    corporate_route_value: value
+                } })
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Unable to save rules');
+            status.textContent = 'Saved';
+            showToast('Phase 2 rules saved for the next settlement run.');
+        } catch (error) { status.textContent = error.message; }
+    }
+
+    async function uploadKamMapping() {
+        const input = document.getElementById('kamMappingFile');
+        const status = document.getElementById('kamMappingStatus');
+        if (!input.files.length) { status.textContent = 'Choose an Excel or CSV mapping file.'; return; }
+        const formData = new FormData();
+        formData.append('mapping_file', input.files[0]);
+        status.textContent = 'Uploading…';
+        try {
+            const response = await fetch('/ir-unbill/api/kam-mapping', { method: 'POST', body: formData });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Mapping upload failed');
+            status.textContent = `${data.rows} account mappings loaded from ${data.filename}`;
+            showToast('KAM / RAM mapping uploaded.');
+        } catch (error) { status.textContent = error.message; }
+    }
+
     function renderCustomRules(rules) {
         const list = document.getElementById('customRulesList');
         const activeCount = rules.filter(rule => rule.enabled !== false).length;
@@ -83,22 +141,90 @@ let currentMasterTab = 'daily';
             return;
         }
         rules.forEach(rule => {
+            const filters = Array.isArray(rule.filters) && rule.filters.length ? rule.filters : [{ field: rule.field, condition: rule.condition, value: rule.value }];
             const row = document.createElement('div'); row.className = 'custom-rule-item';
             const copy = document.createElement('div');
             const title = document.createElement('strong'); title.textContent = rule.name || 'Custom rule';
             const detail = document.createElement('small');
-            detail.textContent = `${rule.field} ${rule.condition.replaceAll('_', ' ')}${rule.value ? ` “${rule.value}”` : ''} → ${rule.action === 'working' ? 'Keep in Working File' : "Don't Deduct"}`;
+            const criteria = filters.map(item => `${item.field} ${String(item.condition || '').replaceAll('_', ' ')}${item.value ? ` “${item.value}”` : ''}`).join(` ${rule.filters_logic === 'OR' ? 'OR' : 'AND'} `);
+            detail.textContent = `${criteria} → ${rule.action === 'working' ? 'Keep in Working File' : "Don't Deduct"}`;
             copy.append(title, detail);
             const actions = document.createElement('div'); actions.className = 'custom-rule-actions';
+            const edit = document.createElement('button'); edit.type = 'button'; edit.className = 'btn btn-sm btn-outline-primary'; edit.textContent = 'Edit';
+            edit.addEventListener('click', () => editCustomRule(rule));
             const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'btn btn-sm btn-outline-secondary';
             toggle.textContent = rule.enabled === false ? 'Enable' : 'Disable'; toggle.setAttribute('aria-label', `${toggle.textContent} ${rule.name}`);
             toggle.addEventListener('click', () => changeCustomRule(`/ir-unbill/api/rules/toggle/${encodeURIComponent(rule.id)}`, 'POST'));
             const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-sm btn-outline-danger'; remove.textContent = 'Remove';
             remove.setAttribute('aria-label', `Remove ${rule.name}`);
             remove.addEventListener('click', () => changeCustomRule(`/ir-unbill/api/rules/delete/${encodeURIComponent(rule.id)}`, 'POST'));
-            actions.append(toggle, remove); row.append(copy, actions); list.appendChild(row);
+            actions.append(edit, toggle, remove); row.append(copy, actions); list.appendChild(row);
         });
     }
+
+    function renderCustomRuleConditions() {
+        const container = document.getElementById('customRuleConditions');
+        if (!container) return;
+        container.replaceChildren();
+        customRuleConditions.forEach((condition, index) => {
+            const row = document.createElement('div');
+            row.className = 'custom-rule-condition-row';
+            const field = document.createElement('select');
+            field.className = 'form-select form-select-sm'; field.setAttribute('aria-label', `Condition ${index + 1} field`);
+            field.innerHTML = IR_RULE_FIELDS.map(item => `<option value="${escapeHtml(item)}">${escapeHtml(item)}</option>`).join('');
+            field.value = condition.field;
+            field.addEventListener('change', () => { customRuleConditions[index].field = field.value; });
+            const operator = document.createElement('select');
+            operator.className = 'form-select form-select-sm'; operator.setAttribute('aria-label', `Condition ${index + 1} operator`);
+            operator.innerHTML = IR_RULE_CONDITIONS.map(item => `<option value="${item.value}">${item.label}</option>`).join('');
+            operator.value = condition.condition;
+            operator.addEventListener('change', () => { customRuleConditions[index].condition = operator.value; renderCustomRuleConditions(); });
+            const value = document.createElement('input');
+            value.className = 'form-control form-control-sm'; value.maxLength = 120;
+            value.placeholder = condition.condition === 'has_letters' ? 'No value needed' : 'Match value';
+            value.setAttribute('aria-label', `Condition ${index + 1} match value`);
+            value.value = condition.value || ''; value.disabled = condition.condition === 'has_letters';
+            value.addEventListener('input', () => { customRuleConditions[index].value = value.value; });
+            const remove = document.createElement('button');
+            remove.type = 'button'; remove.className = 'btn btn-outline-danger btn-sm'; remove.textContent = 'Remove';
+            remove.disabled = customRuleConditions.length === 1;
+            remove.addEventListener('click', () => { customRuleConditions.splice(index, 1); renderCustomRuleConditions(); });
+            row.append(field, operator, value, remove); container.appendChild(row);
+        });
+    }
+
+    function resetCustomRuleEditor() {
+        document.getElementById('customRuleForm').reset();
+        document.getElementById('customRuleId').value = '';
+        document.getElementById('customRuleLogic').value = 'AND';
+        document.getElementById('customRuleSubmit').innerHTML = '<i class="fa-solid fa-plus me-1"></i> Add rule';
+        document.getElementById('customRuleCancel').hidden = true;
+        document.getElementById('customRuleFormStatus').textContent = '';
+        customRuleConditions = [{ field: 'Company Name', condition: 'contains', value: '' }];
+        renderCustomRuleConditions();
+    }
+
+    function editCustomRule(rule) {
+        const filters = Array.isArray(rule.filters) && rule.filters.length ? rule.filters : [{ field: rule.field, condition: rule.condition, value: rule.value }];
+        document.getElementById('customRuleId').value = rule.id || '';
+        document.getElementById('customRuleName').value = rule.name || '';
+        document.getElementById('customRuleAction').value = rule.action || 'dont_deduct';
+        document.getElementById('customRuleLogic').value = rule.filters_logic === 'OR' ? 'OR' : 'AND';
+        customRuleConditions = filters.map(item => ({ field: item.field, condition: item.condition, value: item.value || '' }));
+        renderCustomRuleConditions();
+        document.getElementById('customRuleSubmit').innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> Save changes';
+        document.getElementById('customRuleCancel').hidden = false;
+        document.getElementById('customRuleFormStatus').textContent = `Editing ${rule.name || 'rule'}`;
+        document.getElementById('customRuleName').focus();
+    }
+
+    document.getElementById('addCustomRuleCondition')?.addEventListener('click', () => {
+        if (customRuleConditions.length >= 20) { showToast('A rule can have up to 20 conditions.'); return; }
+        customRuleConditions.push({ field: 'Company Name', condition: 'contains', value: '' });
+        renderCustomRuleConditions();
+    });
+    document.getElementById('customRuleCancel')?.addEventListener('click', resetCustomRuleEditor);
+    renderCustomRuleConditions();
 
     async function changeCustomRule(url, method) {
         try {
@@ -112,16 +238,18 @@ let currentMasterTab = 'daily';
 
     async function saveCustomRule(event) {
         event.preventDefault();
-        const field = document.getElementById('customRuleField').value;
-        const condition = document.getElementById('customRuleCondition').value;
-        const value = document.getElementById('customRuleValue').value.trim();
-        if (!IR_RULE_FIELDS.includes(field) || (condition !== 'has_letters' && !value)) {
-            showToast('Choose a valid field and enter a match value.'); return;
+        const status = document.getElementById('customRuleFormStatus');
+        const filters = customRuleConditions.map(item => ({ field: item.field, condition: item.condition, value: (item.value || '').trim() }));
+        if (!document.getElementById('customRuleName').value.trim() || !filters.length || filters.some(item => !IR_RULE_FIELDS.includes(item.field) || !IR_RULE_CONDITIONS.some(ruleCondition => ruleCondition.value === item.condition) || (item.condition !== 'has_letters' && !item.value))) {
+            status.textContent = 'Choose valid fields and complete every condition.'; return;
         }
         const payload = {
-            name: document.getElementById('customRuleName').value.trim(), field, condition, value,
+            id: document.getElementById('customRuleId').value || undefined,
+            name: document.getElementById('customRuleName').value.trim(),
+            filters, filters_logic: document.getElementById('customRuleLogic').value,
             action: document.getElementById('customRuleAction').value
         };
+        status.textContent = 'Saving…';
         try {
             const response = await fetch('/ir-unbill/api/rules/add', {
                 method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
@@ -129,10 +257,10 @@ let currentMasterTab = 'daily';
             });
             const data = await response.json();
             if (!response.ok) throw new Error(data.message || 'Could not save rule');
-            document.getElementById('customRuleForm').reset();
+            resetCustomRuleEditor();
             await loadIRUnbillRules();
             showToast('Custom rule saved. Re-run report processing to refresh output files.');
-        } catch (error) { showToast(error.message); }
+        } catch (error) { status.textContent = error.message; }
     }
 
     // Load Fixed Decline Numbers

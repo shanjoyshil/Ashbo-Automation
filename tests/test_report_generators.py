@@ -130,5 +130,5 @@ def test_cdr_workspace_view(client):
     res = client.get("/reports-engine/cdr")
     assert res.status_code == 200
     html = res.get_data(as_text=True)
-    assert "CDR Multi-File Processing Workspace" in html
-    assert "Select 3–4 CDR Source Files" in html
+    assert "CDR &amp; Payment Reconciliation Workspace" in html
+    assert "Select CDR data and Payment receipt files." in html

@@ -22,7 +22,7 @@ from core.source_files import SourceFileManager
 from core.storage import atomic_write_json
 
 ADMIN_CONFIG_FILE = DATA_DIR / "admin_config.json"
-DEFAULT_ADMIN_PWD = os.environ.get("RULES_STUDIO_DEFAULT_PASSWORD", "admin123")
+DEFAULT_ADMIN_PWD = os.environ.get("RULES_STUDIO_DEFAULT_PASSWORD", "")
 
 _LOGIN_RATE_LOCK = threading.Lock()
 _FAILED_LOGINS: Dict[str, List[float]] = {}

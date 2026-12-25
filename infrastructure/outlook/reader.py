@@ -13,14 +13,14 @@ from pathlib import Path
 from typing import List, Optional
 from zoneinfo import ZoneInfo
 
-if sys.platform != "win32":
-    raise ImportError(
-        "src.outlook_reader requires Windows (win32com / Outlook COM). "
-        "This module is not available on the current platform."
-    )
+if sys.platform == "win32":
+    import pythoncom
+    import win32com.client
+else:
+    from types import SimpleNamespace
 
-import pythoncom
-import win32com.client
+    pythoncom = SimpleNamespace(CoInitialize=lambda: None, CoUninitialize=lambda: None)
+    win32com = None
 
 from core.config import (
     OUTLOOK_FOLDER_TARGET,
@@ -79,6 +79,11 @@ class OutlookReader:
             OutlookConnectionError: If connection fails after retries.
         """
         import time
+
+        if win32com is None:
+            raise OutlookConnectionError(
+                "Outlook Desktop integration requires a Windows host with Outlook installed."
+            )
 
         last_error = None
         for attempt in range(1, MAX_RETRIES + 1):

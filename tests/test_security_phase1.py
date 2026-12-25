@@ -3,8 +3,18 @@
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 from core.security import _symmetric_decrypt, _symmetric_encrypt
 from web.app import create_app
+
+
+def test_vercel_requires_explicit_session_secret(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("FLASK_SECRET_KEY", raising=False)
+
+    with pytest.raises(RuntimeError, match="FLASK_SECRET_KEY"):
+        create_app()
 
 
 def test_health_endpoint():
@@ -62,8 +72,49 @@ def test_rules_studio_mutations_require_auth():
     assert r_prev.status_code == 401
 
 
-def test_rules_studio_login_rate_limiting():
+def test_rules_studio_bootstrap_fails_closed_without_password(monkeypatch):
     import web.routes.reports_engine as rep_mod
+
+    monkeypatch.setattr(rep_mod, "DEFAULT_ADMIN_PWD", "")
+    app = create_app()
+    app.config["TESTING"] = False
+    client = app.test_client()
+
+    with patch.object(rep_mod, "get_admin_password_hash", return_value=""):
+        response = client.post(
+            "/api/rules-studio/verify-password",
+            json={"password": "any-value"},
+        )
+
+    assert response.status_code == 503
+    assert "RULES_STUDIO_DEFAULT_PASSWORD" in response.get_json()["error"]
+
+
+def test_rules_studio_configured_password_bootstraps(monkeypatch):
+    import web.routes.reports_engine as rep_mod
+
+    configured_password = "test-only-configured-password"
+    monkeypatch.setattr(rep_mod, "DEFAULT_ADMIN_PWD", configured_password)
+    app = create_app()
+    app.config["TESTING"] = False
+    client = app.test_client()
+
+    with patch.object(rep_mod, "get_admin_password_hash", return_value=""), patch.object(
+        rep_mod, "set_admin_password"
+    ) as set_password:
+        response = client.post(
+            "/api/rules-studio/verify-password",
+            json={"password": configured_password},
+        )
+
+    assert response.status_code == 200
+    assert response.get_json()["success"] is True
+    set_password.assert_called_once_with(configured_password)
+
+
+def test_rules_studio_login_rate_limiting(monkeypatch):
+    import web.routes.reports_engine as rep_mod
+    monkeypatch.setattr(rep_mod, "DEFAULT_ADMIN_PWD", "test-only-password")
 
     with rep_mod._LOGIN_RATE_LOCK:
         rep_mod._FAILED_LOGINS.clear()

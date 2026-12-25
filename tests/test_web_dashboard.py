@@ -36,7 +36,7 @@ def test_catalog_functions():
 
 def test_dashboard_default_ir(client):
     """Test dashboard default view loads IR team."""
-    response = client.get("/")
+    response = client.get("/dashboard?team=ir")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
 
@@ -60,12 +60,12 @@ def test_dashboard_default_ir(client):
 
 def test_dashboard_team_payment(client):
     """Test dashboard payment team redirects directly to Payment Update and stays isolated from IR tools."""
-    response = client.get("/?team=payment")
+    response = client.get("/dashboard?team=payment")
     assert response.status_code == 302
     assert "/payment/dashboard" in response.headers["Location"]
     assert "tab=update" in response.headers["Location"]
 
-    followed = client.get("/?team=payment", follow_redirects=True)
+    followed = client.get("/dashboard?team=payment", follow_redirects=True)
     assert followed.status_code == 200
     html = followed.get_data(as_text=True)
     assert "Payment Update" in html
@@ -77,7 +77,7 @@ def test_dashboard_team_payment(client):
 
 def test_dashboard_team_reconciliation(client):
     """Test dashboard reconciliation team view is strictly isolated from IR tools."""
-    response = client.get("/?team=reconciliation")
+    response = client.get("/dashboard?team=reconciliation")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert "Reconciliation" in html
@@ -109,7 +109,7 @@ def test_credit_limit_progress_not_found(client):
 
 def test_dashboard_mail_table_reports(client):
     """Verify the 3 mail-copy daily reports render View & Copy boxed table controls."""
-    response = client.get("/?view=modules")
+    response = client.get("/dashboard?team=ir&view=modules")
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert "mailTableModal" in html
@@ -137,7 +137,7 @@ def test_disabled_rule_hidden_from_upload_and_download(tmp_path, monkeypatch):
     app.config["TESTING"] = True
     with app.test_client() as test_client:
         # Initially welcome_call_corporate is active -> Welcome Call slot & report appear
-        html_before = test_client.get("/").get_data(as_text=True)
+        html_before = test_client.get("/dashboard?team=ir").get_data(as_text=True)
         assert "Welcome Call Report" in html_before
         assert "Daily activation report of corporate A/C" in html_before
 
@@ -150,7 +150,7 @@ def test_disabled_rule_hidden_from_upload_and_download(tmp_path, monkeypatch):
         assert resp.get_json()["is_active"] is False
 
         # After disabling -> hidden from both Upload table/dropdown AND Report Modules & Downloads
-        html_after = test_client.get("/").get_data(as_text=True)
+        html_after = test_client.get("/dashboard?team=ir").get_data(as_text=True)
         assert "Welcome Call Report" not in html_after
         assert "Daily activation report of corporate A/C" not in html_after
         assert "hidden (disabled in Rules Studio)" in html_after
@@ -163,6 +163,6 @@ def test_disabled_rule_hidden_from_upload_and_download(tmp_path, monkeypatch):
         assert resp_on.status_code == 200
         assert resp_on.get_json()["is_active"] is True
 
-        html_restored = test_client.get("/").get_data(as_text=True)
+        html_restored = test_client.get("/dashboard?team=ir").get_data(as_text=True)
         assert "Welcome Call Report" in html_restored
         assert "Daily activation report of corporate A/C" in html_restored

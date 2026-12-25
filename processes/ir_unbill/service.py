@@ -263,6 +263,14 @@ class IRUnbillService:
             "manual_force_working": [],
             "custom_rules": [],
             "fixed_decline_msisdn": ["8801844170355", "8801817182525"],
+            "phase2_rules": {
+                "approved_status_terms": ["APPROV", "SUCCESS"],
+                "declined_status_terms": ["DECLIN", "FAIL", "REJECT"],
+                "post_approved": True,
+                "corporate_route_field": "master_account",
+                "corporate_route_condition": "exists",
+                "corporate_route_value": "",
+            },
         }
         for k, v in defaults.items():
             if k not in rules:
@@ -359,18 +367,31 @@ class IRUnbillService:
 
         rule_id = str(rule_data.get("id") or f"rule_{uuid.uuid4().hex[:8]}")[:64]
         name = str(rule_data.get("name") or "Custom Rule").strip()[:80]
-        field = str(rule_data.get("field") or "Card No").strip()
-        condition = str(rule_data.get("condition") or "contains").strip().lower()
-        val = str(rule_data.get("value") or "").strip()[:120]
-        action = str(rule_data.get("action") or "dont_deduct").strip().lower()
         allowed_fields = {"Company Name", "Master Account", "Account Number", "C. Holder Name", "Card No", "BANK", "MSISDN", "USD Amount"}
         allowed_conditions = {"contains", "equals", "starts_with", "less_than_equal", "has_letters"}
-        if field not in allowed_fields:
-            raise ValueError("Choose a supported database field.")
-        if condition not in allowed_conditions:
-            raise ValueError("Choose a supported matching condition.")
-        if condition != "has_letters" and not val:
-            raise ValueError("A match value is required for this condition.")
+        raw_filters = rule_data.get("filters")
+        if raw_filters is None:
+            raw_filters = [{"field": rule_data.get("field") or "Card No", "condition": rule_data.get("condition") or "contains", "value": rule_data.get("value") or ""}]
+        if not isinstance(raw_filters, list) or not raw_filters or len(raw_filters) > 20:
+            raise ValueError("A rule must contain between 1 and 20 conditions.")
+        filters = []
+        for item in raw_filters:
+            if not isinstance(item, dict):
+                raise ValueError("Each condition must be an object.")
+            field = str(item.get("field") or "").strip()
+            condition = str(item.get("condition") or "").strip().lower()
+            val = str(item.get("value") or "").strip()[:120]
+            if field not in allowed_fields:
+                raise ValueError("Choose a supported database field.")
+            if condition not in allowed_conditions:
+                raise ValueError("Choose a supported matching condition.")
+            if condition != "has_letters" and not val:
+                raise ValueError("A match value is required for each condition.")
+            filters.append({"field": field, "condition": condition, "value": val})
+        filters_logic = str(rule_data.get("filters_logic", "AND")).strip().upper()
+        if filters_logic not in {"AND", "OR"}:
+            raise ValueError("Condition logic must be AND or OR.")
+        action = str(rule_data.get("action") or "dont_deduct").strip().lower()
         if action not in {"dont_deduct", "working"}:
             raise ValueError("Choose a supported rule action.")
         if not name:
@@ -381,9 +402,11 @@ class IRUnbillService:
         new_rule = {
             "id": rule_id,
             "name": name,
-            "field": field,
-            "condition": condition,
-            "value": val,
+            "filters": filters,
+            "filters_logic": filters_logic,
+            "field": filters[0]["field"],
+            "condition": filters[0]["condition"],
+            "value": filters[0]["value"],
             "action": action,
             "reason": reason,
             "enabled": enabled,
@@ -498,6 +521,36 @@ class IRUnbillService:
             current_rules["manual_force_working"] = clean_msisdn_list(new_rules["manual_force_working"])
         if "fixed_decline_msisdn" in new_rules:
             current_rules["fixed_decline_msisdn"] = clean_msisdn_list(new_rules["fixed_decline_msisdn"])
+        if "phase2_rules" in new_rules:
+            incoming = new_rules["phase2_rules"]
+            if not isinstance(incoming, dict):
+                raise ValueError("Phase 2 rules must be an object.")
+            existing = self.get_rules().get("phase2_rules", {})
+            def terms(key: str, fallback: List[str]) -> List[str]:
+                value = incoming.get(key, existing.get(key, fallback))
+                if not isinstance(value, list):
+                    raise ValueError(f"{key} must be a list of match terms.")
+                cleaned = [str(item).strip()[:80] for item in value if str(item).strip()]
+                if len(cleaned) > 20:
+                    raise ValueError("A maximum of 20 match terms is allowed per status.")
+                return cleaned
+            route_field = str(incoming.get("corporate_route_field", existing.get("corporate_route_field", "master_account"))).strip().lower()
+            route_condition = str(incoming.get("corporate_route_condition", existing.get("corporate_route_condition", "exists"))).strip().lower()
+            if route_field not in {"status", "remarks", "master_account", "company_name"}:
+                raise ValueError("Choose a supported corporate routing field.")
+            if route_condition not in {"contains", "equals", "exists", "not_contains"}:
+                raise ValueError("Choose a supported corporate routing condition.")
+            route_value = str(incoming.get("corporate_route_value", existing.get("corporate_route_value", ""))).strip()[:120]
+            if route_condition in {"contains", "equals", "not_contains"} and not route_value:
+                raise ValueError("A routing match value is required for this condition.")
+            current_rules["phase2_rules"] = {
+                "approved_status_terms": terms("approved_status_terms", ["APPROV", "SUCCESS"]),
+                "declined_status_terms": terms("declined_status_terms", ["DECLIN", "FAIL", "REJECT"]),
+                "post_approved": incoming.get("post_approved", existing.get("post_approved", True)) is True,
+                "corporate_route_field": route_field,
+                "corporate_route_condition": route_condition,
+                "corporate_route_value": route_value,
+            }
 
         manifest["rules"] = current_rules
         self._save_manifest(manifest)
@@ -1955,43 +2008,47 @@ class IRUnbillService:
             for c_rule in custom_rules:
                 if not c_rule.get("enabled", True):
                     continue
-                fld = str(c_rule.get("field", "Card No")).lower()
-                cond = str(c_rule.get("condition", "contains")).lower()
-                val = str(c_rule.get("value", "")).strip().lower()
+                filters = c_rule.get("filters")
+                if not isinstance(filters, list) or not filters:
+                    filters = [{"field": c_rule.get("field", "Card No"), "condition": c_rule.get("condition", "contains"), "value": c_rule.get("value", "")}]
+                logic = str(c_rule.get("filters_logic", "AND")).upper()
                 act = str(c_rule.get("action", "dont_deduct")).lower()
                 r_reason = c_rule.get("reason") or c_rule.get("name") or "Custom Rule Match"
-
-                target_str = ""
-                if "card" in fld:
-                    target_str = card_no
-                elif "company" in fld:
-                    target_str = comp_name
-                elif "msisdn" in fld:
-                    target_str = msisdn_880
-                elif "holder" in fld:
-                    target_str = card_holder
-                elif "bank" in fld:
-                    target_str = bank_name
-                elif "account" in fld:
-                    target_str = acct_no
-                elif "exposure" in fld or "usd" in fld or "amount" in fld:
-                    target_str = str(usd_val)
-
-                target_str_low = target_str.lower()
-                is_hit = False
-                if cond == "has_letters":
-                    is_hit = bool(re.search(r"[a-zA-Z]", target_str))
-                elif cond == "contains":
-                    is_hit = bool(val and val in target_str_low)
-                elif cond == "equals":
-                    is_hit = (val == target_str_low)
-                elif cond == "starts_with":
-                    is_hit = target_str_low.startswith(val) if val else False
-                elif cond in ("less_than_equal", "<="):
-                    try:
-                        is_hit = float(target_str) <= float(val)
-                    except Exception:
+                account_number = _clean_str(row.get(data_field_map.get("ACCT_CODE"))) if data_field_map.get("ACCT_CODE") else ""
+                field_values = {
+                    "company name": company_name,
+                    "master account": master_account,
+                    "account number": account_number,
+                    "c. holder name": card_holder_name,
+                    "card no": card_no,
+                    "bank": bank_name,
+                    "msisdn": msisdn_880,
+                    "usd amount": str(usd_val),
+                }
+                filter_results = []
+                for condition_rule in filters:
+                    fld = str(condition_rule.get("field", "")).strip().lower()
+                    cond = str(condition_rule.get("condition", "contains")).lower()
+                    val = str(condition_rule.get("value", "")).strip().casefold()
+                    target_str = str(field_values.get(fld, ""))
+                    target_str_low = target_str.casefold()
+                    if cond == "has_letters":
+                        is_hit = bool(re.search(r"[a-zA-Z]", target_str))
+                    elif cond == "contains":
+                        is_hit = bool(val and val in target_str_low)
+                    elif cond == "equals":
+                        is_hit = val == target_str_low
+                    elif cond == "starts_with":
+                        is_hit = target_str_low.startswith(val) if val else False
+                    elif cond in ("less_than_equal", "<="):
+                        try:
+                            is_hit = float(target_str) <= float(val)
+                        except (TypeError, ValueError):
+                            is_hit = False
+                    else:
                         is_hit = False
+                    filter_results.append(is_hit)
+                is_hit = bool(filter_results) and (any(filter_results) if logic == "OR" else all(filter_results))
 
                 if is_hit:
                     rule_matched = True
@@ -2324,6 +2381,28 @@ class IRUnbillService:
             "rows": slice_df.to_dict(orient="records"),
         }
 
+    def store_kam_mapping(self, dataframe: pd.DataFrame) -> Path:
+        """Persist a validated corporate account-to-KAM/RAM mapping workbook."""
+        account_col = next((col for col in dataframe.columns if str(col).strip().casefold() == "account"), None)
+        if account_col is None:
+            raise ValueError("Mapping file must include an ACCOUNT column.")
+        if dataframe.empty:
+            raise ValueError("Mapping file contains no account mappings.")
+        global _kam_cache, _kam_cache_mtime
+        IR_UNBILL_DIR.mkdir(parents=True, exist_ok=True)
+        target = IR_UNBILL_DIR / "kam_mapping.xlsx"
+        clean = dataframe.copy()
+        if account_col != "ACCOUNT":
+            clean = clean.rename(columns={account_col: "ACCOUNT"})
+        clean["ACCOUNT"] = clean["ACCOUNT"].fillna("").astype(str).str.strip()
+        clean = clean[clean["ACCOUNT"].ne("")]
+        if clean.empty:
+            raise ValueError("Mapping file contains no non-empty ACCOUNT values.")
+        clean.to_excel(target, index=False)
+        _kam_cache = None
+        _kam_cache_mtime = 0.0
+        return target
+
     def _load_kam_mapping(self) -> Dict[str, Dict[str, Any]]:
         """Load Master Account wise KAM, ERM, TEAM_LEAD mapping table."""
         global _kam_cache, _kam_cache_mtime
@@ -2560,10 +2639,13 @@ class IRUnbillService:
                 continue
 
             stat_upper = stat_val.upper()
-            is_approved = "APPROV" in stat_upper or "SUCCESS" in stat_upper
-            is_declined = "DECLIN" in stat_upper or "FAIL" in stat_upper or "REJECT" in stat_upper
+            phase2 = self.get_rules().get("phase2_rules", {})
+            approved_terms = phase2.get("approved_status_terms", ["APPROV", "SUCCESS"])
+            declined_terms = phase2.get("declined_status_terms", ["DECLIN", "FAIL", "REJECT"])
+            is_approved = any(str(term).upper() in stat_upper for term in approved_terms if str(term).strip())
+            is_declined = any(str(term).upper() in stat_upper for term in declined_terms if str(term).strip())
 
-            if not (is_approved or is_declined):
+            if is_approved == is_declined:
                 continue
 
             # Find MSISDN (from REMARK, MSISDN, Customer Ref)
@@ -2642,6 +2724,7 @@ class IRUnbillService:
                 "auth_code": auth_code,
                 "txn_amt_usd": txn_amt_usd,
                 "raw_remark": raw_remark,
+                "status": stat_val,
             }
 
             if is_approved:
@@ -2679,7 +2762,8 @@ class IRUnbillService:
         ]
 
         posting_rows: List[Dict[str, Any]] = []
-        for item in parsed_approved:
+        phase2 = self.get_rules().get("phase2_rules", {})
+        for item in parsed_approved if phase2.get("post_approved", True) else []:
             m = item["msisdn"]
             db_rec = db_map.get(m, {})
 
@@ -2838,7 +2922,28 @@ class IRUnbillService:
             usd_bill = round(total_bill_bdt / dollar_rate, 2) if dollar_rate > 0 else round(item["txn_amt_usd"], 2)
             limit_val = ub_rec.get("limit", 5000.0)
 
-            if ma:
+            route_field = phase2.get("corporate_route_field", "master_account")
+            route_condition = phase2.get("corporate_route_condition", "exists")
+            route_value = str(phase2.get("corporate_route_value", "")).casefold()
+            route_targets = {
+                "status": str(item.get("status", "")),
+                "remarks": str(item.get("raw_remark", "")),
+                "master_account": ma,
+                "company_name": comp,
+            }
+            route_target = route_targets.get(route_field, ma).casefold()
+            if route_condition == "exists":
+                route_corporate = bool(route_target.strip())
+            elif route_condition == "contains":
+                route_corporate = route_value in route_target
+            elif route_condition == "equals":
+                route_corporate = route_target.strip() == route_value
+            elif route_condition == "not_contains":
+                route_corporate = bool(route_target.strip()) and route_value not in route_target
+            else:
+                route_corporate = bool(ma)
+
+            if route_corporate:
                 # Corporate: VLOOKUP KAM, ERM, TEAM_LEAD
                 kam_info = kam_map.get(ma, {})
                 kam_u = kam_info.get("USER_NAME") or kam_info.get("KAM_CODE") or ""

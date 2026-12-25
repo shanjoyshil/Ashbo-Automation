@@ -20,7 +20,10 @@ def create_app() -> Flask:
         Configured Flask app instance.
     """
     app = Flask(__name__)
-    app.secret_key = os.environ.get("FLASK_SECRET_KEY") or get_or_create_secret_key()
+    secret_key = os.environ.get("FLASK_SECRET_KEY")
+    if os.environ.get("VERCEL") and not secret_key:
+        raise RuntimeError("FLASK_SECRET_KEY must be configured for Vercel deployments.")
+    app.secret_key = secret_key or get_or_create_secret_key()
     app.config["TEMPLATES_AUTO_RELOAD"] = True
     app.jinja_env.auto_reload = True
     app.jinja_env.cache = None

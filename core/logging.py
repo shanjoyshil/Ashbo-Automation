@@ -57,6 +57,7 @@ def setup_logging(
 
     # File handler with rotation
     file_path = log_file or LOGS_DIR / "app.log"
+    file_path.parent.mkdir(parents=True, exist_ok=True)
     file_handler = RotatingFileHandler(
         filename=str(file_path),
         maxBytes=LOG_MAX_BYTES,

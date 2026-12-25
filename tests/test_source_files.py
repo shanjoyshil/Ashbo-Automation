@@ -245,7 +245,7 @@ def test_multiple_files_per_report_slot_and_combined_generation(tmp_path, monkey
     assert res.status_code == 200
 
     # Verify UI displays clean multi-file summary & pills
-    dash_html = c.get("/?team=ir&view=source-files").get_data(as_text=True)
+    dash_html = c.get("/dashboard?team=ir&view=source-files").get_data(as_text=True)
     assert "2 files" in dash_html
     assert "Prebar_Part1.csv" in dash_html
     assert "Prebar_Part2.csv" in dash_html
@@ -308,7 +308,7 @@ def test_custom_source_slot_lifecycle(client):
     all_keys = [s["key"] for s in slots_res.get_json()["slots"]]
     assert slot_key in all_keys
 
-    dash_html = client.get("/?team=ir&view=source-files").get_data(as_text=True)
+    dash_html = client.get("/dashboard?team=ir&view=source-files").get_data(as_text=True)
     assert "Roaming CDR Feed" in dash_html
     assert "Custom" in dash_html
 
@@ -324,7 +324,7 @@ def test_custom_source_slot_lifecycle(client):
         follow_redirects=True,
     )
     assert up_res.status_code == 200
-    dash_html_after = client.get("/?team=ir&view=source-files").get_data(as_text=True)
+    dash_html_after = client.get("/dashboard?team=ir&view=source-files").get_data(as_text=True)
     assert "Roaming_CDR_Sample.csv" in dash_html_after
 
     # 4. Delete the custom slot

@@ -420,6 +420,31 @@ def api_step2_content(target: Optional[str] = None):
         return jsonify({"status": "error", "message": str(exc)}), 400
 
 
+@ir_unbill_bp.route("/ir-unbill/api/kam-mapping", methods=["POST"])
+def api_upload_kam_mapping():
+    """Validate and store the corporate account KAM/RAM mapping workbook."""
+    file_obj = request.files.get("mapping_file")
+    if not file_obj or not file_obj.filename:
+        return jsonify({"status": "error", "message": "Choose a mapping file."}), 400
+    if Path(file_obj.filename).suffix.lower() not in {".xlsx", ".xls", ".csv"}:
+        return jsonify({"status": "error", "message": "Upload an .xlsx, .xls, or .csv file."}), 400
+    import tempfile
+    temp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(delete=False, suffix=Path(file_obj.filename).suffix.lower()) as temp_file:
+            temp_path = Path(temp_file.name)
+            file_obj.save(temp_file)
+        service = IRUnbillService()
+        frame = service.read_dataframe(temp_path)
+        target = service.store_kam_mapping(frame)
+        return jsonify({"status": "success", "filename": secure_filename(file_obj.filename), "rows": len(frame)})
+    except Exception as exc:
+        return jsonify({"status": "error", "message": str(exc)}), 400
+    finally:
+        if temp_path:
+            temp_path.unlink(missing_ok=True)
+
+
 @ir_unbill_bp.route("/ir-unbill/api/settings/fixed-decline-numbers", methods=["GET", "POST"])
 def api_fixed_decline_numbers():
     """Get or save fixed MSISDNs that are always included in Decline SMS."""

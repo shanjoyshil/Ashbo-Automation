@@ -242,7 +242,7 @@
 }
 
 .payment-update-scope .pu-search-body label i {
-    color: #6366f1 !important;
+    color: #1d4ed8 !important;
     font-size: 0.75rem;
 }
 
@@ -456,7 +456,7 @@
 }
 
 .payment-update-scope .pu-record-head .fw-bold.small.text-dark i {
-    color: #6366f1 !important;
+    color: #1d4ed8 !important;
     font-size: 0.7rem;
 }
 
@@ -596,7 +596,7 @@
 }
 
 .payment-update-scope .pu-results-head .fw-bold.small.text-dark i {
-    color: #6366f1 !important;
+    color: #1d4ed8 !important;
     font-size: 0.75rem;
 }
 
@@ -679,7 +679,7 @@
 }
 
 .payment-update-scope .table-active-voucher > td:first-child {
-    box-shadow: inset 3px 0 0 #6366f1;
+    box-shadow: inset 3px 0 0 #1d4ed8;
 }
 
 .payment-update-scope #resultsTableBody td .badge.bg-light {
@@ -732,7 +732,7 @@
 }
 
 .payment-update-scope.pu-modal .modal-title i {
-    color: #6366f1 !important;
+    color: #1d4ed8 !important;
 }
 
 .payment-update-scope.pu-modal .modal-header #modalVoucherSubtitle {
@@ -773,7 +773,7 @@
 
 .payment-update-scope.pu-modal .minimal-dropzone i {
     margin-bottom: 0.35rem;
-    color: #6366f1 !important;
+    color: #1d4ed8 !important;
     font-size: 1.7rem !important;
 }
 
@@ -1039,7 +1039,7 @@
 }
 
 .payment-database-scope .card-header .fa-database {
-    color: #6366f1 !important;
+    color: #1d4ed8 !important;
     font-size: 0.85rem;
 }
 
@@ -1151,7 +1151,7 @@
 
 .payment-database-scope .card > .p-4 > .border-top .fa-layer-group,
 .payment-database-scope .card > .p-4 > .border-top .badge .fa-table {
-    color: #6366f1 !important;
+    color: #1d4ed8 !important;
 }
 
 .payment-database-scope .card > .p-4 > .border-top .badge {
@@ -1249,7 +1249,7 @@
 }
 
 .payment-database-scope .format-drop-card > .text-center.border i {
-    color: #6366f1 !important;
+    color: #1d4ed8 !important;
     font-size: 0.8rem;
 }
 
@@ -1302,7 +1302,7 @@
 }
 
 #pasteRecordModal .modal-header .modal-title i {
-    color: #6366f1 !important;
+    color: #1d4ed8 !important;
     font-size: 0.9rem;
 }
 
@@ -1320,112 +1320,6 @@
     background: #ffffff !important;
 }
 
-/* Spatial dark Payment Update surface overrides */
-body[data-spatial-theme="spatial"] .payment-update-scope,
-body[data-spatial-theme="dark"] .payment-update-scope {
-    --payment-glass: rgba(42, 38, 35, .66);
-    --payment-glass-strong: rgba(53, 47, 43, .82);
-    --payment-glass-border: rgba(255, 255, 255, .16);
-}
-
-body[data-spatial-theme="spatial"] .payment-update-scope .portal-page-header,
-body[data-spatial-theme="dark"] .payment-update-scope .portal-page-header,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-search-card,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-search-card,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-voucher-card,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-voucher-card,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-results-card,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-results-card,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-record-panel,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-record-panel {
-    background: var(--payment-glass) !important;
-    border: 1px solid var(--payment-glass-border) !important;
-    backdrop-filter: blur(22px) saturate(135%);
-    -webkit-backdrop-filter: blur(22px) saturate(135%);
-    box-shadow: 0 18px 44px rgba(0, 0, 0, .28) !important;
-}
-
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-search-body,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-search-body,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-voucher-head,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-voucher-head,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-voucher-body,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-voucher-body,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-record-head,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-record-head,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-record-panel .card-body,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-record-panel .card-body,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-results-head,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-results-head {
-    background: transparent !important;
-    border-color: var(--payment-glass-border) !important;
-}
-
-body[data-spatial-theme="spatial"] .payment-update-scope .portal-page-header h1,
-body[data-spatial-theme="dark"] .payment-update-scope .portal-page-header h1,
-body[data-spatial-theme="spatial"] .payment-update-scope .portal-breadcrumb,
-body[data-spatial-theme="dark"] .payment-update-scope .portal-breadcrumb,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-search-body label,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-search-body label,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-results-head,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-results-head,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-record-head,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-record-head {
-    color: #f8fafc !important;
-}
-
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-search-body .input-group,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-search-body .input-group {
-    background: rgba(255, 255, 255, .055) !important;
-    border: 1px solid rgba(255, 255, 255, .18) !important;
-    border-radius: 12px !important;
-}
-
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-search-body .input-group-text,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-search-body .input-group-text,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-search-body .input-group > .btn-outline-secondary,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-search-body .input-group > .btn-outline-secondary {
-    background: rgba(255, 255, 255, .07) !important;
-    border-color: rgba(255, 255, 255, .14) !important;
-    color: #dbe5ef !important;
-}
-
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-search-body .form-control,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-search-body .form-control {
-    background: transparent !important;
-    color: #f8fafc !important;
-}
-
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-search-body .form-control::placeholder,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-search-body .form-control::placeholder {
-    color: #aeb8c5 !important;
-}
-
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-results-table > thead > tr > th,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-results-table > thead > tr > th,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-record-table th,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-record-table th {
-    background: rgba(255, 255, 255, .075) !important;
-    color: #f1f5f9 !important;
-    border-color: rgba(255, 255, 255, .14) !important;
-}
-
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-results-table > tbody > tr > td,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-results-table > tbody > tr > td,
-body[data-spatial-theme="spatial"] .payment-update-scope .pu-record-table td,
-body[data-spatial-theme="dark"] .payment-update-scope .pu-record-table td {
-    background: transparent !important;
-    color: #f8fafc !important;
-    border-color: rgba(255, 255, 255, .12) !important;
-}
-
-@media (min-width: 821px) {
-    body[data-spatial-theme="spatial"] .app-sidebar,
-    body[data-spatial-theme="dark"] .app-sidebar {
-        width: 236px !important;
-    }
-}
-
 #pasteRecordModal .modal-body .alert-info {
     padding: 0.6rem 0.75rem !important;
     background: #f8fafc !important;
@@ -1438,7 +1332,7 @@ body[data-spatial-theme="dark"] .payment-update-scope .pu-record-table td {
 }
 
 #pasteRecordModal .modal-body .alert-info i {
-    color: #6366f1 !important;
+    color: #1d4ed8 !important;
 }
 
 #pasteRecordModal .modal-body .form-label {

@@ -20,6 +20,7 @@ let currentMasterTab = 'daily';
             document.getElementById('tabNavRules').classList.add('active');
             document.getElementById('panelRules').classList.remove('d-none');
             loadFixedDeclineNumbers();
+            loadIRUnbillRules();
         }
     }
 
@@ -28,6 +29,110 @@ let currentMasterTab = 'daily';
         currentExplorerCategory = category;
         switchMasterTab('explorer');
         loadExplorerCategory(category);
+    }
+
+    const IR_RULE_FIELDS = ['Company Name', 'Master Account', 'Account Number', 'C. Holder Name', 'Card No', 'BANK', 'MSISDN', 'USD Amount'];
+
+    async function loadIRUnbillRules() {
+        try {
+            const resp = await fetch('/ir-unbill/api/rules');
+            if (!resp.ok) throw new Error('Could not load rules');
+            const rules = await resp.json();
+            document.getElementById('rulePreviousMode').value = rules.previous_deduction_mode || 'approved_only';
+            document.getElementById('ruleExcludeNoCards').checked = rules.exclude_no_cards !== false;
+            document.getElementById('ruleExcludeExpired').checked = rules.exclude_expired_cards !== false;
+            document.getElementById('ruleExcludeCardRemarks').checked = rules.exclude_card_remarks !== false;
+            renderCustomRules(rules.custom_rules || []);
+        } catch (error) {
+            document.getElementById('customRulesList').textContent = 'Could not load saved rules. Refresh and try again.';
+        }
+    }
+
+    async function savePhase1Rules() {
+        const status = document.getElementById('phase1RuleStatus');
+        status.textContent = 'Saving…';
+        try {
+            const response = await fetch('/ir-unbill/api/rules', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({
+                    previous_deduction_mode: document.getElementById('rulePreviousMode').value,
+                    exclude_no_cards: document.getElementById('ruleExcludeNoCards').checked,
+                    exclude_expired_cards: document.getElementById('ruleExcludeExpired').checked,
+                    exclude_card_remarks: document.getElementById('ruleExcludeCardRemarks').checked
+                })
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Unable to save');
+            status.textContent = 'Saved';
+            showToast('Phase 1 rules saved. They will apply on the next report run.');
+        } catch (error) {
+            status.textContent = error.message;
+        }
+    }
+
+    function renderCustomRules(rules) {
+        const list = document.getElementById('customRulesList');
+        const activeCount = rules.filter(rule => rule.enabled !== false).length;
+        document.getElementById('customRuleCount').textContent = `${activeCount} active · ${rules.length} total`;
+        list.replaceChildren();
+        if (!rules.length) {
+            const empty = document.createElement('p');
+            empty.className = 'text-muted small mb-0';
+            empty.textContent = 'No custom rules yet. Add your first condition above.';
+            list.appendChild(empty);
+            return;
+        }
+        rules.forEach(rule => {
+            const row = document.createElement('div'); row.className = 'custom-rule-item';
+            const copy = document.createElement('div');
+            const title = document.createElement('strong'); title.textContent = rule.name || 'Custom rule';
+            const detail = document.createElement('small');
+            detail.textContent = `${rule.field} ${rule.condition.replaceAll('_', ' ')}${rule.value ? ` “${rule.value}”` : ''} → ${rule.action === 'working' ? 'Keep in Working File' : "Don't Deduct"}`;
+            copy.append(title, detail);
+            const actions = document.createElement('div'); actions.className = 'custom-rule-actions';
+            const toggle = document.createElement('button'); toggle.type = 'button'; toggle.className = 'btn btn-sm btn-outline-secondary';
+            toggle.textContent = rule.enabled === false ? 'Enable' : 'Disable'; toggle.setAttribute('aria-label', `${toggle.textContent} ${rule.name}`);
+            toggle.addEventListener('click', () => changeCustomRule(`/ir-unbill/api/rules/toggle/${encodeURIComponent(rule.id)}`, 'POST'));
+            const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn btn-sm btn-outline-danger'; remove.textContent = 'Remove';
+            remove.setAttribute('aria-label', `Remove ${rule.name}`);
+            remove.addEventListener('click', () => changeCustomRule(`/ir-unbill/api/rules/delete/${encodeURIComponent(rule.id)}`, 'POST'));
+            actions.append(toggle, remove); row.append(copy, actions); list.appendChild(row);
+        });
+    }
+
+    async function changeCustomRule(url, method) {
+        try {
+            const response = await fetch(url, { method, headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Rule update failed');
+            await loadIRUnbillRules();
+            showToast('Rule updated. Re-run report processing to refresh output files.');
+        } catch (error) { showToast(error.message); }
+    }
+
+    async function saveCustomRule(event) {
+        event.preventDefault();
+        const field = document.getElementById('customRuleField').value;
+        const condition = document.getElementById('customRuleCondition').value;
+        const value = document.getElementById('customRuleValue').value.trim();
+        if (!IR_RULE_FIELDS.includes(field) || (condition !== 'has_letters' && !value)) {
+            showToast('Choose a valid field and enter a match value.'); return;
+        }
+        const payload = {
+            name: document.getElementById('customRuleName').value.trim(), field, condition, value,
+            action: document.getElementById('customRuleAction').value
+        };
+        try {
+            const response = await fetch('/ir-unbill/api/rules/add', {
+                method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify(payload)
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.message || 'Could not save rule');
+            document.getElementById('customRuleForm').reset();
+            await loadIRUnbillRules();
+            showToast('Custom rule saved. Re-run report processing to refresh output files.');
+        } catch (error) { showToast(error.message); }
     }
 
     // Load Fixed Decline Numbers
@@ -66,7 +171,9 @@ let currentMasterTab = 'daily';
             });
             const data = await resp.json();
             if (resp.ok) {
-                showToast(`Fixed numbers saved: ${data.count} numbers active.`);
+                const status = document.getElementById('fixedRecipientsStatus');
+                if (status) status.textContent = `${(data.fixed_numbers || []).length} recipient numbers saved`;
+                showToast(data.message || 'Fixed decline recipients saved.');
                 loadFixedDeclineNumbers();
             } else {
                 showToast('Failed to save numbers: ' + data.message);

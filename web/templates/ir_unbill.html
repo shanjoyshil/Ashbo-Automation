@@ -662,42 +662,53 @@
 <!-- TAB 3: RULES & CONFIGURATIONS                            -->
 <!-- ======================================================== -->
 <div id="panelRules" class="d-none">
-    <div class="card p-3 shadow-sm border-0 mb-3">
-        <h5 class="fw-bold mb-3"><i class="fa-solid fa-sliders text-warning me-2"></i> Business Rules &amp; Fixed Settings</h5>
-        
-        <!-- Fixed SMS Recipients Config -->
-        <div class="mb-4 p-3 bg-light rounded border">
-            <h6 class="fw-bold text-danger mb-2"><i class="fa-solid fa-phone-volume me-2"></i> Fixed Decline SMS Recipients (স্থায়ী নম্বর)</h6>
-            <p class="text-muted small mb-2">These numbers are guaranteed to receive every decline SMS broadcast (internal operations/monitoring).</p>
-            <div class="d-flex align-items-center gap-2">
-                <input type="text" id="settingsFixedRecipientsInput" class="form-control form-control-sm" style="max-width: 450px; font-family: monospace;" placeholder="8801844170355, 8801817182525" aria-label="8801844170355, 8801817182525">
-                <button type="button" class="btn btn-sm btn-danger fw-bold" onclick="saveSettingsFixedRecipients()">
-                    <i class="fa-solid fa-save me-1"></i> Save Fixed Recipients
-                </button>
-            </div>
+    <section class="rule-intro mb-3">
+        <div>
+            <span class="rule-eyebrow">IR UNBILL · WORKFLOW CONTROLS</span>
+            <h2 class="mb-1">Rules you control</h2>
+            <p class="mb-0 text-muted">Set the decisions used to prepare the working file. Changes are saved for future processing.</p>
         </div>
+        <span class="rule-flow-chip"><i class="fa-solid fa-shuffle me-1"></i> Upload → Match → Classify → Export</span>
+    </section>
 
-        <!-- Passwords & Settings -->
-        <div class="row g-3">
-            <div class="col-md-6">
-                <div class="p-3 bg-light rounded border">
-                    <h6 class="fw-bold mb-2"><i class="fa-solid fa-key text-secondary me-2"></i> Robi Database Password</h6>
-                    <div class="input-group input-group-sm">
-                        <input type="password" id="settingsPwdRobi" class="form-control" value="{{ excel_passwords.robi or '' }}">
-                        <button class="btn btn-outline-secondary" type="button" onclick="saveSettingsBrandPassword('robi')">Save</button>
-                    </div>
-                </div>
+    <div class="rule-section-grid">
+        <section class="rule-panel">
+            <div class="rule-panel-heading"><div><span class="rule-eyebrow">PHASE 1</span><h3>Previous Easypay &amp; card checks</h3></div><i class="fa-solid fa-filter"></i></div>
+            <div class="rule-control-row"><div><strong>Previous Easypay results</strong><small>Remove previously approved numbers from today&apos;s working file.</small></div><select class="form-select form-select-sm" id="rulePreviousMode" aria-label="Previous Easypay handling"><option value="approved_only">Exclude approved only</option><option value="all">Exclude all statuses</option><option value="disabled">Do not exclude</option></select></div>
+            <div class="rule-check-list">
+                <label><input type="checkbox" id="ruleExcludeNoCards"><span><strong>Missing card</strong><small>Route matched subscriber without a card to Don&apos;t Deduct.</small></span></label>
+                <label><input type="checkbox" id="ruleExcludeExpired"><span><strong>Expired / invalid card</strong><small>Keep expired card records out of the deduction file.</small></span></label>
+                <label><input type="checkbox" id="ruleExcludeCardRemarks"><span><strong>Card field contains a note</strong><small>Exclude card values with letters or stop/hold remarks.</small></span></label>
             </div>
-            <div class="col-md-6">
-                <div class="p-3 bg-light rounded border">
-                    <h6 class="fw-bold mb-2"><i class="fa-solid fa-key text-secondary me-2"></i> Airtel Database Password</h6>
-                    <div class="input-group input-group-sm">
-                        <input type="password" id="settingsPwdAirtel" class="form-control" value="{{ excel_passwords.airtel or '' }}">
-                        <button class="btn btn-outline-secondary" type="button" onclick="saveSettingsBrandPassword('airtel')">Save</button>
-                    </div>
-                </div>
-            </div>
-        </div>
+            <div class="rule-panel-footer"><span id="phase1RuleStatus" class="text-muted small" role="status"></span><button class="btn btn-primary btn-sm" type="button" onclick="savePhase1Rules()">Save phase 1 rules</button></div>
+        </section>
+
+        <section class="rule-panel">
+            <div class="rule-panel-heading"><div><span class="rule-eyebrow">PHASE 2</span><h3>Decline recipients</h3></div><i class="fa-solid fa-comment-sms"></i></div>
+            <p class="text-muted small">These configured numbers are appended to the decline SMS output when not already present.</p>
+            <label class="form-label small fw-semibold" for="settingsFixedRecipientsInput">Always include MSISDNs</label>
+            <textarea id="settingsFixedRecipientsInput" class="form-control form-control-sm font-monospace" rows="2" placeholder="8801844170355, 8801817182525"></textarea>
+            <div class="rule-panel-footer"><span id="fixedRecipientsStatus" class="text-muted small" role="status"></span><button type="button" class="btn btn-primary btn-sm" onclick="saveSettingsFixedRecipients()">Save recipients</button></div>
+            <div class="rule-note"><i class="fa-solid fa-circle-info me-1"></i> Approved transactions generate RIRSBILL. Declined records route to corporate mail when Master Account exists; otherwise they go to the individual decline list. Corporate contact fields use the available KAM/RAM account mapping.</div>
+        </section>
+    </div>
+
+    <section class="rule-panel mt-3">
+        <div class="rule-panel-heading"><div><span class="rule-eyebrow">CUSTOM CONDITIONS</span><h3>Working file rules</h3><p class="text-muted small mb-0">Add rules such as “Company Name contains X → Don&apos;t Deduct”. Rules run against the unified Robi + Airtel database match.</p></div><span class="rule-count" id="customRuleCount">0 active</span></div>
+        <form id="customRuleForm" class="custom-rule-form" onsubmit="saveCustomRule(event)">
+            <label class="rule-field"><span>Rule name</span><input class="form-control form-control-sm" id="customRuleName" required maxlength="80" placeholder="Example: Exclude special account"></label>
+            <label class="rule-field"><span>Matched field</span><select class="form-select form-select-sm" id="customRuleField"><option>Company Name</option><option>Master Account</option><option>Account Number</option><option>C. Holder Name</option><option>Card No</option><option>BANK</option><option>MSISDN</option><option>USD Amount</option></select></label>
+            <label class="rule-field"><span>Condition</span><select class="form-select form-select-sm" id="customRuleCondition"><option value="contains">Contains</option><option value="equals">Equals</option><option value="starts_with">Starts with</option><option value="less_than_equal">Less than or equal</option><option value="has_letters">Contains letters</option></select></label>
+            <label class="rule-field"><span>Match value</span><input class="form-control form-control-sm" id="customRuleValue" maxlength="120" placeholder="e.g. IRUB"></label>
+            <label class="rule-field"><span>Then do</span><select class="form-select form-select-sm" id="customRuleAction"><option value="dont_deduct">Don't Deduct</option><option value="working">Keep in Working File</option></select></label>
+            <button type="submit" class="btn btn-primary btn-sm rule-add-button"><i class="fa-solid fa-plus me-1"></i> Add rule</button>
+        </form>
+        <div id="customRulesList" class="custom-rules-list" aria-live="polite"><p class="text-muted small mb-0">Loading saved rules…</p></div>
+    </section>
+
+    <div class="row g-3 mt-1">
+        <div class="col-md-6"><div class="rule-panel compact"><h3><i class="fa-solid fa-key me-2"></i>Robi database password</h3><div class="input-group input-group-sm"><input type="password" id="settingsPwdRobi" class="form-control" value="{{ excel_passwords.robi or '' }}" aria-label="Robi database password"><button class="btn btn-outline-secondary" type="button" onclick="saveSettingsBrandPassword('robi')">Save</button></div></div></div>
+        <div class="col-md-6"><div class="rule-panel compact"><h3><i class="fa-solid fa-key me-2"></i>Airtel database password</h3><div class="input-group input-group-sm"><input type="password" id="settingsPwdAirtel" class="form-control" value="{{ excel_passwords.airtel or '' }}" aria-label="Airtel database password"><button class="btn btn-outline-secondary" type="button" onclick="saveSettingsBrandPassword('airtel')">Save</button></div></div></div>
     </div>
 </div>
 

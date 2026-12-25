@@ -354,14 +354,29 @@ class IRUnbillService:
         if not isinstance(c_rules, list):
             c_rules = []
 
-        rule_id = rule_data.get("id") or f"rule_{uuid.uuid4().hex[:8]}"
-        name = str(rule_data.get("name") or "Custom Rule").strip()
+        if len(c_rules) >= 100 and not any(r.get("id") == rule_data.get("id") for r in c_rules):
+            raise ValueError("A maximum of 100 custom rules can be configured.")
+
+        rule_id = str(rule_data.get("id") or f"rule_{uuid.uuid4().hex[:8]}")[:64]
+        name = str(rule_data.get("name") or "Custom Rule").strip()[:80]
         field = str(rule_data.get("field") or "Card No").strip()
         condition = str(rule_data.get("condition") or "contains").strip().lower()
-        val = str(rule_data.get("value") or "").strip()
+        val = str(rule_data.get("value") or "").strip()[:120]
         action = str(rule_data.get("action") or "dont_deduct").strip().lower()
-        reason = str(rule_data.get("reason") or name).strip()
-        enabled = bool(rule_data.get("enabled", True))
+        allowed_fields = {"Company Name", "Master Account", "Account Number", "C. Holder Name", "Card No", "BANK", "MSISDN", "USD Amount"}
+        allowed_conditions = {"contains", "equals", "starts_with", "less_than_equal", "has_letters"}
+        if field not in allowed_fields:
+            raise ValueError("Choose a supported database field.")
+        if condition not in allowed_conditions:
+            raise ValueError("Choose a supported matching condition.")
+        if condition != "has_letters" and not val:
+            raise ValueError("A match value is required for this condition.")
+        if action not in {"dont_deduct", "working"}:
+            raise ValueError("Choose a supported rule action.")
+        if not name:
+            raise ValueError("Rule name is required.")
+        reason = str(rule_data.get("reason") or name).strip()[:160]
+        enabled = rule_data.get("enabled", True) is not False
 
         new_rule = {
             "id": rule_id,

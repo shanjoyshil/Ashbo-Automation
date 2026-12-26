@@ -232,6 +232,15 @@ def test_cross_origin_csrf_blocked():
     )
     assert r_cross.status_code == 403
 
+    r_forwarded_origin = client.post(
+        "/api/rules-studio/lock",
+        headers={
+            "Origin": "https://preview.example.com",
+            "X-Forwarded-Host": "preview.example.com",
+        },
+    )
+    assert r_forwarded_origin.status_code == 200
+
     r_sec_fetch = client.post(
         "/api/rules-studio/lock",
         headers={"Sec-Fetch-Site": "cross-site"},

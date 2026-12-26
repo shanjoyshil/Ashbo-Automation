@@ -8,6 +8,7 @@ import os
 import logging
 from urllib.parse import urlparse
 from flask import Flask, jsonify, request, render_template
+from werkzeug.middleware.proxy_fix import ProxyFix
 from core.config import DATA_DIR, OUTPUT_DIR
 from core.security import get_or_create_secret_key, SensitiveDataFilter
 
@@ -20,6 +21,7 @@ def create_app() -> Flask:
         Configured Flask app instance.
     """
     app = Flask(__name__)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_host=1)
     secret_key = os.environ.get("FLASK_SECRET_KEY")
     if os.environ.get("VERCEL") and not secret_key:
         raise RuntimeError("FLASK_SECRET_KEY must be configured for Vercel deployments.")

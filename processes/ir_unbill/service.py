@@ -267,6 +267,10 @@ class IRUnbillService:
                 "approved_status_terms": ["APPROV", "SUCCESS"],
                 "declined_status_terms": ["DECLIN", "FAIL", "REJECT"],
                 "post_approved": True,
+                "posting_filter_enabled": False,
+                "posting_filter_field": "remarks",
+                "posting_filter_condition": "contains",
+                "posting_filter_value": "IRUB",
                 "corporate_route_field": "master_account",
                 "corporate_route_condition": "exists",
                 "corporate_route_value": "",
@@ -543,10 +547,28 @@ class IRUnbillService:
             route_value = str(incoming.get("corporate_route_value", existing.get("corporate_route_value", ""))).strip()[:120]
             if route_condition in {"contains", "equals", "not_contains"} and not route_value:
                 raise ValueError("A routing match value is required for this condition.")
+
+            posting_field = str(incoming.get("posting_filter_field", existing.get("posting_filter_field", "remarks"))).strip().lower()
+            posting_condition = str(incoming.get("posting_filter_condition", existing.get("posting_filter_condition", "contains"))).strip().lower()
+            posting_value = str(incoming.get("posting_filter_value", existing.get("posting_filter_value", "IRUB"))).strip()[:120]
+            if posting_field not in {"status", "remarks", "msisdn"}:
+                raise ValueError("Choose a supported RIRSBILL match field.")
+            if posting_condition not in {"contains", "equals", "exists", "not_contains"}:
+                raise ValueError("Choose a supported RIRSBILL match condition.")
+            posting_filter_enabled = incoming.get(
+                "posting_filter_enabled", existing.get("posting_filter_enabled", False)
+            ) is True
+            if posting_filter_enabled and posting_condition in {"contains", "equals", "not_contains"} and not posting_value:
+                raise ValueError("A RIRSBILL match value is required for this condition.")
+
             current_rules["phase2_rules"] = {
                 "approved_status_terms": terms("approved_status_terms", ["APPROV", "SUCCESS"]),
                 "declined_status_terms": terms("declined_status_terms", ["DECLIN", "FAIL", "REJECT"]),
                 "post_approved": incoming.get("post_approved", existing.get("post_approved", True)) is True,
+                "posting_filter_enabled": posting_filter_enabled,
+                "posting_filter_field": posting_field,
+                "posting_filter_condition": posting_condition,
+                "posting_filter_value": posting_value,
                 "corporate_route_field": route_field,
                 "corporate_route_condition": route_condition,
                 "corporate_route_value": route_value,
@@ -2763,7 +2785,31 @@ class IRUnbillService:
 
         posting_rows: List[Dict[str, Any]] = []
         phase2 = self.get_rules().get("phase2_rules", {})
+
+        def matches_posting_filter(item: Dict[str, Any]) -> bool:
+            if not phase2.get("posting_filter_enabled", False):
+                return True
+            targets = {
+                "status": str(item.get("status", "")),
+                "remarks": str(item.get("raw_remark", "")),
+                "msisdn": str(item.get("msisdn", "")),
+            }
+            target = targets.get(phase2.get("posting_filter_field", "remarks"), "").strip().casefold()
+            value = str(phase2.get("posting_filter_value", "")).strip().casefold()
+            condition = phase2.get("posting_filter_condition", "contains")
+            if condition == "exists":
+                return bool(target)
+            if condition == "contains":
+                return value in target
+            if condition == "equals":
+                return target == value
+            if condition == "not_contains":
+                return bool(target) and value not in target
+            return False
+
         for item in parsed_approved if phase2.get("post_approved", True) else []:
+            if not matches_posting_filter(item):
+                continue
             m = item["msisdn"]
             db_rec = db_map.get(m, {})
 

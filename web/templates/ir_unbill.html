@@ -661,12 +661,19 @@
 <!-- ======================================================== -->
 <!-- TAB 3: RULES & CONFIGURATIONS                            -->
 <!-- ======================================================== -->
-<div id="panelRules" class="d-none">
+<div id="panelRules" class="d-none" data-rules-authenticated="{{ 'true' if rules_authenticated else 'false' }}">
+    {% if not rules_authenticated %}
+    <section class="rule-panel mb-3" role="status">
+        <h2 class="h5 mb-2">Rule editing is protected</h2>
+        <p class="text-muted mb-3">Unlock Rules Studio first. You&apos;ll return to IR Unbill with editing enabled for this session.</p>
+        <a class="btn btn-primary btn-sm" href="{{ url_for('reports_engine.rules_studio', return_to='ir_unbill') }}">Unlock rule editing</a>
+    </section>
+    {% else %}
     <section class="rule-intro mb-3">
         <div>
             <span class="rule-eyebrow">IR UNBILL · WORKFLOW CONTROLS</span>
             <h2 class="mb-1">Rules you control</h2>
-            <p class="mb-0 text-muted">Set the decisions used to prepare the working file. Changes are saved for future processing.</p>
+            <p class="mb-0 text-muted">Phase 1 filters the Working File. Phase 2 classifies EasyPay rows, prepares RIRSBILL and Decline SMS, and routes corporate declines through the KAM/RAM mapping. Saved rules apply on the next run.</p>
         </div>
         <span class="rule-flow-chip"><i class="fa-solid fa-shuffle me-1"></i> Upload → Match → Classify → Export</span>
     </section>
@@ -691,6 +698,15 @@
             <label class="form-label small fw-semibold" for="phase2DeclinedTerms">Declined when status contains</label>
             <input id="phase2DeclinedTerms" class="form-control form-control-sm mb-2" aria-label="Declined status match terms, comma separated" placeholder="DECLIN, FAIL, REJECT">
             <label class="d-flex align-items-center gap-2 small mb-2"><input type="checkbox" id="phase2PostApproved"> Include approved rows in RIRSBILL</label>
+            <div class="border-top pt-2 mt-2">
+                <label class="d-flex align-items-center gap-2 small mb-2"><input type="checkbox" id="phase2PostingFilterEnabled"> Require an additional match for RIRSBILL</label>
+                <div class="d-flex flex-wrap gap-2">
+                    <select class="form-select form-select-sm" id="phase2PostingField" aria-label="RIRSBILL match field" style="max-width: 160px"><option value="remarks">Remarks</option><option value="status">Status</option><option value="msisdn">MSISDN</option></select>
+                    <select class="form-select form-select-sm" id="phase2PostingCondition" aria-label="RIRSBILL match condition" style="max-width: 160px"><option value="contains">contains</option><option value="equals">equals</option><option value="exists">has a value</option><option value="not_contains">does not contain</option></select>
+                    <input class="form-control form-control-sm" id="phase2PostingValue" aria-label="RIRSBILL match value" placeholder="e.g. IRUB" style="max-width: 180px">
+                </div>
+                <small class="text-muted d-block mt-2">Example: Remarks contains IRUB. Approved rows that do not match are skipped from RIRSBILL, not reclassified as declined.</small>
+            </div>
             <div class="border-top pt-2 mt-2">
                 <strong class="small">Route declined rows to Corporate when</strong>
                 <div class="d-flex flex-wrap gap-2 mt-2">
@@ -746,6 +762,7 @@
         <div class="col-md-6"><div class="rule-panel compact"><h3><i class="fa-solid fa-key me-2"></i>Robi database password</h3><div class="input-group input-group-sm"><input type="password" id="settingsPwdRobi" class="form-control" value="{{ excel_passwords.robi or '' }}" aria-label="Robi database password"><button class="btn btn-outline-secondary" type="button" onclick="saveSettingsBrandPassword('robi')">Save</button></div></div></div>
         <div class="col-md-6"><div class="rule-panel compact"><h3><i class="fa-solid fa-key me-2"></i>Airtel database password</h3><div class="input-group input-group-sm"><input type="password" id="settingsPwdAirtel" class="form-control" value="{{ excel_passwords.airtel or '' }}" aria-label="Airtel database password"><button class="btn btn-outline-secondary" type="button" onclick="saveSettingsBrandPassword('airtel')">Save</button></div></div></div>
     </div>
+    {% endif %}
 </div>
 
 <!-- ======================================================== -->

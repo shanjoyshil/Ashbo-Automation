@@ -17,10 +17,13 @@ let currentMasterTab = 'daily';
             document.getElementById('panelExplorer').classList.remove('d-none');
             loadExplorerCategory(currentExplorerCategory);
         } else if (tabName === 'rules') {
+            const panel = document.getElementById('panelRules');
             document.getElementById('tabNavRules').classList.add('active');
-            document.getElementById('panelRules').classList.remove('d-none');
-            loadFixedDeclineNumbers();
-            loadIRUnbillRules();
+            panel.classList.remove('d-none');
+            if (panel.dataset.rulesAuthenticated === 'true') {
+                loadFixedDeclineNumbers();
+                loadIRUnbillRules();
+            }
         }
     }
 
@@ -52,6 +55,10 @@ let currentMasterTab = 'daily';
             document.getElementById('phase2ApprovedTerms').value = (phase2.approved_status_terms || ['APPROV', 'SUCCESS']).join(', ');
             document.getElementById('phase2DeclinedTerms').value = (phase2.declined_status_terms || ['DECLIN', 'FAIL', 'REJECT']).join(', ');
             document.getElementById('phase2PostApproved').checked = phase2.post_approved !== false;
+            document.getElementById('phase2PostingFilterEnabled').checked = phase2.posting_filter_enabled === true;
+            document.getElementById('phase2PostingField').value = phase2.posting_filter_field || 'remarks';
+            document.getElementById('phase2PostingCondition').value = phase2.posting_filter_condition || 'contains';
+            document.getElementById('phase2PostingValue').value = phase2.posting_filter_value || 'IRUB';
             document.getElementById('phase2CorpField').value = phase2.corporate_route_field || 'master_account';
             document.getElementById('phase2CorpCondition').value = phase2.corporate_route_condition || 'exists';
             document.getElementById('phase2CorpValue').value = phase2.corporate_route_value || '';
@@ -88,8 +95,15 @@ let currentMasterTab = 'daily';
         const terms = id => document.getElementById(id).value.split(',').map(value => value.trim()).filter(Boolean);
         const condition = document.getElementById('phase2CorpCondition').value;
         const value = document.getElementById('phase2CorpValue').value.trim();
+        const postingFilterEnabled = document.getElementById('phase2PostingFilterEnabled').checked;
+        const postingCondition = document.getElementById('phase2PostingCondition').value;
+        const postingValue = document.getElementById('phase2PostingValue').value.trim();
         if (condition !== 'exists' && !value) {
             status.textContent = 'Enter a routing match value.';
+            return;
+        }
+        if (postingFilterEnabled && postingCondition !== 'exists' && !postingValue) {
+            status.textContent = 'Enter an RIRSBILL match value.';
             return;
         }
         status.textContent = 'Saving…';
@@ -100,6 +114,10 @@ let currentMasterTab = 'daily';
                     approved_status_terms: terms('phase2ApprovedTerms'),
                     declined_status_terms: terms('phase2DeclinedTerms'),
                     post_approved: document.getElementById('phase2PostApproved').checked,
+                    posting_filter_enabled: postingFilterEnabled,
+                    posting_filter_field: document.getElementById('phase2PostingField').value,
+                    posting_filter_condition: postingCondition,
+                    posting_filter_value: postingValue,
                     corporate_route_field: document.getElementById('phase2CorpField').value,
                     corporate_route_condition: condition,
                     corporate_route_value: value

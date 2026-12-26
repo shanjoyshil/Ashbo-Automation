@@ -595,6 +595,56 @@ def test_step2_deliverables_generation(tmp_path, monkeypatch):
     ]
 
 
+def test_phase2_manual_rules_filter_posting_and_route_declines(tmp_path, monkeypatch):
+    db_dir = tmp_path / "database"
+    reports_dir = tmp_path / "reports"
+    sources_dir = tmp_path / "sources"
+    db_dir.mkdir(parents=True)
+    reports_dir.mkdir(parents=True)
+    sources_dir.mkdir(parents=True)
+
+    monkeypatch.setattr("processes.ir_unbill.service.DATABASE_DIR", db_dir)
+    monkeypatch.setattr("processes.ir_unbill.service.REPORTS_DIR", reports_dir)
+    monkeypatch.setattr("processes.ir_unbill.service.SOURCES_DIR", sources_dir)
+    monkeypatch.setattr("processes.ir_unbill.service.MANIFEST_FILE", tmp_path / "manifest.json")
+
+    pd.DataFrame([
+        {"MSISDN": "8801833311222", "Master Account": "CORP-01", "Company Name": "Corporate Example", "BANK": "CITY"},
+    ]).to_excel(db_dir / "Database.xlsx", index=False)
+
+    service = IRUnbillService()
+    service.set_rules({"phase2_rules": {
+        "approved_status_terms": ["APPROV"],
+        "declined_status_terms": ["DECLIN"],
+        "post_approved": True,
+        "posting_filter_enabled": True,
+        "posting_filter_field": "remarks",
+        "posting_filter_condition": "contains",
+        "posting_filter_value": "IRUB",
+        "corporate_route_field": "remarks",
+        "corporate_route_condition": "contains",
+        "corporate_route_value": "IRUB",
+    }})
+
+    service.generate_step2_deliverables(
+        date_str="20261226",
+        source_records=[
+            {"TXN STAT": "Approved", "REMARK": "8801833311222IRUB", "CARD NO": "4111111111111111", "A. CODE": "101", "TXN AMOUNT": 25},
+            {"TXN STAT": "Approved", "REMARK": "8801833311222", "CARD NO": "4111111111111111", "A. CODE": "102", "TXN AMOUNT": 25},
+            {"TXN STAT": "Declined", "REMARK": "8801833311222IRUB", "CARD NO": "4111111111111111", "TXN AMOUNT": 25},
+            {"TXN STAT": "Declined", "REMARK": "8801833311222", "CARD NO": "4111111111111111", "TXN AMOUNT": 25},
+        ],
+    )
+
+    posting = pd.read_excel(reports_dir / "RIRSBILL _20261226_01.xlsx", sheet_name="RIRSBILL")
+    corporate = pd.read_excel(reports_dir / "Corp Mail_26_12_26.xlsx", sheet_name="CORP")
+    individual = pd.read_excel(reports_dir / "Ind declined list_26_12_26.xlsx", sheet_name="IND.")
+    assert len(posting) == 1
+    assert str(posting.iloc[0]["MSISDN"]) == "8801833311222"
+    assert len(corporate) == 1
+    assert len(individual) == 1
+
+
 def test_step2_routes(tmp_path, monkeypatch):
     """Test Step 2 HTTP API endpoints."""
     reports_dir = tmp_path / "reports"

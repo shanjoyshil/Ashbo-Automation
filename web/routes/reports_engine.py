@@ -132,7 +132,7 @@ def require_rules_auth(fn):
         wants_json = (
             request.is_json
             or request.headers.get("X-Requested-With") == "XMLHttpRequest"
-            or request.path.startswith("/api/")
+            or "/api/" in request.path
             or request.accept_mimetypes.best == "application/json"
         )
         if wants_json:
@@ -166,19 +166,19 @@ def rules_studio_verify_pwd():
     if stored:
         if stored.startswith(("scrypt:", "pbkdf2:")):
             verified = check_password_hash(stored, pwd)
-        else:
-            # Upgrade legacy plaintext password
-            if secrets.compare_digest(pwd, stored):
-                verified = True
-                set_admin_password(pwd)
-    elif not DEFAULT_ADMIN_PWD:
+        elif secrets.compare_digest(pwd, stored):
+            verified = True
+            set_admin_password(pwd)
+
+    if not verified and DEFAULT_ADMIN_PWD and secrets.compare_digest(pwd, DEFAULT_ADMIN_PWD):
+        verified = True
+        set_admin_password(DEFAULT_ADMIN_PWD)
+
+    if not stored and not DEFAULT_ADMIN_PWD:
         return jsonify({
             "success": False,
             "error": "Rules Studio is not configured. Set RULES_STUDIO_DEFAULT_PASSWORD in the project environment.",
         }), 503
-    elif secrets.compare_digest(pwd, DEFAULT_ADMIN_PWD):
-        verified = True
-        set_admin_password(DEFAULT_ADMIN_PWD)
 
     if verified:
         _clear_failed_logins(client_ip)
@@ -228,10 +228,16 @@ def rules_studio():
     # Check if session is authenticated
     if not session.get("rules_studio_authenticated") and not current_app.config.get("TESTING"):
         password_setup_ready = bool(get_admin_password_hash() or DEFAULT_ADMIN_PWD)
+        post_login_url = (
+            url_for("ir_unbill.ir_unbill")
+            if request.args.get("return_to") == "ir_unbill"
+            else url_for("reports_engine.rules_studio")
+        )
         return render_template(
             "rules_studio_lock.html",
             selected_team="ir",
             password_setup_ready=password_setup_ready,
+            post_login_url=post_login_url,
         )
 
     rules = rule_manager.load_rules()

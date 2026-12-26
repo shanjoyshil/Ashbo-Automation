@@ -83,7 +83,7 @@
             btn.disabled = false;
             btn.innerHTML = '<i class="fa-solid fa-unlock me-1"></i> Unlock Rules Studio';
             if (data.success) {
-                window.location.href = "{{ url_for('reports_engine.rules_studio') }}";
+                window.location.href = {{ post_login_url|tojson }};
             } else {
                 errDiv.textContent = data.error || 'Incorrect password. Please try again.';
                 errDiv.classList.remove('d-none');

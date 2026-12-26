@@ -4,6 +4,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
+from werkzeug.security import generate_password_hash
 
 from core.security import _symmetric_decrypt, _symmetric_encrypt
 from web.app import create_app
@@ -100,6 +101,85 @@ def test_rules_studio_configured_password_bootstraps(monkeypatch):
     client = app.test_client()
 
     with patch.object(rep_mod, "get_admin_password_hash", return_value=""), patch.object(
+        rep_mod, "set_admin_password"
+    ) as set_password:
+        response = client.post(
+            "/api/rules-studio/verify-password",
+            json={"password": configured_password},
+        )
+
+    assert response.status_code == 200
+    assert response.get_json()["success"] is True
+    set_password.assert_called_once_with(configured_password)
+
+
+def test_ir_unbill_rule_controls_share_rules_studio_auth(monkeypatch):
+    import web.routes.ir_unbill as unbill_mod
+    import web.routes.reports_engine as rep_mod
+
+    configured_password = "test-only-unbill-recovery-password"
+    monkeypatch.setattr(rep_mod, "DEFAULT_ADMIN_PWD", configured_password)
+
+    class RulesService:
+        def get_rules(self):
+            return {"phase2_rules": {"approved_status_terms": ["APPROV"]}}
+
+        def set_rules(self, data):
+            return data
+
+    monkeypatch.setattr(unbill_mod, "IRUnbillService", RulesService)
+    app = create_app()
+    app.config["TESTING"] = False
+    client = app.test_client()
+
+    assert client.get("/ir-unbill/api/rules").status_code == 401
+    blocked = client.post("/ir-unbill/api/rules", json={"phase2_rules": {}})
+    assert blocked.status_code == 401
+    assert blocked.get_json()["error"] == "Authentication required for Rules Studio."
+    protected_mutations = [
+        ("/ir-unbill/api/rules/add", {"name": "blocked"}),
+        ("/ir-unbill/api/rules/delete/example", {}),
+        ("/ir-unbill/api/rules/toggle/example", {}),
+        ("/ir-unbill/api/rules/quick-override", {"msisdn": "8801712345678"}),
+        ("/ir-unbill/api/settings/fixed-decline-numbers", {"numbers": "8801712345678"}),
+        ("/ir-unbill/api/kam-mapping", {}),
+        ("/ir-unbill/set-brand-password", {"brand": "robi", "password": "secret"}),
+        ("/ir-unbill/set-excel-password", {"password": "secret"}),
+        ("/ir-unbill/set-dollar-rate", {"dollar_rate": 123}),
+    ]
+    for path, payload in protected_mutations:
+        assert client.post(path, json=payload).status_code == 401
+
+    lock_page = client.get("/reports-engine/rules?return_to=ir_unbill")
+    assert lock_page.status_code == 200
+    assert b'window.location.href = "/ir-unbill"' in lock_page.data
+
+    with patch.object(rep_mod, "get_admin_password_hash", return_value=""), patch.object(
+        rep_mod, "set_admin_password"
+    ):
+        unlocked = client.post(
+            "/api/rules-studio/verify-password",
+            json={"password": configured_password},
+        )
+
+    assert unlocked.status_code == 200
+    assert client.get("/ir-unbill/api/rules").status_code == 200
+    saved = client.post("/ir-unbill/api/rules", json={"phase2_rules": {"approved_status_terms": ["APPROV"]}})
+    assert saved.status_code == 200
+    assert saved.get_json()["status"] == "success"
+
+
+def test_rules_studio_configured_password_recovers_stale_hash(monkeypatch):
+    import web.routes.reports_engine as rep_mod
+
+    configured_password = "test-only-recovery-password"
+    old_hash = generate_password_hash("test-only-old-password")
+    monkeypatch.setattr(rep_mod, "DEFAULT_ADMIN_PWD", configured_password)
+    app = create_app()
+    app.config["TESTING"] = False
+    client = app.test_client()
+
+    with patch.object(rep_mod, "get_admin_password_hash", return_value=old_hash), patch.object(
         rep_mod, "set_admin_password"
     ) as set_password:
         response = client.post(

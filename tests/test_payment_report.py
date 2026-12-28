@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from io import BytesIO
 
 from openpyxl import Workbook, load_workbook
@@ -26,16 +27,25 @@ def _source_workbook_bytes() -> bytes:
     return output.getvalue()
 
 
-def test_payment_report_rules_match_subject_and_body_with_exclusions():
+def test_payment_report_rules_require_matching_bank_file_subject_and_current_body():
     rules = {"include_keywords": ["bank file"], "exclude_keywords": ["internal use"]}
-    body_match = Email("1", "unrelated subject", "Bank\tFile attached", "ops@example.com")
-    subject_match = Email("2", "Bank File_Radiant_Distributions_20260311", "The report is attached", "ops@example.com")
-    excluded = Email("3", "bank file", "Bank file — internal use", "ops@example.com")
+    body_match = Email("1", "Bank File_RIRSBILL_20260312", "RIRSBILL_20260312 attached", "ops@example.com")
+    subject_match = Email("2", "Bank File_Radiant_Distributions_20260311", "Radiant_Distributions_20260311.csv summary", "ops@example.com")
+    unrelated_subject = Email("3", "Re: Bank File_RIRSBILL_20260312", "RIRSBILL_20260312", "ops@example.com")
+    chain_only_match = Email(
+        "4",
+        "Bank File_RIRSBILL_20260312",
+        "Please review.\n-----Original Message-----\nRIRSBILL_20260312",
+        "ops@example.com",
+    )
+    excluded = Email("5", "Bank File_RIRSBILL_20260312", "RIRSBILL_20260312 — internal use", "ops@example.com")
 
     assert matches_payment_report_email(body_match, rules)
     assert matches_payment_report_email(subject_match, rules)
+    assert not matches_payment_report_email(unrelated_subject, rules)
+    assert not matches_payment_report_email(chain_only_match, rules)
     assert not matches_payment_report_email(excluded, rules)
-    assert not matches_payment_report_email(body_match, {"include_keywords": [], "exclude_keywords": []})
+    assert matches_payment_report_email(body_match, {"include_keywords": [], "exclude_keywords": []})
 
 
 def test_payment_report_rule_lists_are_sanitized_and_deduplicated(tmp_path, monkeypatch):
@@ -94,6 +104,28 @@ def test_summary_sheet_attachment_extracts_and_exports_expected_fields(tmp_path)
     mixed_workbook = load_workbook(mixed_output, data_only=True)
     assert mixed_workbook.sheetnames == ["Summary Sheet", "Sheet1"]
     assert mixed_workbook["Sheet1"].cell(6, 4).value == 2
+
+
+def test_payment_report_extracts_current_body_detail_row_and_ignores_quoted_chain():
+    from processes.payment.payment_report import _email_body_detail
+
+    body = (
+        "Payment summary\n"
+        "11-03-26\tERM MD. ATIQUR RAHMAN\t91770611418317\tPetroleum Transmission Company PLC-2"
+        "\t8221.31\tRobi AIR TIME\t2880839\t11-03-26\tJANATA BANK\t11-03-26\tEBL\t12-03-26\n"
+        "-----Original Message-----\n"
+        "01-01-26\tOld ERM\t000\tOld Company\t9.00\tOld Type\tOLD\t01-01-26\tOld Bank\t01-01-26\tOld Deposit\t01-01-26"
+    )
+    message = Email("1", "Bank File_Petroleum_20260312", body, "ops@example.com")
+    details = _email_body_detail(message)
+
+    assert details["filename"] == "Petroleum Transmission Company PLC-2"
+    assert details["account_no"] == "91770611418317"
+    assert details["payment_location"] == "ERM MD. ATIQUR RAHMAN"
+    assert details["amount"] == Decimal("8221.31")
+    assert details["payment_type"] == "Robi AIR TIME"
+    assert details["issuing_bank"] == "JANATA BANK"
+    assert details["deposit_bank"] == "EBL"
 
 
 def test_payment_report_attachment_summary_and_template_output(tmp_path):
@@ -169,6 +201,41 @@ def test_payment_report_folder_api_returns_signed_folder_choices(monkeypatch):
     assert "private-store" not in folder["id"]
 
 
+def test_payment_report_process_uses_email_detail_row_in_output_template(tmp_path):
+    from processes.payment.payment_report import PaymentReportProcess
+
+    class FakeReader:
+        def read_selected_folder(self, folder_entry_id, store_id, date_from, date_to, email_filter, max_emails):
+            message = Email(
+                "entry-body",
+                "Bank File_Radiant_Distributions_20260311",
+                "Bank File_Radiant_Distributions_20260311\n"
+                "11-03-26\tERM MD. ATIQUR RAHMAN\t91770611418317\tPetroleum Transmission Company PLC-2"
+                "\t8221.31\tRobi AIR TIME\t2880839\t11-03-26\tJANATA BANK\t11-03-26\tEBL\t12-03-26",
+                "ops@example.com",
+                received_time=datetime(2026, 3, 14, 9, 0),
+            )
+            if not email_filter(message):
+                return []
+            return [{"email": message, "attachments": [{"filename": "summary.xlsx", "content": _summary_workbook_bytes()}]}]
+
+    process = PaymentReportProcess(output_dir=tmp_path, reader=FakeReader())
+    result = process.generate(
+        "folder", "store", "2026-03-14T00:00", "2026-03-14T23:59", "body.xlsx",
+        {"include_keywords": ["Bank File"], "exclude_keywords": []},
+    )
+
+    workbook = load_workbook(result["output_path"], data_only=True)
+    detail = workbook["Sheet1"]
+    assert detail.cell(6, 2).value == "Petroleum Transmission Company PLC-2"
+    assert detail.cell(6, 3).value == "91770611418317"
+    assert detail.cell(6, 5).value == "ERM MD. ATIQUR RAHMAN"
+    assert detail.cell(6, 6).value == "Robi AIR TIME"
+    assert detail.cell(6, 9).value == 8221.31
+    assert detail.cell(6, 13).value == "JANATA BANK"
+    assert detail.cell(6, 14).value == "EBL"
+
+
 def test_payment_report_process_applies_body_rules_and_generates_workbook(tmp_path):
     from processes.payment.payment_report import PaymentReportProcess
 
@@ -176,8 +243,8 @@ def test_payment_report_process_applies_body_rules_and_generates_workbook(tmp_pa
         def read_selected_folder(self, folder_entry_id, store_id, date_from, date_to, email_filter, max_emails):
             message = Email(
                 "entry-1",
-                "subject is ignored",
-                "Bank File attached",
+                "Bank File_RIRSBILL_20261228_01",
+                "Bank File_RIRSBILL_20261228_01 attached",
                 "rayian@example.com",
                 received_time=datetime(2026, 12, 28, 11, 7),
             )

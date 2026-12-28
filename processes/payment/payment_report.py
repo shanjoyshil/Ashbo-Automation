@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import html
 import io
 import json
 import logging
@@ -22,7 +23,7 @@ from werkzeug.utils import secure_filename
 from core.config import DATA_DIR
 from core.models import Email
 from infrastructure.outlook.reader import OutlookReader
-from processes.payment.payment_report_rules import matches_payment_report_email
+from processes.payment.payment_report_rules import current_message_text, matches_payment_report_email
 
 logger = logging.getLogger(__name__)
 DHAKA_TZ = ZoneInfo("Asia/Dhaka")
@@ -151,7 +152,7 @@ def _date_value(value: Any) -> datetime | None:
             return datetime.strptime(text, "%Y%m%d")
         except ValueError:
             return None
-    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%m/%d/%Y", "%d/%m/%Y"):
+    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d-%m-%y", "%m/%d/%Y", "%d/%m/%Y"):
         try:
             return datetime.strptime(text[:10], fmt)
         except ValueError:
@@ -205,6 +206,51 @@ def _summary_sheet_rows(content: bytes) -> list[dict[str, Any]]:
         return []
     finally:
         workbook.close()
+
+
+def _email_body_detail(email_message) -> dict[str, Any]:
+    """Parse the current email's yellow detail row into report-template fields."""
+    plain = current_message_text(email_message)
+    markup = str(getattr(email_message, "html_body", "") or "")
+    markup = re.split(r"(?is)<blockquote\b|<div\b[^>]*(?:gmail_quote|divrplyfwdmsg)", markup, maxsplit=1)[0]
+    source_rows = []
+    for row_match in re.finditer(r"(?is)<tr\b[^>]*>(.*?)</tr>", markup):
+        cells = [
+            html.unescape(re.sub(r"(?is)<[^>]*>", " ", cell)).strip()
+            for cell in re.findall(r"(?is)<t[dh]\b[^>]*>(.*?)</t[dh]>", row_match.group(1))
+        ]
+        if len(cells) >= 12:
+            source_rows.append(cells)
+    if not source_rows:
+        for line in plain.splitlines():
+            cells = [part.strip() for part in line.split("\t")]
+            if len(cells) < 12:
+                cells = [part.strip() for part in re.split(r"\s{2,}|\s*\|\s*", line) if part.strip()]
+            if len(cells) >= 12:
+                source_rows.append(cells)
+
+    for cells in source_rows:
+        if not re.fullmatch(r"\d{1,2}-\d{1,2}-\d{2,4}", cells[0]):
+            continue
+        try:
+            amount = _decimal_value(cells[4])
+        except ValueError:
+            continue
+        return {
+            "payment_location": cells[1],
+            "account_no": cells[2],
+            "filename": cells[3],
+            "amount": amount,
+            "updated_amount": amount,
+            "payment_type": cells[5],
+            "instrument": cells[6],
+            "cq_date": _date_value(cells[7]),
+            "issuing_bank": cells[8],
+            "bank_clearance_date": _date_value(cells[9]),
+            "deposit_bank": cells[10],
+            "rbm_update_date": _date_value(cells[11]),
+        }
+    return {}
 
 
 def summarize_payment_attachment(filename: str, content: bytes) -> dict[str, Any]:
@@ -384,15 +430,15 @@ def write_payment_report(rows: list[dict[str, Any]], date_from: str, date_to: st
             report_row["payment_location"],
             report_row["payment_type"],
             report_row["instrument"],
-            report_row["cq_date"],
+            report_row.get("cq_date"),
             float(report_row["amount"]),
             float(report_row["updated_amount"]),
             report_row["rejected_amount"],
             report_row["crc_remarks_amount"],
             report_row["issuing_bank"],
             report_row["deposit_bank"],
-            received_date,
-            received_date,
+            report_row.get("bank_clearance_date") or received_date,
+            report_row.get("rbm_update_date") or received_date,
             report_row["payment_ref"],
         ]
         for column_index, value in enumerate(values, start=1):
@@ -446,6 +492,7 @@ class PaymentReportProcess:
         total_messages = len(messages)
         for message_index, record in enumerate(messages, start=1):
             email_message: Email = record["email"]
+            body_detail = _email_body_detail(email_message)
             for attachment in record.get("attachments", []):
                 attachment_count += 1
                 filename = str(attachment.get("filename") or "")
@@ -464,10 +511,13 @@ class PaymentReportProcess:
                 if summary.get("summary_sheet"):
                     summary["received_time"] = email_message.received_time
                     summary["payment_ref"] = (email_message.sender_email.split("@", 1)[0].split(".", 1)[0] or "").upper()
+                    summary["body_detail"] = body_detail
                     report_rows.append(summary)
                     continue
                 summary["received_time"] = email_message.received_time
                 summary["payment_ref"] = (email_message.sender_email.split("@", 1)[0].split(".", 1)[0] or "").upper()
+                if body_detail:
+                    summary.update({key: value for key, value in body_detail.items() if value not in (None, "")})
                 report_rows.append(summary)
             if progress_callback:
                 progress_callback({
@@ -486,6 +536,22 @@ class PaymentReportProcess:
                 "output_path": "",
                 "message": "No matching email attachments contained supported MSISDN and Payment Amount data.",
             }
+
+        body_report_rows = []
+        for summary_report in report_rows:
+            details = summary_report.get("body_detail") or {}
+            if not summary_report.get("summary_sheet") or not details:
+                continue
+            for summary_row in summary_report.get("summary_rows", []):
+                body_report_rows.append({
+                    **details,
+                    "total_msisdn": summary_row["records"],
+                    "rejected_amount": None,
+                    "crc_remarks_amount": None,
+                    "received_time": summary_report.get("received_time"),
+                    "payment_ref": summary_report.get("payment_ref", ""),
+                })
+        report_rows.extend(body_report_rows)
 
         filename = secure_filename(Path(output_filename or "payment_report.xlsx").name)
         if not filename:

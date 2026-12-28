@@ -69,17 +69,47 @@ def reset_payment_report_rules() -> dict[str, list[str]]:
     return save_payment_report_rules(DEFAULT_PAYMENT_REPORT_RULES)
 
 
-def matches_payment_report_email(email_message, rules: dict[str, list[str]]) -> bool:
-    """Match configured phrases against the subject and readable email body."""
+def current_message_text(email_message) -> str:
+    """Return only the new message content, excluding quoted reply/forward chains."""
     body = str(getattr(email_message, "body", "") or "")
     if not body.strip():
         markup = str(getattr(email_message, "html_body", "") or "")
+        markup = re.sub(r"(?is)<(blockquote|div)[^>]*(?:gmail_quote|divrplyfwdmsg)[^>]*>.*", " ", markup)
         body = html.unescape(re.sub(r"<[^>]*>", " ", markup))
-    searchable_text = " ".join((str(getattr(email_message, "subject", "") or ""), body))
-    normalized_text = " ".join(searchable_text.split()).casefold()
 
+    separators = (
+        r"(?im)^\s*-{2,}\s*original message\s*-{2,}",
+        r"(?im)^\s*-{2,}\s*forwarded message\s*-{2,}",
+        r"(?im)^\s*From:\s*[^\n]+\n\s*Sent:\s*[^\n]+",
+        r"(?im)^\s*On .{1,200}wrote:\s*$",
+    )
+    for separator in separators:
+        body = re.split(separator, body, maxsplit=1)[0]
+    return body.strip()
+
+
+def _normalized_compact(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.casefold())
+
+
+def matches_payment_report_email(email_message, rules: dict[str, list[str]]) -> bool:
+    """Require a Bank File subject and matching current-message content."""
+    subject = str(getattr(email_message, "subject", "") or "").strip()
+    match = re.fullmatch(r"Bank File_(.+)", subject, flags=re.IGNORECASE)
+    if not match:
+        return False
+
+    body = current_message_text(email_message)
+    if not body:
+        return False
+    # The subject's identifying name/ref must occur in this message, not only in a quoted chain.
+    identifier = _normalized_compact(match.group(1))
+    if not identifier or identifier not in _normalized_compact(body):
+        return False
+
+    normalized_text = " ".join(f"{subject} {body}".split()).casefold()
     include = [" ".join(str(term).split()).casefold() for term in rules.get("include_keywords", []) if str(term).strip()]
     exclude = [" ".join(str(term).split()).casefold() for term in rules.get("exclude_keywords", []) if str(term).strip()]
-    if not include or not any(term in normalized_text for term in include):
+    if include and not any(term in normalized_text for term in include):
         return False
     return not any(term in normalized_text for term in exclude)

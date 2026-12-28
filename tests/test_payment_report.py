@@ -83,6 +83,18 @@ def test_summary_sheet_attachment_extracts_and_exports_expected_fields(tmp_path)
     assert worksheet["C6"].value == "=SUM(C5:C5)"
     assert worksheet["D6"].value == "=SUM(D5:D5)"
 
+    detail = summarize_payment_attachment("RIRSBILL_20261228_01.xlsx", _source_workbook_bytes())
+    detail.update({"received_time": datetime(2026, 3, 14, 9, 0), "payment_ref": "OPS"})
+    mixed_output = write_payment_report(
+        [summary, detail],
+        "2026-03-14T00:00",
+        "2026-03-14T23:59",
+        tmp_path / "mixed.xlsx",
+    )
+    mixed_workbook = load_workbook(mixed_output, data_only=True)
+    assert mixed_workbook.sheetnames == ["Summary Sheet", "Sheet1"]
+    assert mixed_workbook["Sheet1"].cell(6, 4).value == 2
+
 
 def test_payment_report_attachment_summary_and_template_output(tmp_path):
     summary = summarize_payment_attachment("RIRSBILL_20261228_01.xlsx", _source_workbook_bytes())

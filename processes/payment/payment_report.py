@@ -319,18 +319,20 @@ def _format_range_label(start: datetime, end: datetime) -> str:
 
 
 def write_payment_report(rows: list[dict[str, Any]], date_from: str, date_to: str, output_path: Path) -> Path:
-    if not PAYMENT_REPORT_TEMPLATE.is_file():
-        raise FileNotFoundError("Payment Report workbook template is missing.")
     start, end = parse_report_range(date_from, date_to)
-    if rows and all(row.get("summary_sheet") for row in rows):
-        workbook = Workbook()
-        worksheet = workbook.active
+    summary_reports = [row for row in rows if row.get("summary_sheet")]
+    detail_rows = [row for row in rows if not row.get("summary_sheet")]
+    if summary_reports:
+        if detail_rows and not PAYMENT_REPORT_TEMPLATE.is_file():
+            raise FileNotFoundError("Payment Report workbook template is missing.")
+        workbook = load_workbook(PAYMENT_REPORT_TEMPLATE) if detail_rows else Workbook()
+        worksheet = workbook.create_sheet("Summary Sheet", 0) if detail_rows else workbook.active
         worksheet.title = "Summary Sheet"
         worksheet.append(["Summary Sheet"])
         worksheet.append([f"For the date of {start:%b %d, %Y}"])
         worksheet.append([])
         worksheet.append(["Sl", "Bank File Name", "Records", "Amount (BDT)"])
-        for index, report_row in enumerate(rows, start=1):
+        for index, report_row in enumerate(summary_reports, start=1):
             for summary in report_row["summary_rows"]:
                 worksheet.append([index, _excel_safe_value(summary["filename"]), summary["records"], float(summary["amount"])])
                 index += 1
@@ -343,12 +345,17 @@ def write_payment_report(rows: list[dict[str, Any]], date_from: str, date_to: st
         for row_index in range(5, worksheet.max_row + 1):
             worksheet.cell(row_index, 4).number_format = "#,##0.00"
         worksheet.freeze_panes = "A5"
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        workbook.save(output_path)
-        return output_path
-
-    workbook = load_workbook(PAYMENT_REPORT_TEMPLATE)
-    worksheet = workbook[workbook.sheetnames[0]]
+        if not detail_rows:
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            workbook.save(output_path)
+            return output_path
+        worksheet = workbook[workbook.sheetnames[-1]]
+        rows = detail_rows
+    else:
+        if not PAYMENT_REPORT_TEMPLATE.is_file():
+            raise FileNotFoundError("Payment Report workbook template is missing.")
+        workbook = load_workbook(PAYMENT_REPORT_TEMPLATE)
+        worksheet = workbook[workbook.sheetnames[0]]
 
     for row_index in range(REPORT_FIRST_DATA_ROW, worksheet.max_row + 1):
         for cell in worksheet[row_index]:
@@ -397,7 +404,7 @@ def write_payment_report(rows: list[dict[str, Any]], date_from: str, date_to: st
 
 
 class PaymentReportProcess:
-    """Read matching Outlook messages and summarize supported RIRSBILL attachments."""
+    """Read matching Outlook messages and summarize supported payment attachments."""
 
     def __init__(self, output_dir: Path | None = None, reader: OutlookReader | None = None):
         self.output_dir = Path(output_dir) if output_dir else PAYMENT_REPORT_OUTPUT_DIR

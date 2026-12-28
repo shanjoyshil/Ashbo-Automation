@@ -26,14 +26,14 @@ def _source_workbook_bytes() -> bytes:
     return output.getvalue()
 
 
-def test_payment_report_rules_match_body_only_and_exclusions():
+def test_payment_report_rules_match_subject_and_body_with_exclusions():
     rules = {"include_keywords": ["bank file"], "exclude_keywords": ["internal use"]}
     body_match = Email("1", "unrelated subject", "Bank\tFile attached", "ops@example.com")
-    subject_only = Email("2", "bank file", "The report is attached", "ops@example.com")
+    subject_match = Email("2", "Bank File_Radiant_Distributions_20260311", "The report is attached", "ops@example.com")
     excluded = Email("3", "bank file", "Bank file — internal use", "ops@example.com")
 
     assert matches_payment_report_email(body_match, rules)
-    assert not matches_payment_report_email(subject_only, rules)
+    assert matches_payment_report_email(subject_match, rules)
     assert not matches_payment_report_email(excluded, rules)
     assert not matches_payment_report_email(body_match, {"include_keywords": [], "exclude_keywords": []})
 
@@ -48,6 +48,40 @@ def test_payment_report_rule_lists_are_sanitized_and_deduplicated(tmp_path, monk
     })
 
     assert saved == {"include_keywords": ["Bank File", "RIRSBILL"], "exclude_keywords": ["internal"]}
+
+
+def _summary_workbook_bytes() -> bytes:
+    workbook = Workbook()
+    worksheet = workbook.active
+    worksheet.title = "Summary Sheet"
+    worksheet.append(["Summary Sheet"])
+    worksheet.append(["For the date of Mar 14, 2026"])
+    worksheet.append(["Bank File Name", "Records", "Amount (BDT)"])
+    worksheet.append(["Radiant_Distributions_20260311.csv", 771, 356560.00])
+    worksheet.append(["Total", 771, 356560.00])
+    output = BytesIO()
+    workbook.save(output)
+    return output.getvalue()
+
+
+def test_summary_sheet_attachment_extracts_and_exports_expected_fields(tmp_path):
+    from processes.payment.payment_report import summarize_payment_attachment
+
+    summary = summarize_payment_attachment("Radiant_Distributions_Summary.xlsx", _summary_workbook_bytes())
+    assert summary["summary_sheet"] is True
+    assert len(summary["summary_rows"]) == 1
+    assert summary["summary_rows"][0]["filename"] == "Radiant_Distributions_20260311.csv"
+    assert summary["summary_rows"][0]["records"] == 771
+    assert str(summary["summary_rows"][0]["amount"]) == "356560"
+
+    output = write_payment_report([summary], "2026-03-14T00:00", "2026-03-14T23:59", tmp_path / "summary.xlsx")
+    workbook = load_workbook(output, data_only=False)
+    worksheet = workbook["Summary Sheet"]
+    assert worksheet["A2"].value == "For the date of Mar 14, 2026"
+    assert [worksheet.cell(4, column).value for column in range(1, 5)] == ["Sl", "Bank File Name", "Records", "Amount (BDT)"]
+    assert [worksheet.cell(5, column).value for column in range(1, 5)] == [1, "Radiant_Distributions_20260311.csv", 771, 356560.0]
+    assert worksheet["C6"].value == "=SUM(C5:C5)"
+    assert worksheet["D6"].value == "=SUM(D5:D5)"
 
 
 def test_payment_report_attachment_summary_and_template_output(tmp_path):

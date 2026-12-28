@@ -189,7 +189,7 @@
             });
             document.getElementById("paymentReportIncludeRules").value = data.rules.include_keywords.join("\n");
             rulesModal.hide();
-            setOutlookStatus("Body rules saved. Only messages whose body contains an include phrase will be considered.", "success");
+            setOutlookStatus("Email rules saved. Subject and body are checked for include and exclude phrases.", "success");
         } catch (error) {
             setOutlookStatus(error.message, "danger");
         } finally {
@@ -204,7 +204,7 @@
             const data = await requestJson("/payment/report/api/rules/reset", { method: "POST" });
             document.getElementById("paymentReportIncludeRules").value = data.rules.include_keywords.join("\n");
             document.getElementById("paymentReportExcludeRules").value = data.rules.exclude_keywords.join("\n");
-            setOutlookStatus("Payment Report body rules reset; add an include phrase before generating.", "warning");
+            setOutlookStatus("Payment Report email rules reset; add an include phrase before generating.", "warning");
         } catch (error) {
             setOutlookStatus(error.message, "danger");
         } finally {

@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 from werkzeug.utils import secure_filename
 
 from core.config import DATA_DIR
@@ -164,9 +164,62 @@ def _mode(values: list[str]) -> str:
     return Counter(cleaned).most_common(1)[0][0] if cleaned else ""
 
 
+def _summary_sheet_rows(content: bytes) -> list[dict[str, Any]]:
+    try:
+        with zipfile.ZipFile(io.BytesIO(content)) as archive:
+            members = archive.infolist()
+            if len(members) > 2000 or sum(member.file_size for member in members) > 100 * 1024 * 1024:
+                raise ValueError("Excel attachment expands beyond the supported size limit.")
+    except (OSError, zipfile.BadZipFile) as exc:
+        raise ValueError("Excel attachment is not a valid workbook.") from exc
+    workbook = load_workbook(io.BytesIO(content), read_only=True, data_only=True)
+    try:
+        for worksheet in workbook.worksheets:
+            headers = None
+            header_row = 0
+            for row_index, row in enumerate(worksheet.iter_rows(min_row=1, max_row=min(worksheet.max_row, 30), values_only=True), start=1):
+                candidate = [_normalize_header(value) for value in row]
+                if {"BANK FILE NAME", "RECORDS", "AMOUNT (BDT)"}.issubset(set(candidate)):
+                    headers = candidate
+                    header_row = row_index
+                    break
+            if headers is None:
+                continue
+
+            parsed = []
+            for values in worksheet.iter_rows(min_row=header_row + 1, values_only=True):
+                row = {headers[index]: value for index, value in enumerate(values[:len(headers)]) if headers[index]}
+                bank_file = _text_value(row.get("BANK FILE NAME"))
+                if not bank_file or bank_file.casefold() == "total":
+                    continue
+                try:
+                    records = int(_decimal_value(row.get("RECORDS")))
+                    amount = _decimal_value(row.get("AMOUNT (BDT)"))
+                except (ValueError, TypeError, InvalidOperation):
+                    continue
+                if records < 0:
+                    continue
+                parsed.append({"filename": bank_file, "records": records, "amount": amount})
+            if parsed:
+                return parsed
+        return []
+    finally:
+        workbook.close()
+
+
 def summarize_payment_attachment(filename: str, content: bytes) -> dict[str, Any]:
     extension = Path(filename).suffix.casefold()
     if extension == ".xlsx":
+        summary_rows = _summary_sheet_rows(content)
+        if summary_rows:
+            return {
+                "signature": hashlib.sha256(json.dumps(
+                    [{"filename": row["filename"], "records": row["records"], "amount": str(row["amount"])} for row in summary_rows],
+                    sort_keys=True,
+                ).encode("utf-8")).hexdigest(),
+                "summary_sheet": True,
+                "summary_rows": summary_rows,
+            }
         source_rows = _rows_from_xlsx(content)
     elif extension == ".csv":
         source_rows = _rows_from_csv(content)
@@ -269,6 +322,31 @@ def write_payment_report(rows: list[dict[str, Any]], date_from: str, date_to: st
     if not PAYMENT_REPORT_TEMPLATE.is_file():
         raise FileNotFoundError("Payment Report workbook template is missing.")
     start, end = parse_report_range(date_from, date_to)
+    if rows and all(row.get("summary_sheet") for row in rows):
+        workbook = Workbook()
+        worksheet = workbook.active
+        worksheet.title = "Summary Sheet"
+        worksheet.append(["Summary Sheet"])
+        worksheet.append([f"For the date of {start:%b %d, %Y}"])
+        worksheet.append([])
+        worksheet.append(["Sl", "Bank File Name", "Records", "Amount (BDT)"])
+        for index, report_row in enumerate(rows, start=1):
+            for summary in report_row["summary_rows"]:
+                worksheet.append([index, _excel_safe_value(summary["filename"]), summary["records"], float(summary["amount"])])
+                index += 1
+        last_data_row = worksheet.max_row
+        worksheet.append(["", "Total", f"=SUM(C5:C{last_data_row})", f"=SUM(D5:D{last_data_row})"])
+        worksheet.column_dimensions["A"].width = 8
+        worksheet.column_dimensions["B"].width = 42
+        worksheet.column_dimensions["C"].width = 14
+        worksheet.column_dimensions["D"].width = 20
+        for row_index in range(5, worksheet.max_row + 1):
+            worksheet.cell(row_index, 4).number_format = "#,##0.00"
+        worksheet.freeze_panes = "A5"
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        workbook.save(output_path)
+        return output_path
+
     workbook = load_workbook(PAYMENT_REPORT_TEMPLATE)
     worksheet = workbook[workbook.sheetnames[0]]
 
@@ -376,6 +454,11 @@ class PaymentReportProcess:
                 if signature in seen_signatures:
                     continue
                 seen_signatures.add(signature)
+                if summary.get("summary_sheet"):
+                    summary["received_time"] = email_message.received_time
+                    summary["payment_ref"] = (email_message.sender_email.split("@", 1)[0].split(".", 1)[0] or "").upper()
+                    report_rows.append(summary)
+                    continue
                 summary["received_time"] = email_message.received_time
                 summary["payment_ref"] = (email_message.sender_email.split("@", 1)[0].split(".", 1)[0] or "").upper()
                 report_rows.append(summary)

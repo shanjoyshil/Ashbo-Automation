@@ -1,4 +1,4 @@
-"""Body-only filters for the Outlook Payment Report."""
+"""Keyword filters for Outlook Payment Report emails."""
 
 from __future__ import annotations
 
@@ -70,17 +70,16 @@ def reset_payment_report_rules() -> dict[str, list[str]]:
 
 
 def matches_payment_report_email(email_message, rules: dict[str, list[str]]) -> bool:
-    """Match configured phrases against the email body only, never the subject."""
+    """Match configured phrases against the subject and readable email body."""
     body = str(getattr(email_message, "body", "") or "")
     if not body.strip():
         markup = str(getattr(email_message, "html_body", "") or "")
         body = html.unescape(re.sub(r"<[^>]*>", " ", markup))
-    normalized_body = " ".join(body.split()).casefold()
-    if not normalized_body:
-        return False
+    searchable_text = " ".join((str(getattr(email_message, "subject", "") or ""), body))
+    normalized_text = " ".join(searchable_text.split()).casefold()
 
     include = [" ".join(str(term).split()).casefold() for term in rules.get("include_keywords", []) if str(term).strip()]
     exclude = [" ".join(str(term).split()).casefold() for term in rules.get("exclude_keywords", []) if str(term).strip()]
-    if not include or not any(term in normalized_body for term in include):
+    if not include or not any(term in normalized_text for term in include):
         return False
-    return not any(term in normalized_body for term in exclude)
+    return not any(term in normalized_text for term in exclude)

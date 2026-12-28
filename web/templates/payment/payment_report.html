@@ -16,10 +16,11 @@
                 <span>Payment Report</span>
             </div>
             <h1 class="h2 fw-bold mb-2"><i class="fa-solid fa-file-invoice-dollar text-danger me-2" aria-hidden="true"></i>Payment Report</h1>
-            <p class="text-secondary mb-0">Build the daily statement from matching Outlook messages and their RIRSBILL attachments.</p>
+            <p class="text-secondary mb-0">Build a payment or bank-summary report from matching Outlook emails and supported spreadsheet attachments.</p>
         </div>
         <button type="button" class="btn btn-outline-secondary fw-semibold" id="openPaymentReportRules">
-            <i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>Body Rules
+                        <i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>Email Rules
+
         </button>
     </header>
 
@@ -123,8 +124,8 @@
             <form id="paymentReportRulesForm">
                 <div class="modal-header bg-dark text-white">
                     <div>
-                        <h2 class="modal-title fs-5 fw-bold text-white" id="paymentReportRulesTitle">Payment Report body rules</h2>
-                        <p class="small text-white-50 mb-0 mt-1">Rules inspect message body text only; the subject is not used.</p>
+                        <h2 class="modal-title fs-5 fw-bold text-white" id="paymentReportRulesTitle">Payment Report email rules</h2>
+                        <p class="small text-white-50 mb-0 mt-1">Rules check both the email subject and body.</p>
                     </div>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -132,14 +133,14 @@
                     <div class="mb-4">
                         <label for="paymentReportIncludeRules" class="form-label fw-semibold">Include phrases</label>
                         <textarea class="form-control" id="paymentReportIncludeRules" rows="5" placeholder="One phrase per line" maxlength="16000"></textarea>
-                        <div class="form-text">A message is included when its body contains any one phrase. At least one phrase is required.</div>
+                        <div class="form-text">An email is included when its subject or body contains any phrase. Add at least one phrase.</div>
                     </div>
                     <div>
                         <label for="paymentReportExcludeRules" class="form-label fw-semibold">Exclude phrases <span class="text-secondary fw-normal">(optional)</span></label>
                         <textarea class="form-control" id="paymentReportExcludeRules" rows="4" placeholder="One phrase per line" maxlength="16000"></textarea>
                         <div class="form-text">An exclude phrase always overrides an include match.</div>
                     </div>
-                    <div class="alert alert-warning mt-3 mb-0" role="note">Matched emails are summarized from supported <code>.xlsx</code> and <code>.csv</code> attachments containing <code>MSISDN</code> and <code>Payment Amount</code> columns.</div>
+                    <div class="alert alert-warning mt-3 mb-0" role="note">Supported attachments are <code>.xlsx</code> and <code>.csv</code>: payment detail files with <code>MSISDN</code> and <code>Payment Amount</code>, plus Excel Summary Sheets with <code>Bank File Name</code>, <code>Records</code>, and <code>Amount (BDT)</code>.</div>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-outline-secondary me-auto" id="resetPaymentReportRules" type="button">Reset rules</button>

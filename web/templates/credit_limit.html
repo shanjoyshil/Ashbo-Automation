@@ -1,0 +1,1281 @@
+{% extends "base.html" %}
+
+{% block title %}Credit Limit Processor | IR Team{% endblock %}
+
+{% block extra_head %}
+<style>
+    .page-nav-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .breadcrumb-trail {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+    }
+
+    .breadcrumb-trail a {
+        color: var(--text-secondary);
+        text-decoration: none;
+        font-weight: 500;
+        transition: color 0.15s ease;
+    }
+
+    .breadcrumb-trail a:hover {
+        color: var(--brand-accent);
+    }
+
+    .breadcrumb-separator {
+        color: var(--text-subtle);
+        font-size: 0.75rem;
+    }
+
+    .btn-back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.825rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        padding: 0.45rem 0.9rem;
+        border-radius: var(--radius-md);
+        text-decoration: none;
+        transition: all 0.15s ease;
+        box-shadow: var(--shadow-subtle);
+    }
+
+    .btn-back-link:hover {
+        background-color: var(--bg-subtle);
+        color: var(--text-primary);
+        border-color: #cbd5e1;
+    }
+
+    /* Main Container Card */
+    .module-detail-card {
+        background-color: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-xl);
+        overflow: hidden;
+        box-shadow: var(--shadow-card);
+        margin-bottom: 2.5rem;
+    }
+
+    .module-card-header {
+        padding: 1.75rem 2rem;
+        border-bottom: 1px solid var(--border-color);
+        background-color: #ffffff;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .header-info-group {
+        display: flex;
+        align-items: center;
+        gap: 1.25rem;
+    }
+
+    .module-badge-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: var(--radius-lg);
+        background-color: var(--brand-accent-light);
+        color: var(--brand-accent);
+        border: 1px solid #c7d2fe;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        flex-shrink: 0;
+    }
+
+    .module-title-box h1 {
+        font-size: 1.4rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0 0 0.35rem 0;
+        color: var(--text-primary);
+    }
+
+    .module-title-box p {
+        font-size: 0.875rem;
+        color: var(--text-secondary);
+        margin: 0;
+        line-height: 1.4;
+    }
+
+    .module-card-body {
+        padding: 2rem;
+    }
+
+    /* Preset Quick Dates Bar */
+    .preset-dates-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-bottom: 1.5rem;
+        flex-wrap: wrap;
+    }
+
+    .preset-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        margin-right: 0.25rem;
+    }
+
+    .btn-date-preset {
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-color);
+        color: var(--text-secondary);
+        font-size: 0.78rem;
+        font-weight: 500;
+        padding: 0.3rem 0.7rem;
+        border-radius: 100px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+    }
+
+    .btn-date-preset:hover {
+        background-color: var(--bg-subtle);
+        color: var(--text-primary);
+        border-color: #cbd5e1;
+    }
+
+    /* Form Inputs */
+    .form-group-label {
+        font-size: 0.825rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        margin-bottom: 0.4rem;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+
+    .input-hint-text {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-top: 0.35rem;
+    }
+
+    .custom-input {
+        width: 100%;
+        height: 42px;
+        padding: 0.5rem 0.85rem;
+        font-size: 0.875rem;
+        font-family: inherit;
+        background-color: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        transition: all 0.15s ease;
+    }
+
+    .custom-input:focus {
+        border-color: var(--brand-accent);
+        box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        outline: none;
+    }
+
+    .btn-submit-action {
+        background-color: var(--brand-accent);
+        color: #ffffff;
+        border: none;
+        border-radius: var(--radius-md);
+        font-weight: 600;
+        font-size: 0.925rem;
+        padding: 0.75rem 1.5rem;
+        cursor: pointer;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        transition: all 0.15s ease;
+        box-shadow: 0 1px 3px rgba(79, 70, 229, 0.2);
+    }
+
+    .btn-submit-action:hover {
+        background-color: var(--brand-accent-hover);
+        color: #ffffff;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.25);
+    }
+
+    /* Progress Box */
+    .progress-track-box {
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.75rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .progress-bar-custom {
+        height: 12px;
+        background-color: var(--bg-subtle);
+        border-radius: 100px;
+        overflow: hidden;
+        margin: 0.75rem 0 0.5rem 0;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #4f46e5 0%, #06b6d4 100%);
+        border-radius: 100px;
+        transition: width 0.3s ease;
+    }
+
+    /* Metrics Stat Grid */
+    .summary-metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1.75rem;
+    }
+
+    .metric-card {
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.25rem;
+        text-align: center;
+    }
+
+    .metric-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        margin-bottom: 0.25rem;
+        color: var(--text-primary);
+    }
+
+    .metric-title {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    /* Output File Detail Box */
+    .output-info-box {
+        background-color: var(--bg-canvas);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        padding: 1.25rem 1.5rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.5rem;
+    }
+
+    .file-name-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.875rem;
+        color: var(--text-primary);
+        font-weight: 600;
+        background-color: #ffffff;
+        padding: 0.35rem 0.75rem;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-color);
+    }
+
+    /* 200 TK Request Emails Panel */
+    .tk200-card {
+        background-color: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-lg);
+        overflow: hidden;
+        margin-top: 1.5rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .tk200-header {
+        background-color: var(--bg-canvas);
+        border-bottom: 1px solid var(--border-color);
+        padding: 1rem 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .tk200-title-group {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .tk200-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 9px;
+        background-color: #fef3c7;
+        color: #b45309;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+        flex-shrink: 0;
+    }
+
+    .tk200-count-pill {
+        background-color: #fffbeb;
+        color: #b45309;
+        border: 1px solid #fde68a;
+        font-size: 0.75rem;
+        font-weight: 700;
+        padding: 0.25rem 0.65rem;
+        border-radius: 999px;
+    }
+
+    .tk200-toolbar {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        flex-wrap: wrap;
+    }
+
+    .tk200-search {
+        height: 34px;
+        padding: 0.25rem 0.75rem;
+        font-size: 0.8125rem;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-md);
+        color: var(--text-primary);
+        min-width: 240px;
+        background-color: #ffffff;
+    }
+
+    .tk200-search:focus {
+        outline: none;
+        border-color: var(--brand-accent);
+        box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12);
+    }
+
+    .tk200-table-wrap {
+        overflow-x: auto;
+        max-height: 460px;
+        overflow-y: auto;
+    }
+
+    .tk200-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+    }
+
+    .tk200-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background-color: #f8fafc;
+        color: #475569;
+        font-size: 0.73rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.7rem 0.9rem;
+        border-bottom: 1px solid var(--border-color);
+        white-space: nowrap;
+    }
+
+    .tk200-table tbody td {
+        padding: 0.75rem 0.9rem;
+        border-bottom: 1px solid #f1f5f9;
+        vertical-align: top;
+        color: var(--text-primary);
+    }
+
+    .tk200-table tbody tr:hover {
+        background-color: #f8fafc;
+    }
+
+    .tk200-table tbody tr:last-child td {
+        border-bottom: none;
+    }
+
+    .msisdn-pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: #312e81;
+        background-color: #eef2ff;
+        border: 1px solid #c7d2fe;
+        border-radius: 6px;
+        padding: 0.2rem 0.5rem;
+        margin: 0 0.25rem 0.25rem 0;
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+
+    .msisdn-pill-btn:hover {
+        background-color: #e0e7ff;
+    }
+
+    .tk200-snippet {
+        font-size: 0.81rem;
+        color: #334155;
+        background-color: #fffbeb;
+        border-left: 3px solid #f59e0b;
+        padding: 0.35rem 0.6rem;
+        border-radius: 0 6px 6px 0;
+        line-height: 1.4;
+        max-width: 360px;
+        word-break: break-word;
+    }
+
+    .tk200-empty {
+        padding: 1.75rem 1.25rem;
+        text-align: center;
+        color: var(--text-muted);
+        font-size: 0.875rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Breadcrumb & Back Navigation -->
+<div class="page-nav-bar">
+    <div class="breadcrumb-trail">
+        <a href="{{ url_for('dashboard.dashboard', team='ir') }}"><i class="fa-solid fa-globe me-1"></i> IR Operations</a>
+        <span class="breadcrumb-separator">/</span>
+        <span style="color: var(--text-primary); font-weight: 600;">Credit Limit</span>
+    </div>
+    <a href="{{ url_for('dashboard.dashboard', team='ir') }}" class="btn-back-link">
+        <i class="fa-solid fa-arrow-left"></i>
+        <span>Back to IR Dashboard</span>
+    </a>
+</div>
+
+<!-- Main Process Card -->
+<div class="module-detail-card">
+    <div class="module-card-header">
+        <div class="header-info-group">
+            <div class="module-badge-icon">
+                <i class="fa-solid fa-file-invoice-dollar"></i>
+            </div>
+            <div class="module-title-box">
+                <h1>Credit Limit</h1>
+            </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge rounded-pill text-bg-secondary" id="outlookConnectionStatus">
+                <i class="fa-solid fa-circle me-1"></i> Outlook: Not checked
+            </span>
+            <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="connectOutlookButton" onclick="connectOutlook()">
+                <i class="fa-solid fa-plug me-1"></i> Connect Outlook
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" onclick="openCreditLimitRulesModal()">
+                <i class="fa-solid fa-sliders me-1"></i> Rules
+            </button>
+        </div>
+    </div>
+
+    <div class="module-card-body">
+        <!-- Section A: Processing Progress Card -->
+        {% if job_id and not result %}
+        <div class="progress-track-box" id="progressCard">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="status-dot-pulse"></span>
+                    <strong class="text-dark" id="progressStage">Connecting to Outlook...</strong>
+                </div>
+                <span class="badge bg-primary px-3 py-1 fw-bold" id="progressPercent">0%</span>
+            </div>
+
+            <div class="progress-bar-custom">
+                <div class="progress-bar-fill" id="progressBar" style="width: 0%;"></div>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center mt-2">
+                <p class="text-secondary small mb-0" id="progressMessage">Initializing worker thread and verifying Outlook folder access...</p>
+                <span class="text-muted small">Job: <code>{{ job_id[:8] }}...</code></span>
+            </div>
+
+            <div id="progressError" class="alert alert-danger mt-3 mb-0" style="display: none;">
+                <strong><i class="fa-solid fa-triangle-exclamation me-1"></i> Processing Failure:</strong>
+                <span id="errorMessage"></span>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Section B: Parameters Form -->
+        {% if not result and not job_id %}
+        <form method="POST" action="{{ url_for('credit_limit.credit_limit') }}" id="creditLimitForm">
+            <!-- Preset Quick Date Selectors -->
+            <div class="preset-dates-bar">
+                <span class="preset-label"><i class="fa-regular fa-clock me-1"></i> Date Presets:</span>
+                <button type="button" class="btn-date-preset" onclick="setPreset('today')">Today</button>
+                <button type="button" class="btn-date-preset" onclick="setPreset('yesterday')">Yesterday</button>
+                <button type="button" class="btn-date-preset" onclick="setPreset('last3days')">Last 3 Days</button>
+                <button type="button" class="btn-date-preset" onclick="setPreset('last7days')">Last 7 Days</button>
+            </div>
+
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label for="date_from" class="form-group-label">
+                        <i class="fa-regular fa-calendar-check text-primary"></i> From Date & Time
+                    </label>
+                    <input type="datetime-local" class="custom-input" id="date_from" name="date_from" required>
+                    <div class="input-hint-text">Select start of search window (Dhaka Local Time)</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="date_to" class="form-group-label">
+                        <i class="fa-regular fa-calendar-xmark text-primary"></i> To Date & Time
+                    </label>
+                    <input type="datetime-local" class="custom-input" id="date_to" name="date_to" required>
+                    <div class="input-hint-text">Select end of search window (Dhaka Local Time)</div>
+                </div>
+
+                <div class="col-12">
+                    <label class="form-group-label">
+                        <i class="fa-solid fa-folder-open text-primary"></i> Outlook Folders
+                    </label>
+                    <div class="position-relative">
+                        <button type="button" class="custom-input text-start d-flex justify-content-between align-items-center" id="folderDropdownButton" onclick="toggleFolderDropdown()" disabled>
+                            <span id="folderDropdownText">Connect Outlook to load folders</span>
+                            <i class="fa-solid fa-chevron-down"></i>
+                        </button>
+                        <div id="folderDropdown" class="border rounded shadow-sm p-2 bg-white position-absolute w-100" style="display: none; z-index: 1050; max-height: 330px; overflow-y: auto;">
+                            <input type="search" class="custom-input mb-2" id="folderSearch" placeholder="Search folders or accounts..." autocomplete="off">
+                            <div id="folderPicker" class="small">
+                                <div class="text-muted small">Connect Outlook, then load folders.</div>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="hidden" name="folder_selection_submitted" value="1">
+                    <div class="d-flex align-items-center gap-2 mt-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="saveFolderPreferencesButton" onclick="saveCreditLimitFolders()" disabled>
+                            <i class="fa-solid fa-bookmark me-1"></i> Save selected folders
+                        </button>
+                        <span id="folderSaveStatus" class="small text-muted"></span>
+                    </div>
+                    <div class="input-hint-text">Select one or more folders. Saved selections are restored automatically.</div>
+                </div>
+
+                <div class="col-md-6">
+                    <label for="output_filename" class="form-group-label">
+                        <i class="fa-regular fa-file-excel text-success"></i> Output Filename (Optional)
+                    </label>
+                    <input type="text" 
+                           class="custom-input" 
+                           id="output_filename" 
+                           name="output_filename"
+                           placeholder="e.g. credit_limit_report.xlsx">
+                </div>
+
+                <div class="col-md-6">
+                    <label for="max_emails" class="form-group-label">
+                        <i class="fa-solid fa-list-ol text-secondary"></i> Maximum Emails to Process
+                    </label>
+                    <input type="number" 
+                           class="custom-input" 
+                           id="max_emails" 
+                           name="max_emails" 
+                           value="10000" 
+                           min="1">
+                </div>
+
+                <div class="col-12 mt-4">
+                    <button type="submit" class="btn-submit-action" id="submitBtn">
+                        <i class="fa-solid fa-play"></i>
+                        <span>Start Processing Outlook Requests</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+        {% endif %}
+
+        <!-- Section C: Results Summary -->
+        {% if result %}
+        <div>
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h2 class="h5 fw-bold text-dark mb-0">
+                    <i class="fa-solid fa-circle-check text-success me-2"></i> Processing Complete
+                </h2>
+                <a href="{{ url_for('credit_limit.credit_limit') }}" class="btn btn-sm btn-outline-secondary">
+                    <i class="fa-solid fa-rotate-right me-1"></i> Run Another Batch
+                </a>
+            </div>
+
+            <!-- 5 Metric Cards -->
+            {% set tk200_list = result.tk200_emails if result.tk200_emails is defined else [] %}
+            <div class="summary-metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-value text-primary">{{ result.total_emails }}</div>
+                    <div class="metric-title">Emails Found</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value text-primary">{{ result.processed_emails }}</div>
+                    <div class="metric-title">Emails Processed</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value text-success">{{ result.unique_msisdns }}</div>
+                    <div class="metric-title">Unique MSISDNs</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value text-info">{{ result.total_rows }}</div>
+                    <div class="metric-title">Total Excel Rows</div>
+                </div>
+                <a href="#tk200Section" class="metric-card text-decoration-none" title="Jump to 200 TK Request Emails">
+                    <div class="metric-value" style="color: #b45309;">{{ tk200_list | length }}</div>
+                    <div class="metric-title">200 TK Emails</div>
+                </a>
+            </div>
+
+            <!-- Output File Download Bar -->
+            {% if result.filename %}
+            <div class="output-info-box">
+                <div>
+                    <div class="text-muted small mb-1 fw-bold text-uppercase">Generated Report File:</div>
+                    <div class="file-name-code">
+                        <i class="fa-regular fa-file-excel text-success me-2"></i>{{ result.filename }}
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ url_for('credit_limit.credit_limit_download', job_id=job_id) }}" 
+                       class="btn btn-success px-3 py-2 fw-semibold">
+                        <i class="fa-solid fa-download me-2"></i> Download Excel Workbook
+                    </a>
+                    <a href="{{ url_for('files.open_folder') }}" 
+                       class="btn btn-outline-secondary px-3 py-2" 
+                       title="Open containing folder">
+                        <i class="fa-regular fa-folder-open me-1"></i> Output Folder
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- 200 TK Request Emails Section -->
+            <div class="tk200-card" id="tk200Section">
+                <div class="tk200-header">
+                    <div class="tk200-title-group">
+                        <div class="tk200-icon">
+                            <i class="fa-solid fa-coins"></i>
+                        </div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <h3 class="h6 fw-bold text-dark mb-0">200 TK Request Emails</h3>
+                                <span class="tk200-count-pill">{{ tk200_list | length }} Email{{ '' if (tk200_list | length) == 1 else 's' }}</span>
+                            </div>
+                            <div class="text-muted small">Emails requesting 200 TK credit limit addition or adjustment</div>
+                        </div>
+                    </div>
+
+                    {% if tk200_list %}
+                    <div class="tk200-toolbar">
+                        <input type="text"
+                               id="tk200Search"
+                               class="tk200-search"
+                               placeholder="Search MSISDN, sender, subject..."
+                               oninput="filterTk200Table()">
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="copyAllTk200Msisdns(this)">
+                            <i class="fa-regular fa-copy me-1"></i> Copy MSISDNs
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="copyTk200Table(this)">
+                            <i class="fa-solid fa-table me-1"></i> Copy Table
+                        </button>
+                    </div>
+                    {% endif %}
+                </div>
+
+                {% if tk200_list %}
+                <div class="tk200-table-wrap">
+                    <table class="tk200-table" id="tk200Table">
+                        <thead>
+                            <tr>
+                                <th style="width: 44px;">#</th>
+                                <th style="min-width: 125px;">Received</th>
+                                <th style="min-width: 170px;">Sender</th>
+                                <th style="min-width: 210px;">Subject</th>
+                                <th style="min-width: 165px;">MSISDN (880)</th>
+                                <th style="min-width: 240px;">Matched Request Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in tk200_list %}
+                            <tr class="tk200-row"
+                                data-search="{{ (item.received_time ~ ' ' ~ item.sender ~ ' ' ~ item.subject ~ ' ' ~ (item.msisdns | join(' ')) ~ ' ' ~ item.snippet) | lower }}"
+                                data-msisdns="{{ item.msisdns | join(',') }}">
+                                <td class="text-muted fw-semibold">{{ loop.index }}</td>
+                                <td class="text-nowrap small text-secondary">{{ item.received_time or '—' }}</td>
+                                <td class="small">{{ item.sender or '—' }}</td>
+                                <td class="fw-semibold">{{ item.subject }}</td>
+                                <td>
+                                    {% if item.msisdns %}
+                                        {% for num in item.msisdns %}
+                                        <button type="button"
+                                                class="msisdn-pill-btn"
+                                                title="Click to copy {{ num }}"
+                                                onclick="copySingleMsisdn('{{ num }}', this)">
+                                            <span>{{ num }}</span>
+                                            <i class="fa-regular fa-copy" style="font-size: 0.7rem;"></i>
+                                        </button>
+                                        {% endfor %}
+                                    {% else %}
+                                        <span class="text-muted small fst-italic">No MSISDN found</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="tk200-snippet">{{ item.snippet }}</div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="tk200-empty">
+                    <i class="fa-regular fa-circle-check text-muted me-1"></i>
+                    No emails requesting 200 TK credit limit were found in this batch.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Missed / Unmatched Credit Limit Emails Section -->
+        {% set unmatched_list = result.unmatched_emails | default([]) %}
+        {% if unmatched_list %}
+        <div class="card border-warning-subtle shadow-sm mt-4" style="border-radius: 12px; overflow: hidden;">
+            <div class="card-header bg-warning-subtle py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-warning"></i>
+                    <span class="fw-bold text-dark small">Missed / Unmatched Credit Limit Emails</span>
+                    <span class="badge bg-warning text-dark">{{ unmatched_list | length }} Email{{ '' if (unmatched_list | length) == 1 else 's' }}</span>
+                </div>
+                <span class="text-muted" style="font-size: 0.74rem;">Matched Credit Limit rules, but 0 valid MSISDNs were extracted — review manually</span>
+            </div>
+            <div class="portal-table-wrap" style="max-height: 340px;">
+                <table class="portal-table">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Received</th>
+                            <th>Sender</th>
+                            <th>Subject</th>
+                            <th>Reason</th>
+                            <th>Body Preview</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in unmatched_list %}
+                        <tr>
+                            <td class="text-muted fw-semibold">{{ loop.index }}</td>
+                            <td class="text-nowrap small text-secondary">{{ item.received_time or '—' }}</td>
+                            <td class="small">{{ item.sender or '—' }}</td>
+                            <td class="fw-semibold">{{ item.subject }}</td>
+                            <td><span class="badge bg-danger-subtle text-danger">{{ item.reason }}</span></td>
+                            <td class="small text-muted">{{ item.body_preview or '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+
+<!-- Credit Limit Trigger & Ignore Rules Modal -->
+<div class="modal fade" id="creditLimitRulesModal" tabindex="-1" aria-labelledby="creditLimitRulesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content shadow border-0 rounded-3">
+            <div class="modal-header py-3 px-4" style="background: #0f172a; color: #ffffff;">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-sliders text-warning"></i>
+                    <h6 class="modal-title fw-bold mb-0 text-white" id="creditLimitRulesModalLabel">Credit Limit Trigger &amp; Ignore Rules Studio</h6>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted small mb-3">
+                    Configure the exact trigger keywords to accept credit limit requests, and ignore keywords to exclude non-credit-limit emails.
+                </p>
+
+                <!-- 1. Accept Triggers -->
+                <div class="mb-3">
+                    <label for="ruleClAccept" class="form-label small fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-circle-check text-success me-1"></i> Accept Trigger Keywords (Email must contain at least one):
+                    </label>
+                    <textarea id="ruleClAccept" class="form-control font-monospace" rows="6" placeholder="one keyword per line..."></textarea>
+                    <div class="text-muted" style="font-size: 0.72rem;">Only emails mentioning at least one of these phrases will be processed for MSISDN extraction.</div>
+                </div>
+
+                <!-- 2. Ignore / Exclusion Triggers -->
+                <div class="mb-3">
+                    <label for="ruleClIgnore" class="form-label small fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-ban text-danger me-1"></i> Ignore / Exclusion Keywords (Email will be dropped immediately):
+                    </label>
+                    <textarea id="ruleClIgnore" class="form-control font-monospace" rows="5" placeholder="one keyword per line..."></textarea>
+                    <div class="text-muted" style="font-size: 0.72rem;">Emails containing any of these keywords (e.g. waiver, complaint management, unbilled usage) are skipped.</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="resetCreditLimitRules()">
+                    <i class="fa-solid fa-rotate-left me-1"></i> Reset Defaults
+                </button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold shadow-sm" onclick="saveCreditLimitRules()">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Save &amp; Apply Rules
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let creditLimitFolders = [];
+    let savedCreditLimitFolderIds = [];
+
+    function setOutlookStatus(kind, text) {
+        const status = document.getElementById('outlookConnectionStatus');
+        if (!status) return;
+        status.className = 'badge rounded-pill ' + (
+            kind === 'connected' ? 'text-bg-success' :
+            kind === 'error' ? 'text-bg-danger' :
+            kind === 'checking' ? 'text-bg-warning' : 'text-bg-secondary'
+        );
+        status.innerHTML = `<i class="fa-solid fa-circle me-1"></i> ${text}`;
+    }
+
+    function renderCreditLimitFolders(query = '') {
+        const picker = document.getElementById('folderPicker');
+        if (!picker) return;
+        const needle = query.trim().toLowerCase();
+        const matches = creditLimitFolders.filter(folder =>
+            !needle || `${folder.path} ${folder.store_name} ${folder.name}`.toLowerCase().includes(needle)
+        );
+        picker.innerHTML = '';
+        if (!matches.length) {
+            picker.innerHTML = '<div class="text-muted small">No matching folders.</div>';
+            return;
+        }
+        matches.forEach(folder => {
+            const label = document.createElement('label');
+            label.className = 'd-flex align-items-start gap-2 py-1 px-1';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.name = 'selected_folder_ids';
+            checkbox.value = folder.entry_id;
+            checkbox.className = 'form-check-input mt-1';
+            checkbox.checked = savedCreditLimitFolderIds.includes(folder.entry_id);
+            checkbox.addEventListener('change', updateFolderDropdownText);
+            const text = document.createElement('span');
+            text.className = 'small';
+            text.textContent = `${folder.path} (${folder.item_count || 0})`;
+            label.appendChild(checkbox);
+            label.appendChild(text);
+            picker.appendChild(label);
+        });
+        updateFolderDropdownText();
+    }
+
+    function toggleFolderDropdown() {
+        const dropdown = document.getElementById('folderDropdown');
+        if (!dropdown) return;
+        dropdown.style.display = dropdown.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function updateFolderDropdownText() {
+        const selected = Array.from(document.querySelectorAll('#folderPicker input[name="selected_folder_ids"]:checked'));
+        const text = document.getElementById('folderDropdownText');
+        if (!text) return;
+        if (!selected.length) {
+            text.textContent = 'No folders selected (use default discovery)';
+            return;
+        }
+        const names = selected.map(input => {
+            const folder = creditLimitFolders.find(item => item.entry_id === input.value);
+            return folder ? folder.path : input.value;
+        });
+        text.textContent = names.length <= 2 ? names.join(', ') : `${names.length} folders selected`;
+    }
+
+    async function loadCreditLimitFolders(prefetchedData = null) {
+        const picker = document.getElementById('folderPicker');
+        if (picker) picker.innerHTML = '<div class="text-muted small">Loading accessible Outlook folders...</div>';
+        try {
+            let data = prefetchedData;
+            if (!data) {
+                const response = await fetch('/credit-limit/api/folders');
+                data = await response.json();
+                if (!response.ok || data.status !== 'success') {
+                    throw new Error(data.message || 'Unable to load Outlook folders.');
+                }
+            }
+            creditLimitFolders = data.folders || [];
+            if (!creditLimitFolders.length) {
+                picker.innerHTML = '<div class="text-muted small">No accessible Outlook mail folders were found.</div>';
+                return;
+            }
+            const preferencesResponse = await fetch('/credit-limit/api/folders/preferences');
+            const preferences = await preferencesResponse.json();
+            savedCreditLimitFolderIds = preferences.selected_folder_ids || [];
+            renderCreditLimitFolders(document.getElementById('folderSearch')?.value || '');
+            document.getElementById('folderDropdownButton').disabled = false;
+            document.getElementById('saveFolderPreferencesButton').disabled = false;
+        } catch (error) {
+            if (picker) picker.innerHTML = `<div class="text-danger small">Unable to load Outlook folders: ${error}</div>`;
+        }
+    }
+
+    async function saveCreditLimitFolders() {
+        const selected = Array.from(document.querySelectorAll('#folderPicker input[name="selected_folder_ids"]:checked'));
+        const selectedFolderIds = selected.map(input => input.value);
+        const selectedFolders = selectedFolderIds.map(entryId =>
+            creditLimitFolders.find(folder => folder.entry_id === entryId)
+        ).filter(Boolean);
+        const status = document.getElementById('folderSaveStatus');
+        try {
+            const response = await fetch('/credit-limit/api/folders/preferences', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    selected_folder_ids: selectedFolderIds,
+                    selected_folders: selectedFolders,
+                }),
+            });
+            const data = await response.json();
+            if (!response.ok || data.status !== 'success') {
+                throw new Error(data.message || 'Could not save folder preferences.');
+            }
+            savedCreditLimitFolderIds = selectedFolderIds;
+            if (status) status.textContent = 'Saved';
+        } catch (error) {
+            if (status) status.textContent = error.message;
+            status?.classList.add('text-danger');
+        }
+    }
+
+    async function connectOutlook() {
+        const button = document.getElementById('connectOutlookButton');
+        if (button) {
+            button.disabled = true;
+            button.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Connecting...';
+        }
+        setOutlookStatus('checking', 'Outlook: Checking...');
+        try {
+            const response = await fetch('/credit-limit/api/folders');
+            const data = await response.json();
+            if (!response.ok || data.status !== 'success' || !data.connected) {
+                throw new Error(data.message || 'Outlook could not be connected.');
+            }
+            setOutlookStatus('connected', `Outlook: Connected${data.account ? ' (' + data.account + ')' : ''}`);
+            await loadCreditLimitFolders(data);
+        } catch (error) {
+            setOutlookStatus('error', 'Outlook: Connection failed');
+            const picker = document.getElementById('folderPicker');
+            if (picker) picker.innerHTML = `<div class="text-danger small">${error}</div>`;
+        } finally {
+            if (button) {
+                button.disabled = false;
+                button.innerHTML = '<i class="fa-solid fa-plug me-1"></i> Connect Outlook';
+            }
+        }
+    }
+
+    // Preset date helper logic
+    function setPreset(type) {
+        const now = new Date();
+        const fromInput = document.getElementById('date_from');
+        const toInput = document.getElementById('date_to');
+
+        function formatForInput(d) {
+            const pad = num => String(num).padStart(2, '0');
+            const year = d.getFullYear();
+            const month = pad(d.getMonth() + 1);
+            const day = pad(d.getDate());
+            const hours = pad(d.getHours());
+            const minutes = pad(d.getMinutes());
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        }
+
+        if (type === 'today') {
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+            fromInput.value = formatForInput(start);
+            toInput.value = formatForInput(now);
+        } else if (type === 'yesterday') {
+            const yStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
+            const yEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59);
+            fromInput.value = formatForInput(yStart);
+            toInput.value = formatForInput(yEnd);
+        } else if (type === 'last3days') {
+            const start = new Date(now.getTime() - (3 * 24 * 60 * 60 * 1000));
+            fromInput.value = formatForInput(start);
+            toInput.value = formatForInput(now);
+        } else if (type === 'last7days') {
+            const start = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
+            fromInput.value = formatForInput(start);
+            toInput.value = formatForInput(now);
+        }
+    }
+
+    // Default to 'today' if fields are empty
+    document.addEventListener('DOMContentLoaded', () => {
+        const fromInput = document.getElementById('date_from');
+        const toInput = document.getElementById('date_to');
+        if (fromInput && toInput && !fromInput.value && !toInput.value) {
+            setPreset('today');
+        }
+
+        const search = document.getElementById('folderSearch');
+        if (search) {
+            search.addEventListener('input', () => renderCreditLimitFolders(search.value));
+        }
+        document.addEventListener('click', event => {
+            const dropdown = document.getElementById('folderDropdown');
+            const button = document.getElementById('folderDropdownButton');
+            if (dropdown && button && dropdown.style.display !== 'none' &&
+                !dropdown.contains(event.target) && !button.contains(event.target)) {
+                dropdown.style.display = 'none';
+            }
+        });
+    });
+
+    {% if job_id and not result %}
+    const jobId = '{{ job_id }}';
+    let pollInterval = null;
+
+    function updateProgress() {
+        fetch('/credit-limit/progress/' + jobId)
+            .then(res => {
+                if (!res.ok) throw new Error('Progress endpoint returned ' + res.status);
+                return res.json();
+            })
+            .then(data => {
+                const stageEl = document.getElementById('progressStage');
+                const messageEl = document.getElementById('progressMessage');
+                const percentEl = document.getElementById('progressPercent');
+                const barEl = document.getElementById('progressBar');
+                const errorBox = document.getElementById('progressError');
+                const errorMsg = document.getElementById('errorMessage');
+
+                if (data.error) {
+                    errorBox.style.display = 'block';
+                    errorMsg.textContent = data.error;
+                    stopPolling();
+                    return;
+                }
+
+                if (stageEl && data.stage) {
+                    const stageNames = {
+                        'connecting_outlook': 'Connecting to Outlook...',
+                        'reading_emails': 'Reading Credit Limit emails...',
+                        'processing_emails': 'Parsing and cleaning emails...',
+                        'generating_excel': 'Generating Excel workbook...',
+                        'completed': 'Completed successfully!',
+                        'error': 'Processing error'
+                    };
+                    stageEl.textContent = stageNames[data.stage] || data.stage;
+                }
+
+                if (messageEl && data.stage_message) {
+                    messageEl.textContent = data.stage_message;
+                }
+
+                let pct = 0;
+                if (data.status === 'completed') {
+                    pct = 100;
+                } else if (data.total_emails > 0 && data.processed_emails > 0) {
+                    pct = Math.min(100, Math.round((data.processed_emails / data.total_emails) * 100));
+                }
+
+                if (percentEl) percentEl.textContent = pct + '%';
+                if (barEl) barEl.style.width = pct + '%';
+
+                if (data.status === 'completed') {
+                    stopPolling();
+                    setTimeout(() => {
+                        window.location.href = '/credit-limit?job_id=' + jobId;
+                    }, 500);
+                } else if (data.status === 'error') {
+                    stopPolling();
+                    errorBox.style.display = 'block';
+                    errorMsg.textContent = data.error_message || 'An unknown error occurred during execution.';
+                }
+            })
+            .catch(err => {
+                console.error('Polling error:', err);
+            });
+    }
+
+    function stopPolling() {
+        if (pollInterval) {
+            clearInterval(pollInterval);
+            pollInterval = null;
+        }
+    }
+
+    pollInterval = setInterval(updateProgress, 1000);
+    updateProgress();
+    {% endif %}
+
+    function filterTk200Table() {
+        const input = document.getElementById('tk200Search');
+        const rows = document.querySelectorAll('#tk200Table tbody tr.tk200-row');
+        if (!input || !rows.length) return;
+        const term = input.value.trim().toLowerCase();
+        rows.forEach(row => {
+            const hay = row.getAttribute('data-search') || '';
+            row.style.display = (!term || hay.includes(term)) ? '' : 'none';
+        });
+    }
+
+    function flashBtnLabel(btn, tempHtml) {
+        if (!btn) return;
+        const orig = btn.innerHTML;
+        btn.innerHTML = tempHtml;
+        setTimeout(() => { btn.innerHTML = orig; }, 1400);
+    }
+
+    function copyTextToClipboard(text, onDone) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(onDone);
+        } else {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            onDone();
+        }
+    }
+
+    function copySingleMsisdn(msisdn, btn) {
+        copyTextToClipboard(msisdn, () => {
+            flashBtnLabel(btn, `<span>Copied</span> <i class="fa-solid fa-check" style="font-size: 0.7rem;"></i>`);
+        });
+    }
+
+    function copyAllTk200Msisdns(btn) {
+        const rows = document.querySelectorAll('#tk200Table tbody tr.tk200-row');
+        const collected = [];
+        const seen = new Set();
+        rows.forEach(row => {
+            if (row.style.display === 'none') return;
+            const raw = row.getAttribute('data-msisdns') || '';
+            raw.split(',').map(s => s.trim()).filter(Boolean).forEach(num => {
+                if (!seen.has(num)) {
+                    seen.add(num);
+                    collected.push(num);
+                }
+            });
+        });
+        if (!collected.length) return;
+        copyTextToClipboard(collected.join('\n'), () => {
+            flashBtnLabel(btn, `<i class="fa-solid fa-check me-1"></i> Copied (${collected.length})`);
+        });
+    }
+
+    function copyTk200Table(btn) {
+        const rows = document.querySelectorAll('#tk200Table tbody tr.tk200-row');
+        const lines = ['Received Time\tSender\tSubject\tMSISDN\tRequest Details'];
+        rows.forEach(row => {
+            if (row.style.display === 'none') return;
+            const cells = row.querySelectorAll('td');
+            const received = (cells[1]?.innerText || '').trim();
+            const sender = (cells[2]?.innerText || '').trim();
+            const subject = (cells[3]?.innerText || '').trim();
+            const msisdns = (row.getAttribute('data-msisdns') || '').split(',').filter(Boolean).join(', ');
+            const snippet = (cells[5]?.innerText || '').replace(/\s+/g, ' ').trim();
+            lines.push([received, sender, subject, msisdns, snippet].join('\t'));
+        });
+        copyTextToClipboard(lines.join('\n'), () => {
+            flashBtnLabel(btn, `<i class="fa-solid fa-check me-1"></i> Table Copied`);
+        });
+    }
+
+    // Rules Modal Management
+    let _creditLimitRulesModal = null;
+
+    async function openCreditLimitRulesModal() {
+        if (!_creditLimitRulesModal) {
+            _creditLimitRulesModal = new bootstrap.Modal(document.getElementById('creditLimitRulesModal'));
+        }
+        try {
+            const resp = await fetch('/credit-limit/api/rules');
+            const data = await resp.json();
+            if (data.status === 'success' && data.rules) {
+                const r = data.rules;
+                document.getElementById('ruleClAccept').value = (r.accept_keywords || []).join('\n');
+                document.getElementById('ruleClIgnore').value = (r.ignore_keywords || []).join('\n');
+            }
+        } catch (err) {
+            console.error('Failed to load credit limit rules:', err);
+        }
+        _creditLimitRulesModal.show();
+    }
+
+    function _splitClLines(text) {
+        return (text || '').split('\n').map(s => s.trim().toLowerCase()).filter(Boolean);
+    }
+
+    async function saveCreditLimitRules() {
+        const payload = {
+            accept_keywords: _splitClLines(document.getElementById('ruleClAccept').value),
+            ignore_keywords: _splitClLines(document.getElementById('ruleClIgnore').value),
+        };
+
+        try {
+            const resp = await fetch('/credit-limit/api/rules', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const data = await resp.json();
+            if (data.status === 'success') {
+                if (_creditLimitRulesModal) _creditLimitRulesModal.hide();
+                showToast('Credit Limit rules saved and applied successfully!');
+            } else {
+                showToast('Save failed: ' + (data.message || 'Unknown error'));
+            }
+        } catch (err) {
+            showToast('Error saving rules: ' + err.message);
+        }
+    }
+
+    async function resetCreditLimitRules() {
+        if (!(await showConfirmModal('Reset all Credit Limit trigger and ignore rules back to system defaults?', { title: 'Reset Rules', confirmText: 'Reset' }))) return;
+        try {
+            const resp = await fetch('/credit-limit/api/rules/reset', { method: 'POST' });
+            const data = await resp.json();
+            if (data.status === 'success' && data.rules) {
+                const r = data.rules;
+                document.getElementById('ruleClAccept').value = (r.accept_keywords || []).join('\n');
+                document.getElementById('ruleClIgnore').value = (r.ignore_keywords || []).join('\n');
+                showToast('Rules reset to defaults.');
+            }
+        } catch (err) {
+            showToast('Error resetting rules: ' + err.message);
+        }
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,547 @@
+/* ============================================================================
+   CDR Excel-Based Rules Section
+   Spreadsheet-like rule builder for multi-file CDR correlation (4-5 inputs -> 1 output)
+   ============================================================================ */
+
+.cdr-workbook-dialog {
+    max-width: 1180px;
+}
+
+.cdr-workbook-dialog .modal-content {
+    min-height: 88vh;
+}
+
+.cdr-formula-bar {
+    display: grid;
+    grid-template-columns: 72px 32px minmax(0, 1fr);
+    align-items: stretch;
+    border-bottom: 1px solid #cbd5e1;
+    background: #ffffff;
+}
+
+.cdr-name-box,
+.cdr-fx {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid #cbd5e1;
+    font-size: 0.78rem;
+}
+
+.cdr-fx {
+    color: #64748b;
+    font-family: Georgia, serif;
+    font-style: italic;
+}
+
+.cdr-formula-input {
+    border: 0;
+    outline: 0;
+    padding: 0.5rem 0.65rem;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 0.82rem;
+}
+
+.cdr-workbook-tabs {
+    display: flex;
+    gap: 0.25rem;
+    border-bottom: 1px solid #cbd5e1;
+    margin: -0.25rem 0 1rem;
+}
+
+.cdr-workbook-tab {
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: transparent;
+    color: #475569;
+    padding: 0.55rem 0.8rem;
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.cdr-workbook-tab.active {
+    color: #1d4ed8;
+    border-bottom-color: #22c55e;
+}
+
+.cdr-workbook-sheet-anchor {
+    scroll-margin-top: 1rem;
+}
+
+.cdr-rules-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+}
+
+.cdr-rules-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--text-primary);
+}
+
+.cdr-rules-title i {
+    color: var(--brand-accent);
+}
+
+.cdr-rule-stats {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+}
+
+/* Source file chips row */
+.cdr-source-chip-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.75rem;
+    padding: 0.6rem 0.9rem;
+    background: #ffffff;
+    border: 1px dashed var(--border-color);
+    border-radius: var(--radius-lg);
+}
+
+.cdr-source-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: var(--brand-accent-light);
+    color: var(--brand-accent);
+    border: 1px solid #c7d2fe;
+    border-radius: 100px;
+    padding: 0.25rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+}
+
+.cdr-source-chip-remove {
+    background: none;
+    border: none;
+    color: var(--brand-accent);
+    cursor: pointer;
+    font-size: 0.85rem;
+    line-height: 1;
+    padding: 0 0.1rem;
+}
+
+.cdr-source-chip-remove:hover {
+    color: #dc2626;
+}
+
+.cdr-source-chip-editable {
+    border-radius: 8px;
+    padding: 0.35rem 0.45rem;
+}
+
+.cdr-source-role-input {
+    width: 105px;
+    border: 1px solid #c7d2fe;
+    border-radius: 5px;
+    background: #ffffff;
+    padding: 0.18rem 0.35rem;
+    font-size: 0.68rem;
+}
+
+.cdr-source-chip-empty {
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+/* Excel-like rules grid */
+.cdr-rules-grid-wrap {
+    overflow: auto;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    background: #ffffff;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 1rem;
+    max-height: 420px;
+}
+
+.cdr-rules-grid {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    table-layout: fixed;
+    min-width: 720px;
+}
+
+.cdr-rules-grid thead th {
+    background: #374151;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.55rem 0.6rem;
+    border: 1px solid #374151;
+    text-align: left;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    white-space: nowrap;
+}
+
+.cdr-rules-grid th.cdr-col-handle {
+    width: 34px;
+    text-align: center;
+}
+
+.cdr-rules-grid th.cdr-col-col {
+    width: 210px;
+}
+
+.cdr-rules-grid th.cdr-col-op {
+    width: 150px;
+}
+
+.cdr-rules-grid th.cdr-col-val {
+    width: 260px;
+}
+
+.cdr-rules-grid th.cdr-col-logic {
+    width: 110px;
+    text-align: center;
+}
+
+.cdr-rules-grid th.cdr-col-act {
+    width: 56px;
+    text-align: center;
+}
+
+.cdr-rules-grid td {
+    padding: 0.42rem 0.6rem;
+    border: 1px solid #e5e7eb;
+    vertical-align: middle;
+    height: 40px;
+}
+
+.cdr-rules-grid td.cdr-col-handle {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    user-select: none;
+}
+
+.cdr-rule-row:nth-child(even) td {
+    background: #f9fafb;
+}
+
+.cdr-rule-row input,
+.cdr-rule-row select {
+    width: 100%;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.82rem;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    background: #ffffff;
+    box-sizing: border-box;
+    height: 100%;
+}
+
+.cdr-rule-row select {
+    cursor: pointer;
+}
+
+.cdr-rule-row input:focus,
+.cdr-rule-row select:focus {
+    outline: none;
+    border-color: var(--brand-accent);
+    box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+.cdr-row-handle {
+    cursor: grab;
+    color: var(--text-muted);
+}
+
+.cdr-row-handle:active {
+    cursor: grabbing;
+}
+
+.cdr-row-delete-btn {
+    background: transparent;
+    border: none;
+    color: #ef4444;
+    cursor: pointer;
+    font-size: 0.95rem;
+    line-height: 1;
+    padding: 0.05rem 0.2rem;
+}
+
+.cdr-row-delete-btn:hover {
+    color: #b91c1c;
+}
+
+.cdr-empty-grid {
+    padding: 2rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+/* Rule actions bar */
+.cdr-rules-actions {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-top: 0.5rem;
+}
+
+.cdr-add-condition-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 0.9rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+}
+
+.cdr-add-condition-btn:hover {
+    border-color: var(--brand-accent);
+    color: var(--brand-accent);
+    background: var(--brand-accent-light);
+}
+
+.cdr-add-condition-btn i {
+    color: var(--brand-accent);
+    font-size: 0.9rem;
+}
+
+/* Output columns picker */
+.cdr-output-cols-wrap {
+    margin-top: 1rem;
+    padding: 0.75rem 1rem;
+    background: #ffffff;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+}
+
+.cdr-output-cols-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.6rem;
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: var(--text-primary);
+}
+
+.cdr-output-cols-header i {
+    color: var(--brand-accent);
+    font-size: 0.9rem;
+}
+
+.cdr-output-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+}
+
+.cdr-output-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 100px;
+    padding: 0.22rem 0.55rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.cdr-output-chip-remove {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 0.8rem;
+    line-height: 1;
+    padding: 0 0.05rem;
+}
+
+.cdr-output-chip-remove:hover {
+    color: #dc2626;
+}
+
+.cdr-output-chip-add {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.22rem 0.6rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--brand-accent);
+    background: var(--brand-accent-light);
+    border: 1px solid #c7d2fe;
+    border-radius: 100px;
+    cursor: pointer;
+}
+
+.cdr-output-chip-add:hover {
+    background: #dbe7ff;
+}
+
+.cdr-output-input-wrap {
+    display: flex;
+    gap: 0.4rem;
+    align-items: center;
+}
+
+.cdr-output-input {
+    flex: 1;
+    min-width: 150px;
+    padding: 0.3rem 0.55rem;
+    font-size: 0.78rem;
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+/* Modal overrides for full-width Excel feel */
+#cdrRulesModal .modal-dialog {
+    max-width: 1100px;
+    width: 92vw;
+}
+
+#cdrRulesModal .modal-content {
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-hover);
+}
+
+#cdrRulesModal .modal-header {
+    background: #1F3864;
+    color: #ffffff;
+    border-bottom: 1px solid rgba(255,255,255,0.2);
+    border-top-left-radius: var(--radius-xl);
+    border-top-right-radius: var(--radius-xl);
+    padding: 0.9rem 1.25rem;
+}
+
+#cdrRulesModal .modal-header .modal-title {
+    font-weight: 700;
+    font-size: 1.05rem;
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+}
+
+#cdrRulesModal .modal-header .modal-title i {
+    color: #bfdbfe;
+}
+
+#cdrRulesModal .modal-header .btn-close {
+    color: #ffffff;
+    opacity: 0.7;
+    filter: invert(1);
+}
+
+#cdrRulesModal .modal-header .btn-close:hover {
+    opacity: 1;
+}
+
+#cdrRulesModal .modal-body {
+    padding: 1.1rem 1.25rem;
+    overflow-y: auto;
+    max-height: 78vh;
+}
+
+#cdrRulesModal .modal-footer {
+    padding: 0.85rem 1.25rem;
+    border-top: 1px solid var(--border-color);
+    background: var(--bg-subtle);
+    border-bottom-right-radius: var(--radius-xl);
+    border-bottom-left-radius: var(--radius-xl);
+}
+
+/* Generate result toast area */
+.cdr-gen-result {
+    margin-top: 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--radius-md);
+    font-size: 0.82rem;
+    display: none;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+.cdr-gen-result.show {
+    display: flex;
+}
+
+.cdr-gen-result.success {
+    background: var(--success-light);
+    color: var(--success-text);
+    border: 1px solid var(--success-light);
+}
+
+.cdr-gen-result.danger {
+    background: #fef2f2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.cdr-download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.45rem 1rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+    background: var(--brand-accent);
+    color: #ffffff;
+    border: none;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    margin-left: auto;
+}
+
+.cdr-download-btn:hover {
+    background: var(--brand-accent-hover);
+    color: #ffffff;
+}
+
+.cdr-download-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    #cdrRulesModal .modal-dialog {
+        width: 96vw;
+        margin: 0.5rem;
+    }
+    .cdr-rules-grid {
+        min-width: 600px;
+        font-size: 0.75rem;
+    }
+    .cdr-rules-grid td,
+    .cdr-rules-grid th {
+        padding: 0.3rem 0.4rem;
+    }
+}

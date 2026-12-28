@@ -1,0 +1,805 @@
+﻿{% extends "base.html" %}
+
+{% block title %}Payment Rules Studio &bull; Operations Automation{% endblock %}
+
+{% block extra_head %}
+<link href="{{ url_for('static', filename='css/rules_studio_legacy.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/rules_studio.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/rules_studio_history.css') }}" rel="stylesheet">
+<link href="{{ url_for('static', filename='css/payment_dashboard.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 payment-rules-scope" style="max-width: 1400px; margin: 0 auto;">
+
+    <!-- Page Header -->
+    <div class="portal-page-header">
+        <div>
+            <div class="portal-breadcrumb">
+                <span>Payment Operations</span>
+                <i class="fa-solid fa-chevron-right"></i>
+                <span>Payment Rules Studio</span>
+            </div>
+            <h1><i class="fa-solid fa-table-cells text-success me-2"></i>Payment Rules Studio</h1>
+        </div>
+        <div class="portal-header-actions align-items-center gap-2 flex-wrap">
+            <div class="rs-header-tools" role="group" aria-label="Rules history and bundle tools">
+                <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" id="btnRulesVersionHistory" onclick="openRulesVersionHistory()" title="View saved snapshots, preview changes, and restore earlier rules">
+                    <i class="fa-solid fa-clock-rotate-left me-1"></i> Version History
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle ms-1" id="rulesVersionCount">0</span>
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" id="btnRulesImport" onclick="triggerRulesImport()" title="Import a Payment Rules JSON bundle with a diff preview before applying">
+                    <i class="fa-solid fa-file-import me-1"></i> Import
+                </button>
+                <input type="file" id="rulesImportFileInput" class="d-none" accept=".json,application/json" onchange="handleRulesImportFile(this)" aria-label="Choose Payment Rules bundle to import">
+                <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" id="btnRulesExport" onclick="exportPaymentRules()" title="Download the last saved Payment Rules as a JSON bundle">
+                    <i class="fa-solid fa-file-export me-1"></i> Export
+                </button>
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" onclick="resetPaymentRules()" title="Reset every operation, VLOOKUP row, and conditional rule to system defaults">
+                <i class="fa-solid fa-arrow-rotate-left me-1"></i> Reset All…
+            </button>
+        </div>
+    </div>
+
+    <!-- Sticky Action Bar: Steps + Save / Discard + Dirty State -->
+    <div class="rules-sticky-bar mb-3" id="rulesStickyBar">
+        <div class="rules-step-indicator" aria-label="Rules Studio steps">
+            <button type="button" class="rules-step is-done" id="stepOperationBtn" onclick="focusOperationSelector()">
+                <span class="rules-step-num">1</span> Operation
+            </button>
+            <i class="fa-solid fa-chevron-right rules-step-sep"></i>
+            <button type="button" class="rules-step is-active" id="stepMapBtn" onclick="switchExcelSheet(4)">
+                <span class="rules-step-num">2</span> Map Columns
+            </button>
+            <i class="fa-solid fa-chevron-right rules-step-sep"></i>
+            <button type="button" class="rules-step" id="stepPreviewBtn" onclick="switchExcelSheet(1)">
+                <span class="rules-step-num">3</span> Preview &amp; Save
+            </button>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span id="paymentRulesSaveState" class="small text-muted fw-semibold">Loading rules...</span>
+            <span id="paymentRulesDirtyBadge" class="badge bg-warning text-dark border border-warning-subtle d-none">
+                <i class="fa-solid fa-circle me-1" style="font-size: 0.45rem; vertical-align: middle;"></i>Unsaved changes
+            </span>
+            <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" id="btnDiscardRuleChanges" onclick="discardPaymentRuleChanges()" disabled>
+                <i class="fa-solid fa-rotate-left me-1"></i> Discard
+            </button>
+            <button type="button" class="btn btn-success btn-sm px-3 fw-bold shadow-sm" id="btnSavePaymentRules" onclick="savePaymentRules()" title="Save changes (Ctrl+S)" disabled>
+                <i class="fa-solid fa-floppy-disk me-1"></i> Save Changes
+            </button>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- IR-STYLE CONDITIONAL RULES STUDIO (IF CONDITIONS -> THEN EXCEL OUTPUT) -->
+    <!-- ===================================================================== -->
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" data-bs-toggle="collapse" data-bs-target="#paymentCondRulesBody" aria-expanded="false" aria-controls="paymentCondRulesBody">
+            <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Conditional Rules
+            <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle ms-1">Advanced</span>
+            <span class="badge bg-light text-secondary border ms-1" id="payRuleHeaderCount">0</span>
+            <i class="fa-solid fa-chevron-down ms-1"></i>
+        </button>
+        <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="openNewPaymentRuleModal()">
+            <i class="fa-solid fa-plus me-1"></i> Add Conditional Rule
+        </button>
+    </div>
+
+    <div id="paymentCondRulesBody" class="collapse mb-4">
+        <div id="paymentCondRulesSection">
+            <div class="pay-rules-howto mb-3" role="note" aria-label="How conditional payment rules work">
+                <div class="pay-rules-howto-title"><i class="fa-solid fa-circle-info me-2"></i>How these rules are applied</div>
+                <ol class="pay-rules-howto-steps mb-2">
+                    <li>Start with the selected operation&apos;s default output formulas.</li>
+                    <li>Check active rules from top to bottom; skip rules for a different operation.</li>
+                    <li>On the <strong>first matching rule</strong>, use its filled-in outputs. Blank outputs keep the operation defaults, and later rules are not checked.</li>
+                </ol>
+                <div class="pay-rules-howto-note">AND means every condition must match; OR means at least one must match. Saving or toggling a conditional rule applies it immediately. Use the main <strong>Save Changes</strong> button for the operation settings and column mappings below.</div>
+            </div>
+            <div class="studio-controls-bar rs-cond-controls mb-3">
+                <div class="d-flex align-items-center gap-2 flex-wrap" style="flex: 1; min-width: 280px;">
+                    <div class="search-box-wrap">
+                        <i class="fa-solid fa-magnifying-glass search-icon-pos"></i>
+                        <input type="text" id="payRulesSearchInput" class="search-input-field" placeholder="Search payment rules by title, operation, or column..." oninput="filterPaymentCondRules()" autocomplete="off" aria-label="Search conditional rules">
+                    </div>
+
+                    <div class="btn-group btn-group-sm" role="group" id="payRuleStatusChips" aria-label="Filter rules by status">
+                        <button type="button" class="btn btn-outline-secondary active pay-rule-filter-btn" data-status="all" onclick="setPayRuleStatusFilter('all', this)">All (<span id="payAllRulesCount">0</span>)</button>
+                        <button type="button" class="btn btn-outline-secondary pay-rule-filter-btn" data-status="active" onclick="setPayRuleStatusFilter('active', this)">Active (<span id="payActiveRulesCount">0</span>)</button>
+                        <button type="button" class="btn btn-outline-secondary pay-rule-filter-btn" data-status="disabled" onclick="setPayRuleStatusFilter('disabled', this)">Disabled (<span id="payDisabledRulesCount">0</span>)</button>
+                    </div>
+                </div>
+
+                <div class="cat-chips-group" id="payRuleOpChips" aria-label="Filter rules by operation">
+                    <button type="button" class="cat-chip-btn active" data-op="ALL" onclick="setPayRuleOpFilter('ALL', this)">All Operations</button>
+                    {% for op in operation_types %}
+                    <button type="button" class="cat-chip-btn" data-op="{{ op.upper() }}" onclick="setPayRuleOpFilter('{{ op.upper() }}', this)">{{ op }}</button>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="pay-rules-list-host" id="paymentRulesGrid"></div>
+        </div>
+    </div>
+
+    <div id="panelRules" class="excel-workbook mb-4">
+
+        <!-- Excel Ribbon: Operation Selector + Add Operation -->
+        <div class="excel-ribbon">
+            <!-- Single operation row: tabs in the active state carry the operation context. -->
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div id="opRuleTabs" class="op-rule-tabs" role="tablist" aria-label="Payment operations"></div>
+                <select id="opFormatDropdown" class="d-none" onchange="switchOperationRule(this.value)">
+                    {% for op in operation_types %}
+                    <option value="{{ op.upper() }}">{{ op }}</option>
+                    {% endfor %}
+                </select>
+                <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="openAddOperationModal()">
+                    <i class="fa-solid fa-plus me-1"></i> Add Operation
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" id="btnResetCurrentOp" onclick="resetCurrentOperation()" title="Reset only the selected operation to its default formulas and column sources">
+                    <i class="fa-solid fa-arrow-rotate-left me-1"></i> Reset <span id="resetOpLabel">FTR</span>
+                </button>
+                <button type="button" class="btn btn-outline-danger btn-sm d-none" id="btnDeleteCustomOp" onclick="deleteCurrentOperation()" title="Delete custom operation">
+                    <i class="fa-solid fa-trash-can"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Active Operation Context -->
+        <div class="operation-context-header" id="operationContextHeader">
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <span class="operation-context-icon"><i class="fa-solid fa-sliders"></i></span>
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="text-muted small fw-semibold text-uppercase" style="letter-spacing: 0.05em;">Active Operation</span>
+                        <h5 class="fw-bold text-dark mb-0" id="operationContextName">FTR</h5>
+                        <span class="badge bg-light text-secondary border" id="operationContextStatus">Checking…</span>
+                    </div>
+                    <div class="small text-muted mt-1" id="operationContextMeta">Loading column mappings…</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SHEET 4: Column Sources (primary view) -->
+        <div id="excelSheet4" class="p-4 bg-white">
+            <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                <div>
+                    <h6 class="fw-bold text-dark mb-0" id="sheetTab4">
+                        <i class="fa-solid fa-diagram-project text-danger me-1"></i>
+                        Column Sources
+                    </h6>
+                    <span class="text-muted small">
+                        Pick where each output column gets its value. Sample values show a Live Preview from the sample row.
+                    </span>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <label class="btn btn-outline-secondary btn-sm fw-semibold mb-0">
+                        <i class="fa-solid fa-upload me-1"></i> Load Breakdown Columns
+                        <input type="file" id="colMapBreakdownFile" class="d-none" accept=".xlsx,.xls,.csv" onchange="handleRulesBreakdownUpload(this.files)">
+                    </label>
+                    <a href="{{ url_for('payment.payment_database') }}" class="btn btn-outline-secondary btn-sm fw-semibold">
+                        <i class="fa-solid fa-file-excel me-1"></i> Manage Templates
+                    </a>
+                </div>
+            </div>
+
+            <!-- The sample row lives beside Column Sources in the inline preview panel below. -->
+            <input type="hidden" id="colMapSampleBreakdown" value='{"MSISDN":"8801811223344","AMOUNT":"16561","ACCOUNT":"91636521494913","REMARKS":"Sample row","Voucher Code":"VCH-1001"}'>
+            <div class="d-flex align-items-center gap-2 flex-wrap small text-muted mb-3">
+                <span id="colMapBreakdownInfo">Using sample-row column names</span>
+                <span>·</span>
+                <span>Sample CHQ_NO: <strong id="colMapLiveChqValue" class="text-dark">9240401</strong></span>
+                <span>·</span>
+                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" onclick="switchExcelSheet(1)">
+                    Edit sample row &amp; preview
+                </button>
+            </div>
+
+            <div id="colMapValidationSummary" class="alert alert-light border d-flex align-items-start gap-2 py-2 px-3 mb-3" role="status">
+                <i class="fa-solid fa-circle-notch fa-spin text-secondary mt-1" id="colMapValidationIcon"></i>
+                <span id="colMapValidationText" class="small text-muted">Checking source rules...</span>
+            </div>
+
+            <!-- Bulk actions for the current operation's column mapping -->
+            <div class="col-map-bulk-bar d-flex align-items-center gap-2 flex-wrap mb-3" id="colMapBulkBar">
+                <span class="small fw-bold text-secondary text-uppercase" style="font-size: 0.66rem; letter-spacing: 0.04em;">Bulk actions</span>
+                <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" onclick="applyRecommendedColumnSources()">
+                    <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Apply recommended
+                </button>
+                <div class="d-flex align-items-center gap-1">
+                    <select id="copyMappingFromOp" class="form-select form-select-sm" style="width: auto;" aria-label="Copy mapping from operation"></select>
+                    <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" id="btnCopyMappingFromOp" onclick="copyMappingFromOperation()">
+                        <i class="fa-solid fa-copy me-1"></i> Copy mapping
+                    </button>
+                </div>
+                <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold text-danger" onclick="clearOptionalColumnSources()">
+                    <i class="fa-solid fa-eraser me-1"></i> Clear optional
+                </button>
+            </div>
+
+            <div class="table-responsive border rounded-2">
+                <table class="table table-sm table-hover align-middle mb-0" style="font-size: 0.82rem;">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 40px;" class="text-center">#</th>
+                            <th style="width: 200px;">Output Column</th>
+                            <th style="width: 320px;">Where the value comes from</th>
+                            <th style="min-width: 220px;">Sample value &amp; check</th>
+                        </tr>
+                    </thead>
+                    <tbody id="templateColumnMapBody"></tbody>
+                </table>
+            </div>
+            <div class="d-flex align-items-center justify-content-end flex-wrap gap-2 mt-2">
+                <span class="text-muted" style="font-size: 0.72rem;">
+                    <i class="fa-solid fa-circle-info me-1"></i>Exports always use the last saved rules.
+                </span>
+            </div>
+            <datalist id="colMapBreakdownDatalist"></datalist>
+
+            <!-- Sample row & full output preview: expands inline so Column Sources stays the single workspace. -->
+            <details class="rs-fold-panel" id="samplePreviewPanel">
+                <summary class="rs-fold-summary" id="sheetTab1">
+                    <span class="rs-fold-title"><i class="fa-solid fa-table me-1"></i> Sample row &amp; output preview</span>
+                    <span class="rs-fold-hint">Edit the sample row and check every output column for this operation</span>
+                    <span class="rs-fold-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+                </summary>
+                <div class="rs-fold-content rs-sample-panel">
+                    <div class="excel-grid-wrap">
+                        <table class="excel-grid">
+                            <thead>
+                                <tr>
+                                    <th class="excel-row-num"></th>
+                                    <th class="excel-col-letter" onclick="insertOperationFormulaToken('A')" title="Click to insert Column A (WIC)">A</th>
+                                    <th class="excel-col-letter" onclick="insertOperationFormulaToken('B')" title="Click to insert Column B (COMPANY)">B</th>
+                                    <th class="excel-col-letter" onclick="insertOperationFormulaToken('C')" title="Click to insert Column C (AMOUNT)">C</th>
+                                    <th class="excel-col-letter" onclick="insertOperationFormulaToken('D')" title="Click to insert Column D (CHQ_NO)">D</th>
+                                    <th class="excel-col-letter" onclick="insertOperationFormulaToken('E')" title="Click to insert Column E (BANK)">E</th>
+                                    <th class="excel-col-letter" onclick="insertOperationFormulaToken('F')" title="Click to insert Column F (DEPOSITED_BANK)">F</th>
+                                    <th class="excel-col-letter" onclick="insertOperationFormulaToken('G')" title="Click to insert Column G (ACCOUNT_NO)">G</th>
+                                    <th class="excel-col-letter" onclick="insertOperationFormulaToken('H')" title="Click to insert Column H (MSISDN)">H</th>
+                                    <th class="excel-col-letter" onclick="insertOperationFormulaToken('I')" title="Click to insert Column I (DATE)">I</th>
+                                    <th class="excel-col-letter" onclick="insertOperationFormulaToken('J')" title="Click to insert Column J (AUTH_CODE)">J</th>
+                                    <th class="excel-col-letter output-col">OUT: Remarks</th>
+                                    <th class="excel-col-letter output-col">OUT: Reason</th>
+                                    <th class="excel-col-letter output-col">OUT: Check #</th>
+                                </tr>
+                                <tr class="table-light">
+                                    <td class="excel-row-num">1</td>
+                                    <td class="fw-bold text-dark">WIC</td>
+                                    <td class="fw-bold text-dark">COMPANY</td>
+                                    <td class="fw-bold text-dark">AMOUNT</td>
+                                    <td class="fw-bold text-dark">CHQ_NO</td>
+                                    <td class="fw-bold text-dark">BANK</td>
+                                    <td class="fw-bold text-dark">DEPOSITED_BANK</td>
+                                    <td class="fw-bold text-dark">ACCOUNT_NO</td>
+                                    <td class="fw-bold text-dark">MSISDN</td>
+                                    <td class="fw-bold text-dark">DATE</td>
+                                    <td class="fw-bold text-dark">AUTH_CODE</td>
+                                    <td class="fw-bold text-success">Remarks</td>
+                                    <td class="fw-bold text-success">Reason Code</td>
+                                    <td class="fw-bold text-success">Check Number</td>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td class="excel-row-num">2</td>
+                                    <td><input type="text" class="excel-cell-input" id="sampleColA" value="KCP" oninput="markPaymentRulesDirty(); updateFormulaPreview()"></td>
+                                    <td><input type="text" class="excel-cell-input" id="sampleColB" value="Apex Telecom Ltd" oninput="markPaymentRulesDirty(); updateFormulaPreview()"></td>
+                                    <td><input type="text" class="excel-cell-input" id="sampleColC" value="16561" oninput="markPaymentRulesDirty(); updateFormulaPreview()"></td>
+                                    <td><input type="text" class="excel-cell-input" id="sampleColD" value="9240401" oninput="markPaymentRulesDirty(); updateFormulaPreview()"></td>
+                                    <td><input type="text" class="excel-cell-input" id="sampleColE" value="EBL" oninput="markPaymentRulesDirty(); updateFormulaPreview()"></td>
+                                    <td><input type="text" class="excel-cell-input" id="sampleColF" value="EBL" oninput="markPaymentRulesDirty(); updateFormulaPreview()"></td>
+                                    <td><input type="text" class="excel-cell-input" id="sampleColG" value="91636521494913" oninput="markPaymentRulesDirty(); updateFormulaPreview()"></td>
+                                    <td><input type="text" class="excel-cell-input" id="sampleColH" value="8801811223344" oninput="markPaymentRulesDirty(); updateFormulaPreview()"></td>
+                                    <td><input type="text" class="excel-cell-input" id="sampleColI" value="20261207" oninput="markPaymentRulesDirty(); updateFormulaPreview()"></td>
+                                    <td><input type="text" class="excel-cell-input" id="sampleColJ" value="002092" oninput="markPaymentRulesDirty(); updateFormulaPreview()"></td>
+                                    <td class="excel-output-cell" id="previewRemarksVal">KCP_BDT16561</td>
+                                    <td class="excel-output-cell" id="previewReasonVal">BDT16561</td>
+                                    <td class="excel-output-cell" id="previewCheckVal">FTR</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Full output preview: every export column, resolved for the current sample row. -->
+                    <div class="rs-preview-panel border-top bg-white p-3" id="fullOutputPreviewPanel">
+                        <div class="d-flex align-items-start justify-content-between gap-2 flex-wrap mb-2">
+                            <div>
+                                <h6 class="rs-section-title mb-0"><i class="fa-solid fa-list-check text-danger me-1"></i> Full Output Preview</h6>
+                                <span class="rs-subtitle">Every column written to the <strong id="fullPreviewOpLabel">FTR</strong> export sheet for this sample row, in template order.</span>
+                            </div>
+                            <div class="d-flex align-items-center gap-2 flex-wrap">
+                                <span class="badge rs-override-badge d-none" id="fullPreviewRuleBadge">Conditional override active</span>
+                                <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" onclick="updateFullOutputPreview()" title="Re-resolve every output column against the sample row">
+                                    <i class="fa-solid fa-rotate me-1"></i> Refresh preview
+                                </button>
+                            </div>
+                        </div>
+                        <div id="fullPreviewConditionalBanner" class="rs-conditional-banner is-none mb-2">
+                            <i class="fa-solid fa-circle-info me-1"></i> Checking conditional rules for this sample row…
+                        </div>
+                        <div class="rs-preview-scroll border rounded-2">
+                            <table class="table table-sm align-middle mb-0 rs-preview-table" id="fullOutputPreviewTable">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 42px;" class="text-center">#</th>
+                                        <th style="min-width: 150px;">Output Column</th>
+                                        <th style="min-width: 160px;">Source</th>
+                                        <th style="min-width: 180px;">Preview Value</th>
+                                        <th style="min-width: 130px;">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="fullOutputPreviewBody">
+                                    <tr><td colspan="5" class="text-center text-muted py-3">Open this preview to resolve every output value for the sample row.</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light border-top small text-muted">
+                        <i class="fa-solid fa-circle-info me-1"></i>
+                        Change any value here and every Source preview and output result updates automatically.
+                    </div>
+                </div>
+            </details>
+
+            <!-- Single place to edit the operation-level formulas. -->
+            <details class="mt-3 border rounded-2 p-3 bg-light" id="operationFormulaSection">
+                <summary class="fw-bold small text-dark">
+                    <i class="fa-solid fa-square-root-variable text-primary me-1"></i> Operation formulas
+                    <span class="badge bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle ms-1">Advanced</span>
+                    <span class="text-muted fw-normal ms-1">explicit formulas for Remarks, Reason Code, Check Number, and Card Type</span>
+                </summary>
+                <p class="small text-muted mt-3 mb-2">
+                    Click a field token to insert it into the formula you are editing (operation formula or a column's Formula source).
+                </p>
+                <div id="operationFormulaTokens" class="d-flex flex-wrap gap-1 mb-3"></div>
+                <div class="row g-3">
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-bold text-dark mb-1" for="opRemarksFormula">Remarks Formula</label>
+                        <input type="text" id="opRemarksFormula" class="form-control form-control-sm font-monospace" onfocus="setActiveFormulaInput(this)" oninput="markPaymentRulesDirty(); updateFormulaPreview()">
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label class="form-label small fw-bold text-dark mb-1" for="opReasonFormula">Reason Code Formula</label>
+                        <input type="text" id="opReasonFormula" class="form-control form-control-sm font-monospace" onfocus="setActiveFormulaInput(this)" oninput="markPaymentRulesDirty(); updateFormulaPreview()">
+                    </div>
+                    <div class="col-12 col-md-3">
+                        <label class="form-label small fw-bold text-dark mb-1" for="opCheckNumberFormula">Check Number Formula</label>
+                        <input type="text" id="opCheckNumberFormula" class="form-control form-control-sm font-monospace" onfocus="setActiveFormulaInput(this)" oninput="markPaymentRulesDirty(); updateFormulaPreview()">
+                    </div>
+                    <div class="col-12 col-md-2">
+                        <label class="form-label small fw-bold text-dark mb-1" for="opCardTypeFormula">Card Type Default</label>
+                        <input type="text" id="opCardTypeFormula" class="form-control form-control-sm font-monospace" onfocus="setActiveFormulaInput(this)" oninput="markPaymentRulesDirty(); updateFormulaPreview()">
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap mt-3">
+                    <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="btnTestActiveFormula" onclick="testActiveFormula()">
+                        <i class="fa-solid fa-flask me-1"></i> Test active formula
+                    </button>
+                    <span class="small text-muted">Runs the focused formula against the Sample Row &amp; Output values.</span>
+                </div>
+                <div id="formulaTestResult" class="alert alert-light border small py-2 px-3 mt-2 mb-0 d-none" role="status" aria-live="polite"></div>
+            </details>
+            <!-- Advanced VLOOKUP & workbook settings: kept collapsed at the bottom of Column Sources. -->
+            <details class="rs-fold-panel" id="advancedSettingsPanel">
+                <summary class="rs-fold-summary" id="sheetTab2">
+                    <span class="rs-fold-title"><i class="fa-solid fa-gear me-1"></i> Advanced settings <span class="text-muted fw-normal">(VLOOKUP &amp; workbook)</span></span>
+                    <span class="rs-fold-hint">Rarely needed: VLOOKUP table, column aliases, MSISDN and export defaults</span>
+                    <span class="rs-fold-chevron"><i class="fa-solid fa-chevron-down"></i></span>
+                </summary>
+                <div class="rs-fold-content">
+                <div id="excelSheet2" class="bg-white rs-advanced-body">
+                    <div class="p-3">
+                        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">VLOOKUP Reference Table (<code>A:B</code>)</h6>
+                                <span class="text-muted small">Use <code>=VLOOKUP(E, A:B, 2, FALSE)</code> or <code>=VLOOKUP({BANK}, A:B, 2, FALSE)</code> in any formula</span>
+                            </div>
+                            <button type="button" class="btn btn-outline-success btn-sm fw-semibold" onclick="addVlookupRow()">
+                                <i class="fa-solid fa-plus me-1"></i> Add Row
+                            </button>
+                        </div>
+                        <div class="excel-grid-wrap" style="max-width: 720px;">
+                            <table class="excel-grid">
+                                <thead>
+                                    <tr>
+                                        <th class="excel-row-num"></th>
+                                        <th class="excel-col-letter">A (Lookup Key)</th>
+                                        <th class="excel-col-letter">B (Return Value)</th>
+                                        <th class="excel-col-letter" style="width: 50px;">Del</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="vlookupTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Workbook Processing & Column Settings -->
+                    <div id="excelSheet3" class="p-4 bg-light border-top">
+                    <div class="row g-4">
+                        <!-- 1. Breakdown Column Mappings -->
+                        <div class="col-12 col-lg-6">
+                            <div class="card border-0 shadow-sm rounded-3 h-100">
+                                <div class="card-header bg-white py-2 px-3 border-bottom fw-bold text-dark small">
+                                    <i class="fa-solid fa-table-columns text-danger me-1"></i> Breakdown File Column Aliases
+                                </div>
+                                <div class="card-body p-3">
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-bold text-dark mb-1">MSISDN Column Headers:</label>
+                                        <input type="text" id="ruleColMsisdn" class="form-control form-control-sm font-monospace">
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-bold text-dark mb-1">Payment Amount Column Headers:</label>
+                                        <input type="text" id="ruleColAmount" class="form-control form-control-sm font-monospace fw-bold text-danger">
+                                    </div>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-bold text-dark mb-1">Account Number Column Headers:</label>
+                                        <input type="text" id="ruleColAccount" class="form-control form-control-sm font-monospace">
+                                    </div>
+                                    <div class="mb-0">
+                                        <label class="form-label small fw-bold text-dark mb-1">Customer / Remarks Column Headers:</label>
+                                        <input type="text" id="ruleColRemarks" class="form-control form-control-sm font-monospace">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. MSISDN Telecom Rules -->
+                        <div class="col-12 col-lg-6">
+                            <div class="card border-0 shadow-sm rounded-3 h-100">
+                                <div class="card-header bg-white py-2 px-3 border-bottom fw-bold text-dark small">
+                                    <i class="fa-solid fa-phone text-danger me-1"></i> MSISDN Normalization Rules
+                                </div>
+                                <div class="card-body p-3">
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="ruleAutoPrefix880" checked>
+                                        <label class="form-check-label fw-bold text-dark small" for="ruleAutoPrefix880">Auto-prefix 880 to 10-digit mobile numbers</label>
+                                    </div>
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" id="ruleStripDecimalFloats" checked>
+                                        <label class="form-check-label fw-bold text-dark small" for="ruleStripDecimalFloats">Auto-strip float decimal (.0) from phone numbers</label>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-6">
+                                            <label class="form-label small fw-bold text-dark mb-1">Target Length:</label>
+                                            <input type="number" id="ruleTargetLength" class="form-control form-control-sm font-monospace" value="13">
+                                        </div>
+                                        <div class="col-6">
+                                            <label class="form-label small fw-bold text-dark mb-1">Country Code:</label>
+                                            <input type="text" id="rulePrefix" class="form-control form-control-sm font-monospace" value="880">
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Output Date & Gateway Rules -->
+                        <div class="col-12 col-lg-6">
+                            <div class="card border-0 shadow-sm rounded-3 h-100">
+                                <div class="card-header bg-white py-2 px-3 border-bottom fw-bold text-dark small">
+                                    <i class="fa-solid fa-calendar-day text-danger me-1"></i> Output Date &amp; Gateway Defaults
+                                </div>
+                                <div class="card-body p-3">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="radio" name="ruleDateSource" id="ruleDateGen" value="generation_date" checked>
+                                        <label class="form-check-label small fw-semibold text-dark" for="ruleDateGen">
+                                            Today's Generation Date (<span class="font-monospace text-danger" id="rulesTodayDateSpan">20261207</span>)
+                                        </label>
+                                    </div>
+                                    <div class="form-check mb-3">
+                                        <input class="form-check-input" type="radio" name="ruleDateSource" id="ruleDateCq" value="cq_date">
+                                        <label class="form-check-label small fw-semibold text-dark" for="ruleDateCq">Database CQ/ Date</label>
+                                    </div>
+                                    <div class="row g-2">
+                                        <div class="col-4">
+                                            <label class="form-label small fw-bold text-dark mb-1">Date Format:</label>
+                                            <select id="ruleDateFormat" class="form-select form-select-sm font-monospace">
+                                                <option value="YYYYMMDD">YYYYMMDD</option>
+                                                <option value="DDMMYYYY">DDMMYYYY</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small fw-bold text-dark mb-1">Method Code:</label>
+                                            <input type="text" id="ruleMethodCode" class="form-control form-control-sm font-monospace" value="3001">
+                                        </div>
+                                        <div class="col-4">
+                                            <label class="form-label small fw-bold text-dark mb-1">Account Type:</label>
+                                            <input type="text" id="ruleAccountType" class="form-control form-control-sm" value="Domestic">
+                                        </div>
+                                    </div>
+                                    <input type="hidden" id="ruleFtrCheckNumber" value="FTR">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 4. Row Filtering & Decimal Precision -->
+                        <div class="col-12 col-lg-6">
+                            <div class="card border-0 shadow-sm rounded-3 h-100">
+                                <div class="card-header bg-white py-2 px-3 border-bottom fw-bold text-dark small">
+                                    <i class="fa-solid fa-filter text-danger me-1"></i> Filtering &amp; Amount Precision
+                                </div>
+                                <div class="card-body p-3">
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="ruleSkipZeroAmount" checked>
+                                        <label class="form-check-label fw-bold text-dark small" for="ruleSkipZeroAmount">Exclude Zero Amount Rows (BDT 0.00)</label>
+                                    </div>
+                                    <div class="form-check form-switch mb-2">
+                                        <input class="form-check-input" type="checkbox" id="ruleRequireValidMsisdn" checked>
+                                        <label class="form-check-label fw-bold text-dark small" for="ruleRequireValidMsisdn">Strictly Require Valid MSISDN</label>
+                                    </div>
+                                    <div class="form-check form-switch mb-3">
+                                        <input class="form-check-input" type="checkbox" id="ruleOmitTotalRow" checked>
+                                        <label class="form-check-label fw-bold text-dark small" for="ruleOmitTotalRow">Omit Bottom 'Total' Summary Row</label>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div style="width: 120px;">
+                                            <label class="form-label small fw-bold text-dark mb-1">Decimal Places:</label>
+                                            <input type="number" id="ruleAmountDecimalPlaces" class="form-control form-control-sm font-monospace fw-bold text-danger" value="4" min="0" max="6" oninput="updateDecimalPreview(this.value); markPaymentRulesDirty()">
+                                        </div>
+                                        <div class="flex-grow-1 p-2 bg-light rounded border">
+                                            <span class="text-muted small">Preview:</span>
+                                            <span class="fw-bold font-monospace text-dark ms-1" id="previewFormattedAmount">2,189.6000</span>
+                                            <span class="badge bg-secondary font-monospace ms-2" id="previewFormatCode">#,##0.0000</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+                </div>
+            </details>
+        </div>
+
+        <!-- Hidden compatibility pane for legacy Sheet 1 links; sample content now expands inline in Column Sources. -->
+        <div id="excelSheet1" class="d-none" aria-hidden="true"></div>
+    </div>
+
+</div>
+
+<!-- Modal: Add Custom Operation Type -->
+<div class="modal fade" id="addOperationModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-white border-bottom py-2 px-3">
+                <h6 class="modal-title fw-bold text-dark mb-0">
+                    <i class="fa-solid fa-plus text-primary me-1"></i> Add Operation Type
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3">
+                <div class="mb-2">
+                    <label for="newOpNameInput" class="form-label small fw-bold text-dark mb-1">Operation Name:</label>
+                    <input type="text" id="newOpNameInput" class="form-control form-control-sm font-monospace text-uppercase" placeholder="e.g. BEFTN, RTGS, MFS">
+                </div>
+                <div>
+                    <label for="newOpCopySelect" class="form-label small fw-bold text-dark mb-1">Copy Rules From:</label>
+                    <select id="newOpCopySelect" class="form-select form-select-sm">
+                        <option value="FTR">FTR</option>
+                        <option value="CHQ">CHQ</option>
+                        <option value="CASH">CASH</option>
+                        <option value="CARD">CARD</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-3">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm fw-bold" onclick="submitNewOperationType()">Add</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Payment Rules Version History -->
+<div class="modal fade payment-rules-scope rs-history-modal" id="rulesVersionHistoryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-white border-bottom py-3 px-4">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="rs-modal-icon rs-history-icon"><i class="fa-solid fa-clock-rotate-left"></i></span>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0" id="rulesVersionHistoryTitle">Version History</h5>
+                        <span class="text-muted small">Every save, import, restore, and reset is snapshotted. Preview changes before restoring.</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="rs-version-toolbar">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="rs-version-count-label"><i class="fa-solid fa-database me-1"></i><span id="rulesVersionModalCount">0</span> saved snapshots</span>
+                        <span class="badge bg-light text-secondary border">Newest first</span>
+                    </div>
+                    <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" id="btnRefreshRulesVersions" onclick="loadRulesVersionHistory()">
+                        <i class="fa-solid fa-rotate me-1"></i> Refresh
+                    </button>
+                </div>
+                <div id="rulesVersionHistoryList" class="rs-version-list" aria-live="polite">
+                    <div class="rs-version-empty"><i class="fa-solid fa-spinner fa-spin me-2"></i>Loading version history...</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between flex-wrap gap-2">
+                <span class="rs-subtitle"><i class="fa-solid fa-shield-halved me-1"></i>Snapshots are stored beside the active payment rules file (latest 50 kept).</span>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: Payment Rules Diff Preview (version restore + import preview) -->
+<div class="modal fade payment-rules-scope rs-diff-modal" id="rulesDiffModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-white border-bottom py-3 px-4">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="rs-modal-icon rs-diff-icon"><i class="fa-solid fa-code-compare"></i></span>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0" id="rulesDiffModalTitle">Review rule changes</h5>
+                        <span class="text-muted small" id="rulesDiffModalSubtitle">Compare the current saved rules with the proposed rules.</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div id="rulesDiffSummary" class="rs-diff-summary"></div>
+                <div id="rulesDiffBody" class="rs-diff-body" aria-live="polite">
+                    <div class="rs-version-empty"><i class="fa-solid fa-spinner fa-spin me-2"></i>Preparing diff preview...</div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between flex-wrap gap-2">
+                <span class="rs-subtitle" id="rulesDiffFootnote">Nothing is changed until you apply this preview.</span>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-sm px-3 fw-bold d-none" id="rulesDiffApplyBtn" onclick="applyRulesDiffAction()">
+                        <i class="fa-solid fa-check me-1"></i><span id="rulesDiffApplyLabel">Apply changes</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: IR-Style Payment Rule Editor (IF Conditions -> THEN Excel Output) -->
+<div class="modal fade payment-rules-scope rs-builder-modal" id="paymentRuleEditorModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-white border-bottom py-3 px-4">
+                <div class="d-flex align-items-center gap-3">
+                    <span class="rs-builder-icon"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0" id="payRuleModalTitle">Create Payment Rule</h5>
+                        <span class="text-muted small">When the IF conditions match, the THEN formulas replace the operation defaults.</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <input type="hidden" id="editPayRuleId">
+
+                <!-- 1. Rule details -->
+                <section class="rs-builder-step">
+                    <div class="rs-builder-step-head">
+                        <div class="rs-builder-step-title"><span class="rs-builder-step-num">1</span> Rule details</div>
+                        <span class="rs-builder-step-hint">Name the rule and choose where it applies.</span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="editPayRuleTitle">Rule title</label>
+                            <input type="text" id="editPayRuleTitle" class="form-control form-control-sm" placeholder="e.g. EBL Bank VLOOKUP Remarks" oninput="onPayRuleBuilderFieldChange()">
+                        </div>
+                        <div class="col-6 col-md-3">
+                            <label class="form-label" for="editPayRuleOp">Operation type</label>
+                            <select id="editPayRuleOp" class="form-select form-select-sm fw-bold" onchange="onPayRuleBuilderFieldChange()">
+                                <option value="ALL">ALL Operations</option>
+                                {% for op in operation_types %}
+                                <option value="{{ op.upper() }}">{{ op }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-6 col-md-3 d-flex align-items-end">
+                            <div class="form-check form-switch mb-1">
+                                <input class="form-check-input" type="checkbox" id="editPayRuleActive" checked onchange="onPayRuleBuilderFieldChange()">
+                                <label class="form-check-label small fw-bold text-dark" for="editPayRuleActive">Active rule</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-2">
+                        <label class="form-label" for="editPayRuleDesc">Description <span class="fw-normal text-muted">(optional)</span></label>
+                        <input type="text" id="editPayRuleDesc" class="form-control form-control-sm" placeholder="Short description of when this rule applies..." oninput="onPayRuleBuilderFieldChange()">
+                    </div>
+                </section>
+
+                <!-- 2. IF conditions -->
+                <section class="rs-builder-step">
+                    <div class="rs-builder-step-head">
+                        <div class="rs-builder-step-title"><span class="rs-builder-step-num">2</span> IF conditions</div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <select id="editPayRuleLogic" class="form-select form-select-sm fw-bold" style="width: auto;" onchange="onPayRuleBuilderFieldChange()" aria-label="Condition match logic">
+                                <option value="AND">Match ALL (AND)</option>
+                                <option value="OR">Match ANY (OR)</option>
+                            </select>
+                            <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="addPayRuleFilterRow()">
+                                <i class="fa-solid fa-plus me-1"></i> Add condition
+                            </button>
+                        </div>
+                    </div>
+                    <div id="payRuleFiltersList" class="d-flex flex-column"></div>
+                    <div class="rs-builder-step-hint mt-2">
+                        <i class="fa-solid fa-circle-info me-1"></i>
+                        AND requires every condition to match; OR requires at least one. With no conditions, this rule matches every row for its selected operation. Sample-row checks update as you edit.
+                    </div>
+                </section>
+
+                <!-- 3. THEN outputs -->
+                <section class="rs-builder-step mb-0">
+                    <div class="rs-builder-step-head">
+                        <div class="rs-builder-step-title"><span class="rs-builder-step-num">3</span> THEN output formulas</div>
+                        <span class="rs-builder-step-hint">Leave a field blank to keep the operation default.</span>
+                    </div>
+                    <div class="rs-token-palette" id="payRuleTokenPalette" aria-label="Formula field tokens"></div>
+                    <div class="row g-2">
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="editPayRuleRemarks">Remarks formula</label>
+                            <input type="text" id="editPayRuleRemarks" class="form-control form-control-sm font-monospace" placeholder='=VLOOKUP(E, A:B, 2, FALSE) & "_" & C' onfocus="payRuleActiveActionInput = this" oninput="onPayRuleBuilderFieldChange()">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="editPayRuleReason">Reason code formula</label>
+                            <input type="text" id="editPayRuleReason" class="form-control form-control-sm font-monospace" placeholder="BDT{AMOUNT}" onfocus="payRuleActiveActionInput = this" oninput="onPayRuleBuilderFieldChange()">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="editPayRuleCheck">Check number formula</label>
+                            <input type="text" id="editPayRuleCheck" class="form-control form-control-sm font-monospace" placeholder="{CHQ_NO}" onfocus="payRuleActiveActionInput = this" oninput="onPayRuleBuilderFieldChange()">
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="editPayRuleCardType">Card type</label>
+                            <input type="text" id="editPayRuleCardType" class="form-control form-control-sm font-monospace" placeholder="CHECK" onfocus="payRuleActiveActionInput = this" oninput="onPayRuleBuilderFieldChange()">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Human-readable summary -->
+                <div class="rs-builder-summary mt-3" id="payRuleBuilderSummary" aria-live="polite"></div>
+
+                <!-- Live test result -->
+                <div id="payRuleTestResult" class="rs-test-result mt-3 d-none" role="status" aria-live="polite"></div>
+            </div>
+
+            <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between flex-wrap gap-2">
+                <span class="rs-subtitle d-none d-md-inline">Nothing changes until you press Save rule.</span>
+                <div class="d-flex gap-2 flex-wrap">
+                    <button type="button" class="btn btn-outline-dark btn-sm fw-semibold" onclick="testPaymentRuleInModal()">
+                        <i class="fa-solid fa-flask me-1"></i> Test against sample row
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-sm px-4 fw-bold" onclick="savePaymentCondRuleFromModal()">
+                        <i class="fa-solid fa-check me-1"></i> Save rule
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.PAYMENT_TEMPLATE_FORMATS = {{ template_formats | tojson | safe }};
+window.PAYMENT_DATABASE_FIELDS = {{ database_fields | tojson | safe }};
+window.PAYMENT_DATABASE_HEADERS = {{ database_headers | tojson | safe }};
+window.PAYMENT_FORMAT_SOURCE_FIELDS = {{ format_source_fields | tojson | safe }};
+window.PAYMENT_RULE_OPERATORS = {{ payment_rule_operators | tojson | safe }};
+window.PAYMENT_API = {
+    search: "{{ url_for('payment.search_payment_database') }}",
+    templateFormat: "{{ url_for('payment.download_template_format', op_type='') }}",
+    parseBreakdown: "{{ url_for('payment.parse_breakdown') }}",
+    generateBatch: "{{ url_for('payment.generate_payment_batch') }}",
+    downloadProcessed: "{{ url_for('payment.download_processed_file', filename='') }}"
+};
+</script>
+<script src="{{ url_for('static', filename='js/payment_shared.js') }}?v=20261221c"></script>
+<script src="{{ url_for('static', filename='js/payment_rules_history.js') }}?v=20261221c"></script>
+<script src="{{ url_for('static', filename='js/payment_dashboard.js') }}?v=20261221c"></script>
+{% endblock %}

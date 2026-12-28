@@ -1,0 +1,407 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Update &bull; Operations Automation{% endblock %}
+
+{% block extra_head %}
+<link href="{{ url_for('static', filename='css/payment_dashboard.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 payment-update-scope" style="max-width: 1400px; margin: 0 auto;">
+
+    <!-- Page Header -->
+    <div class="portal-page-header">
+        <div>
+            <div class="portal-breadcrumb">
+                <span>Payment Operations</span>
+                <i class="fa-solid fa-chevron-right"></i>
+                <span>Payment Update</span>
+            </div>
+            <h1><i class="fa-solid fa-bolt text-danger me-2"></i>Payment Update</h1>
+        </div>
+        <div class="portal-header-actions">
+            <div class="btn-group" role="group" aria-label="Excel download style">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="fa-solid fa-file-excel me-1"></i>
+                    <span id="paymentDownloadStyleLabel">Excel: Colored</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li><button class="dropdown-item" type="button" onclick="setPaymentDownloadStyle('plain')">Excel without design</button></li>
+                    <li><button class="dropdown-item" type="button" onclick="setPaymentDownloadStyle('colored')">Excel with colors</button></li>
+                </ul>
+            </div>
+            <a href="{{ url_for('payment.payment_database') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold">
+                <i class="fa-solid fa-database me-1"></i>
+                {% if db_meta.exists %}
+                    Database ({{ "{:,}".format(db_meta.total_records or 0) }})
+                {% else %}
+                    Upload Database
+                {% endif %}
+            </a>
+            <a href="{{ url_for('payment.payment_rules_studio') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold">
+                <i class="fa-solid fa-sliders me-1"></i> Rules Studio
+            </a>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PAYMENT UPDATE WORKSPACE                                              -->
+    <!-- ===================================================================== -->
+    <div id="panelPaymentUpdate">
+
+        <!-- 1. Amount Search Bar -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4 pu-search-card">
+            <div class="card-body p-4 bg-white border rounded-3 pu-search-body">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <label for="amountSearchInput" class="fw-bold text-dark small mb-0">
+                        <i class="fa-solid fa-magnifying-glass text-danger me-1"></i> Search by Amount:
+                    </label>
+                </div>
+
+                <div class="input-group input-group-lg">
+                    <span class="input-group-text bg-light text-dark fw-bold metric-mono">BDT</span>
+                    <input type="text" id="amountSearchInput" class="form-control fw-bold metric-mono" placeholder="Enter amount..." onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229) performAmountSearch()" autocomplete="off">
+                    <button class="btn btn-outline-secondary" type="button" onclick="clearAmountSearch()" title="Clear">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                    <button class="btn btn-danger px-4 fw-bold" type="button" onclick="performAmountSearch()">
+                        Search
+                    </button>
+                </div>
+                <div id="paymentSearchStatus" class="small mt-2" role="status" aria-live="polite"></div>
+            </div>
+        </div>
+
+        <!-- Alert when record is not found -->
+        <div id="noRecordAlert" class="alert alert-warning border-0 shadow-sm rounded-3 py-3 px-4 mb-4 d-none">
+            <div class="d-flex align-items-center">
+                <i class="fa-solid fa-circle-exclamation text-warning me-3 fs-4"></i>
+                <div>
+                    <span class="fw-bold text-dark" id="noRecordTitle">Record Not Found</span>
+                    <div class="small text-muted" id="noRecordMessage">No payment record found matching this amount in the Master Database.</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Prominent Matched Database Row Card -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4 d-none pu-voucher-card" id="activeVoucherCard">
+            <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between flex-wrap gap-2 pu-voucher-head">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-danger text-white px-2 py-1 fw-bold" style="font-size: 0.75rem;">
+                        <i class="fa-solid fa-check me-1"></i> ACTIVE MATCHED ROW
+                    </span>
+                    <h5 class="fw-bold text-dark mb-0" id="cardCompName">&mdash;</h5>
+                </div>
+                <div class="d-flex align-items-center gap-3 flex-wrap">
+                    <div class="text-end">
+                        <div class="text-muted small fw-semibold">TARGET AMOUNT</div>
+                        <div class="fs-5 fw-bold metric-mono text-danger" id="cardTargetAmt">&mdash;</div>
+                    </div>
+                    <div class="text-end">
+                        <div class="text-muted small fw-semibold">DETECTED FORMAT</div>
+                        <span class="badge bg-danger text-white px-2 py-1 fw-bold" id="cardFormatBadge">&mdash;</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-4 bg-white pu-voucher-body">
+
+                <!-- Complete Matched Database Record Information Table -->
+                <div class="card border rounded-2 mb-4 overflow-hidden shadow-none pu-record-panel">
+                    <div class="card-header bg-light py-2 px-3 border-bottom d-flex align-items-center justify-content-between pu-record-head">
+                        <span class="fw-bold small text-dark">
+                            <i class="fa-solid fa-circle-info text-danger me-1"></i> Matched Database Record Information
+                        </span>
+                        <span class="badge bg-white text-secondary border small">Master Database Row</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm mb-0 align-middle pu-record-table" style="font-size: 0.82rem;">
+                                <tbody>
+                                    <tr>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap" style="width: 18%;">Company Name</td>
+                                        <td class="fw-bold text-dark" style="width: 32%;" id="dbFieldCompany">&mdash;</td>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap" style="width: 18%;">CHQ Amount</td>
+                                        <td class="fw-bold text-danger metric-mono" style="width: 32%;" id="dbFieldAmount">&mdash;</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">A.C NO (Master Acct)</td>
+                                        <td class="font-monospace fw-bold" id="dbFieldAccNo">&mdash;</td>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">CHQ / Instrument #</td>
+                                        <td class="font-monospace fw-bold" id="dbFieldChqNo">&mdash;</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Payment Type</td>
+                                        <td id="dbFieldPaymentType">&mdash;</td>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Source / WIC</td>
+                                        <td id="dbFieldWic">&mdash;</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Issue Bank</td>
+                                        <td id="dbFieldIssueBank">&mdash;</td>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Deposited Bank</td>
+                                        <td id="dbFieldDepositBank">&mdash;</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Receiving Date</td>
+                                        <td class="font-monospace" id="dbFieldReceivingDate">&mdash;</td>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">CQ / Instrument Date</td>
+                                        <td class="font-monospace" id="dbFieldCqDate">&mdash;</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Deposited Date</td>
+                                        <td class="font-monospace" id="dbFieldDepositedDate">&mdash;</td>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Cleared Date</td>
+                                        <td class="font-monospace text-muted" id="dbFieldClearedDate">N/A</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Posting Date</td>
+                                        <td class="font-monospace text-muted" id="dbFieldPostingDate">N/A</td>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Posting Status</td>
+                                        <td id="dbFieldPostingStatus"><span class="badge bg-warning-subtle text-warning border border-warning-subtle" id="cardStatusBadge">PENDING</span></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Breakdown Received</td>
+                                        <td id="dbFieldBreakdownRec">&mdash;</td>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">AIT / Tax Deduction</td>
+                                        <td id="dbFieldAitTax">&mdash;</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Update Amount</td>
+                                        <td class="font-monospace text-muted" id="dbFieldUpdateAmount">N/A</td>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Payment Updated By</td>
+                                        <td class="text-muted" id="dbFieldUpdatedBy">N/A</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="bg-light fw-bold text-secondary text-nowrap">Remarks</td>
+                                        <td colspan="3" class="text-muted" id="dbFieldRemarks">N/A</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Primary Action Row -->
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 pt-2 pu-voucher-actions">
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" onclick="downloadCurrentFormatTemplate()">
+                            <i class="fa-solid fa-download me-1"></i> Format Template
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" onclick="refreshCurrentVoucher()">
+                            <i class="fa-solid fa-rotate me-1"></i> Refresh
+                        </button>
+                    </div>
+
+                    <button type="button" class="btn btn-success btn-lg px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2 pu-cta" onclick="openBreakdownModalDirect()">
+                        <i class="fa-solid fa-bolt"></i>
+                        <span>Upload Breakdown &amp; Process File</span>
+                        <i class="fa-solid fa-arrow-right ms-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Matching Results Table -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4 pu-results-card" id="matchingResultsCard">
+            <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between pu-results-head">
+                <span class="fw-bold small text-dark">
+                    <i class="fa-solid fa-table-list text-danger me-1"></i> Database Matches (<span id="resultsCount">0</span> records)
+                </span>
+                <span class="text-muted small" style="font-size: 0.72rem;">Select the correct voucher before processing</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0 pu-results-table" style="font-size: 0.82rem;">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Company / Account Name</th>
+                            <th>Master Account #</th>
+                            <th>Instrument / CHQ #</th>
+                            <th>Target Amount (BDT)</th>
+                            <th>Issue &rarr; Deposit Bank</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="resultsTableBody">
+                        <tr>
+                            <td colspan="7" class="p-0">
+                                <div class="portal-empty-state py-4">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <h6>Search Master Database</h6>
+                                    <p>Enter an amount above to find matching payment vouchers.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- BREAKDOWN PROCESSING POPUP MODAL -->
+<div class="modal fade payment-update-scope pu-modal" id="breakdownDirectModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-white border-bottom p-3">
+                <div>
+                    <h5 class="modal-title fw-bold text-dark mb-0">
+                        <i class="fa-solid fa-bolt text-danger me-2"></i>Breakdown Upload &amp; Reconciliation
+                    </h5>
+                    <span class="text-muted small" id="modalVoucherSubtitle">&mdash;</span>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <ol class="pu-workflow-steps" aria-label="Breakdown processing steps">
+                <li id="breakdownStepUpload" aria-current="step"><span>1</span> Upload</li>
+                <li id="breakdownStepMapping"><span>2</span> Map columns</li>
+                <li id="breakdownStepReview"><span>3</span> Review rows</li>
+                <li id="breakdownStepReconcile"><span>4</span> Reconcile &amp; export</li>
+            </ol>
+
+            <div class="modal-body p-4">
+                <div class="d-flex align-items-center justify-content-between mb-3 p-2 bg-light rounded-2 border flex-wrap gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="small fw-bold text-dark">Operation Format:</span>
+                        <select id="modalOpFormat" class="form-select form-select-sm fw-bold border-secondary text-danger" style="width: 140px;" onchange="handleModalFormatChange(this.value)">
+                            <option value="FTR">FTR Format</option>
+                            <option value="CHQ">CHQ Format</option>
+                            <option value="Cash">Cash Format</option>
+                            <option value="Card">Card Format</option>
+                        </select>
+                    </div>
+                    <div class="text-muted small">
+                        Posting Date: <span class="font-monospace fw-bold text-dark" id="modalCheckDateDisplay">&mdash;</span>
+                    </div>
+                </div>
+
+                <input type="file" id="modalFileInput" class="visually-hidden" accept=".xlsx,.xls,.csv" aria-hidden="true" tabindex="-1" onchange="handleModalFileSelect(this.files)">
+                <button type="button" class="minimal-dropzone mb-3 w-100" id="modalDropzone" onclick="document.getElementById('modalFileInput').click()" ondragover="modalDragOver(event)" ondragleave="modalDragLeave(event)" ondrop="modalDrop(event)">
+                    <i class="fa-solid fa-cloud-arrow-up text-danger fs-3 mb-2" aria-hidden="true"></i>
+                    <span class="fw-bold text-dark mb-1 d-block">Drag &amp; Drop Breakdown Spreadsheet (.xlsx, .csv) Here</span>
+                    <span class="text-muted small d-block">or activate to browse your computer &bull; MSISDN &amp; Amount columns</span>
+                </button>
+
+                <div id="breakdownColumnMapping" class="d-none mb-3 p-3 border rounded-2 bg-light">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div>
+                            <div class="fw-bold text-dark small"><i class="fa-solid fa-table-columns text-danger me-1"></i> Breakdown Column Mapping</div>
+                            <div class="text-muted" style="font-size: 0.72rem;">Select the spreadsheet column for each required value.</div>
+                        </div>
+                        <button type="button" class="btn btn-outline-danger btn-sm fw-semibold" onclick="applyBreakdownColumnMapping()">
+                            <i class="fa-solid fa-check me-1"></i> Apply Mapping
+                        </button>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label small fw-bold mb-1">MSISDN Column</label>
+                            <select id="breakdownMapMsisdn" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label small fw-bold mb-1">Payment Amount Column</label>
+                            <select id="breakdownMapAmount" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label small fw-bold mb-1">Account Number Column</label>
+                            <select id="breakdownMapAccount" class="form-select form-select-sm"></select>
+                        </div>
+                        <div class="col-12 col-md-6 col-lg-3">
+                            <label class="form-label small fw-bold mb-1">Remarks Column</label>
+                            <select id="breakdownMapRemarks" class="form-select form-select-sm"></select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <button type="button" class="btn btn-link btn-sm text-secondary text-decoration-none p-0" onclick="toggleModalPasteWrap()">
+                        <i class="fa-solid fa-paste me-1"></i> Paste Excel cells instead
+                    </button>
+                    <span class="text-muted small fw-semibold" id="modalLoadedRowsCount">0 rows</span>
+                </div>
+
+                <div id="modalPasteWrap" class="d-none mb-3">
+                    <textarea id="modalPasteInput" class="form-control font-monospace" rows="3" placeholder="Paste copied Excel rows here (MSISDN &amp; Amount)..."></textarea>
+                    <div class="mt-2 text-end">
+                        <button type="button" class="btn btn-dark btn-sm fw-bold px-3" onclick="parseModalPasted()">Parse Copied Cells</button>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-2 border mb-3 bg-light" id="reconcileBanner">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div>
+                            <span class="text-muted small">TARGET:</span>
+                            <strong class="metric-mono text-dark ms-1" id="modalTargetDisplay">BDT 0.00</strong>
+                        </div>
+                        <div>
+                            <span class="text-muted small">BREAKDOWN TOTAL:</span>
+                            <strong class="metric-mono text-primary ms-1" id="modalBreakdownDisplay">BDT 0.00</strong>
+                        </div>
+                        <div>
+                            <span class="badge bg-secondary text-white py-1 px-2" id="modalStatusPill">Awaiting File</span>
+                        </div>
+                    </div>
+                </div>
+                <div id="varianceBlockMessage" class="alert alert-danger py-2 px-3 small d-none" role="alert" aria-live="assertive"></div>
+
+                <div class="border rounded-2 mb-2" style="max-height: 250px; overflow-y: auto;" id="modalTableContainer">
+                    <table class="table table-sm table-hover mb-0" style="font-size: 0.8rem;">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th style="width: 35px;" class="text-center">#</th>
+                                <th style="width: 170px;">MSISDN</th>
+                                <th style="width: 140px;" class="text-end">Amount (BDT)</th>
+                                <th>Remarks</th>
+                                <th style="width: 45px;" class="text-center">Del</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modalTableBody">
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-muted">
+                                    No breakdown file uploaded yet. Drop an Excel file above, paste cells, or click "+ Add Row".
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex align-items-center justify-content-between pt-1">
+                    <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" onclick="addNewBreakdownRow()">
+                        <i class="fa-solid fa-plus me-1"></i> Add Row
+                    </button>
+                    <span class="text-muted small" style="font-size: 0.72rem;">Editing amounts updates variance math in real time</span>
+                </div>
+            </div>
+
+            <div class="modal-footer p-3 bg-light d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Close</button>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <div id="breakdownPaymentColumnWrap" class="d-none d-flex align-items-center gap-2">
+                        <label for="breakdownPaymentColumn" class="form-label mb-0 small fw-bold text-dark text-nowrap">
+                            <i class="fa-solid fa-money-check-dollar text-success me-1"></i>Payment Column for Download:
+                        </label>
+                        <select id="breakdownPaymentColumn" class="form-select form-select-sm" style="min-width: 190px;" onchange="handleExportPaymentColumnChange(this.value)"></select>
+                    </div>
+                    <button type="button" class="btn btn-success fw-bold px-4 shadow-sm" id="btnModalProcess" onclick="executeGenerationDirect()">
+                        <i class="fa-solid fa-bolt me-1"></i> Process &amp; Download Excel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.PAYMENT_API = {
+    search: "{{ url_for('payment.search_payment_database') }}",
+    templateFormat: "{{ url_for('payment.download_template_format', op_type='') }}",
+    parseBreakdown: "{{ url_for('payment.parse_breakdown') }}",
+    generateBatch: "{{ url_for('payment.generate_payment_batch') }}",
+    downloadProcessed: "{{ url_for('payment.download_processed_file', filename='') }}"
+};
+</script>
+<script src="{{ url_for('static', filename='js/payment_shared.js') }}"></script>
+<script src="{{ url_for('static', filename='js/payment_dashboard_update.js') }}"></script>
+{% endblock %}

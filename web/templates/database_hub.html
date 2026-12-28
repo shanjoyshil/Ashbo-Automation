@@ -1,0 +1,403 @@
+{% extends "base.html" %}
+
+{% block title %}Operations Database &bull; Operations Automation{% endblock %}
+
+{% block extra_head %}
+<link href="{{ url_for('static', filename='css/database_hub.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header Area -->
+    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-3 pb-3 border-bottom">
+        <div class="d-flex align-items-center gap-3">
+            <div style="width: 44px; height: 44px; border-radius: 10px; background: #eef2ff; color: #4338ca; display: flex; align-items: center; justify-content: center; font-size: 1.25rem;">
+                <i class="fa-solid fa-database"></i>
+            </div>
+            <div>
+                <h1 class="h5 fw-bold text-dark mb-0">Operations Database Hub</h1>
+            </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <form action="{{ url_for('database.re_merge_database') }}" method="POST" style="margin: 0;">
+                <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold shadow-sm" title="Re-consolidate all uploaded sources into Database.xlsx" aria-label="Re-consolidate all uploaded sources into Database.xlsx">
+                    <i class="fa-solid fa-arrows-rotate me-1"></i> Re-Merge Database
+                </button>
+            </form>
+            <a href="{{ url_for('database.download_database') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" title="Download consolidated Database.xlsx" aria-label="Download consolidated Database.xlsx">
+                <i class="fa-solid fa-download me-1"></i> Download .xlsx
+            </a>
+            <a href="{{ url_for('ir_unbill.ir_unbill') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" title="Go to IR Unbill Processing Workspace" aria-label="Go to IR Unbill Processing Workspace">
+                <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> IR Unbill
+            </a>
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- MASTER DATABASE HUB & REPOSITORY                                     -->
+    <!-- ==================================================================== -->
+    <div id="panelDbHub">
+        <!-- Quick Stats Overview -->
+        <div class="row g-3 mb-4">
+            <div class="col-12 col-md-3">
+                <div class="db-stat-card">
+                    <div class="db-stat-icon" style="background: #ecfdf5; color: #059669;">
+                        <i class="fa-solid fa-users-viewfinder"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold">Master Subscribers</div>
+                        <div class="fs-5 fw-bold text-dark" id="statTotalSubscribers">{{ "{:,}".format(total_records) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-3">
+                <div class="db-stat-card">
+                    <div class="db-stat-icon" style="background: #fee2e2; color: #dc2626;">
+                        <i class="fa-solid fa-tower-cell"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold">Robi Roaming</div>
+                        <div class="fs-5 fw-bold text-dark">{{ "{:,}".format(robi_count) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-3">
+                <div class="db-stat-card">
+                    <div class="db-stat-icon" style="background: #fef3c7; color: #d97706;">
+                        <i class="fa-solid fa-sim-card"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold">Airtel IR Local Info</div>
+                        <div class="fs-5 fw-bold text-dark">{{ "{:,}".format(airtel_count) }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-md-3">
+                <div class="db-stat-card">
+                    <div class="db-stat-icon" style="background: #e0f2fe; color: #0284c7;">
+                        <i class="fa-solid fa-money-bill-transfer"></i>
+                    </div>
+                    <div>
+                        <div class="text-muted small fw-semibold">Local Auto Debit</div>
+                        <div class="fs-5 fw-bold text-dark">{{ "{:,}".format(autodebit_count) }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Sync Alert with IR Unbill -->
+        <div class="d-flex align-items-center justify-content-between p-2 px-3 mb-4 bg-white border rounded-2" style="border-color: var(--border-color) !important;">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 small fw-semibold">
+                    <i class="fa-solid fa-circle-check me-1"></i> Auto-Sync Active
+                </span>
+                <span class="small text-muted">
+                    Consolidated <code>Database.xlsx</code> automatically syncs with IR Unbill.
+                </span>
+            </div>
+            <span class="badge bg-light text-secondary border small">Central Repository</span>
+        </div>
+
+        <!-- Database Password Management Card -->
+        <div class="card border-0 shadow-sm rounded-3 mb-4" style="background: #ffffff; border: 1px solid #e2e8f0;">
+            <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 32px; height: 32px; border-radius: 6px; background: #fef3c7; color: #b45309; display: flex; align-items: center; justify-content: center; font-size: 0.95rem;">
+                        <i class="fa-solid fa-key"></i>
+                    </div>
+                    <div>
+                        <h6 class="fw-bold text-dark mb-0">Database File Passwords &amp; Decryption</h6>
+                        <span class="text-muted small" style="font-size: 0.72rem;">Required for encrypted Robi and Airtel database workbooks</span>
+                    </div>
+                </div>
+                <span class="badge bg-light text-secondary border small px-2 py-1">Auto-applied during upload</span>
+            </div>
+            <div class="card-body p-3">
+                <div class="row g-3">
+                    <!-- Robi Password -->
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-semibold text-dark mb-1">
+                            <span class="badge badge-robi me-1">Robi</span> Database Password:
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input type="password" id="dbPwdRobi" class="form-control" placeholder="Enter Robi Excel password..." value="{{ excel_passwords.robi or '' }}" aria-label="Enter Robi Excel password...">
+                            <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('dbPwdRobi', this)" title="Show/Hide" aria-label="Show/Hide">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                            <button class="btn btn-primary fw-semibold" type="button" onclick="saveDatabaseBrandPassword('robi', 'dbPwdRobi')">
+                                <i class="fa-solid fa-save me-1"></i> Save
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Airtel Password -->
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-semibold text-dark mb-1">
+                            <span class="badge badge-airtel me-1">Airtel</span> Database Password:
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input type="password" id="dbPwdAirtel" class="form-control" placeholder="Enter Airtel Excel password..." value="{{ excel_passwords.airtel or '' }}" aria-label="Enter Airtel Excel password...">
+                            <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('dbPwdAirtel', this)" title="Show/Hide" aria-label="Show/Hide">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                            <button class="btn btn-primary fw-semibold" type="button" onclick="saveDatabaseBrandPassword('airtel', 'dbPwdAirtel')">
+                                <i class="fa-solid fa-save me-1"></i> Save
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Master / General Password -->
+                    <div class="col-12 col-md-4">
+                        <label class="form-label small fw-semibold text-dark mb-1">
+                            <span class="badge bg-secondary text-white me-1">Master</span> General File Password:
+                        </label>
+                        <div class="input-group input-group-sm">
+                            <input type="password" id="dbPwdMaster" class="form-control" placeholder="Enter general password..." value="{{ excel_password or '' }}" aria-label="Enter general password...">
+                            <button class="btn btn-outline-secondary" type="button" onclick="togglePasswordVisibility('dbPwdMaster', this)" title="Show/Hide" aria-label="Show/Hide">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                            <button class="btn btn-outline-primary fw-semibold" type="button" onclick="saveDatabaseMasterPassword('dbPwdMaster')">
+                                <i class="fa-solid fa-save me-1"></i> Save
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3 Core Database Upload Cards -->
+        <div class="row g-3 mb-4">
+            <!-- 1. Robi Database -->
+            <div class="col-12 col-lg-4">
+                <div class="source-upload-card">
+                    <div>
+                        <div class="source-card-header mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="source-brand-badge badge-robi">Robi</span>
+                                <span class="fw-bold text-dark small">Roaming Subscribers</span>
+                            </div>
+                            {% if robi_meta %}
+                            <span class="source-status-pill status-ready">
+                                <i class="fa-solid fa-circle-check"></i> Ready
+                            </span>
+                            {% else %}
+                            <span class="source-status-pill status-missing">
+                                <i class="fa-regular fa-circle"></i> Pending
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        {% if robi_meta %}
+                        <div class="p-2 mb-3 bg-light rounded border" style="font-size: 0.74rem;">
+                            <div class="fw-semibold text-truncate" title="{{ robi_meta.original_filename }}">
+                                <i class="fa-solid fa-file-excel text-success me-1"></i> {{ robi_meta.original_filename }}
+                            </div>
+                            <div class="text-muted mt-1">
+                                {{ robi_meta.size_formatted }} &bull; {{ robi_meta.uploaded_at }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <form action="{{ url_for('database.upload_database_source', slot_key='roaming_subscribers') }}" method="POST" enctype="multipart/form-data">
+                            <div class="input-group input-group-sm mb-2">
+                                <input type="file" name="file" class="form-control" accept=".xlsx,.xls,.csv" required>
+                                <button type="submit" class="btn btn-outline-secondary fw-semibold">
+                                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload
+                                </button>
+                            </div>
+                        </form>
+                        {% if robi_meta %}
+                        <form action="{{ url_for('database.delete_database_source', slot_key='roaming_subscribers') }}" method="POST" data-confirm="Remove Robi source file?">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.72rem;">
+                                <i class="fa-regular fa-trash-can me-1"></i> Remove Robi file
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. Airtel Database -->
+            <div class="col-12 col-lg-4">
+                <div class="source-upload-card">
+                    <div>
+                        <div class="source-card-header mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="source-brand-badge badge-airtel">Airtel</span>
+                                <span class="fw-bold text-dark small">Airtel IR Local Info</span>
+                            </div>
+                            {% if airtel_meta %}
+                            <span class="source-status-pill status-ready">
+                                <i class="fa-solid fa-circle-check"></i> Ready
+                            </span>
+                            {% else %}
+                            <span class="source-status-pill status-missing">
+                                <i class="fa-regular fa-circle"></i> Pending
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        {% if airtel_meta %}
+                        <div class="p-2 mb-3 bg-light rounded border" style="font-size: 0.74rem;">
+                            <div class="fw-semibold text-truncate" title="{{ airtel_meta.original_filename }}">
+                                <i class="fa-solid fa-file-excel text-success me-1"></i> {{ airtel_meta.original_filename }}
+                            </div>
+                            <div class="text-muted mt-1">
+                                {{ airtel_meta.size_formatted }} &bull; {{ airtel_meta.uploaded_at }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <form action="{{ url_for('database.upload_database_source', slot_key='airtel_roaming') }}" method="POST" enctype="multipart/form-data">
+                            <div class="input-group input-group-sm mb-2">
+                                <input type="file" name="file" class="form-control" accept=".xlsx,.xls,.csv" required>
+                                <button type="submit" class="btn btn-outline-secondary fw-semibold">
+                                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload
+                                </button>
+                            </div>
+                        </form>
+                        {% if airtel_meta %}
+                        <form action="{{ url_for('database.delete_database_source', slot_key='airtel_roaming') }}" method="POST" data-confirm="Remove Airtel source file?">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.72rem;">
+                                <i class="fa-regular fa-trash-can me-1"></i> Remove Airtel file
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Local Auto Debit Database -->
+            <div class="col-12 col-lg-4">
+                <div class="source-upload-card">
+                    <div>
+                        <div class="source-card-header mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="source-brand-badge badge-autodebit">Auto Debit</span>
+                                <span class="fw-bold text-dark small">Local Auto Debit Database</span>
+                            </div>
+                            {% if autodebit_meta %}
+                            <span class="source-status-pill status-ready">
+                                <i class="fa-solid fa-circle-check"></i> Ready
+                            </span>
+                            {% else %}
+                            <span class="source-status-pill status-missing">
+                                <i class="fa-regular fa-circle"></i> Pending
+                            </span>
+                            {% endif %}
+                        </div>
+
+                        {% if autodebit_meta %}
+                        <div class="p-2 mb-3 bg-light rounded border" style="font-size: 0.74rem;">
+                            <div class="fw-semibold text-truncate" title="{{ autodebit_meta.original_filename }}">
+                                <i class="fa-solid fa-file-excel text-success me-1"></i> {{ autodebit_meta.original_filename }}
+                            </div>
+                            <div class="text-muted mt-1">
+                                {{ autodebit_meta.size_formatted }} &bull; {{ autodebit_meta.uploaded_at }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div>
+                        <form action="{{ url_for('database.upload_database_source', slot_key='local_auto_debit') }}" method="POST" enctype="multipart/form-data">
+                            <div class="input-group input-group-sm mb-2">
+                                <input type="file" name="file" class="form-control" accept=".xlsx,.xls,.csv" required>
+                                <button type="submit" class="btn btn-outline-secondary fw-semibold">
+                                    <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload
+                                </button>
+                            </div>
+                        </form>
+                        {% if autodebit_meta %}
+                        <form action="{{ url_for('database.delete_database_source', slot_key='local_auto_debit') }}" method="POST" data-confirm="Remove Local Auto Debit source file?">
+                            <button type="submit" class="btn btn-link btn-sm text-danger p-0 text-decoration-none" style="font-size: 0.72rem;">
+                                <i class="fa-regular fa-trash-can me-1"></i> Remove Auto Debit file
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Live Search & Preview Section -->
+        <div class="card border-0 shadow-sm rounded-3 overflow-hidden">
+            <div class="card-header bg-white border-bottom p-3">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0" style="font-size: 0.98rem;">
+                            <i class="fa-solid fa-magnifying-glass text-primary me-2"></i>Live Master Database Search &amp; Records Preview
+                        </h5>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2" style="max-width: 380px; width: 100%;">
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                            <input type="text" class="form-control border-start-0" id="dbLiveSearchInput" placeholder="Type MSISDN or Account..." onkeyup="handleDatabaseSearch(event)" aria-label="Type MSISDN or Account...">
+                            <button class="btn btn-primary btn-sm px-3" type="button" onclick="executeDatabaseSearch()">Search</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
+                    <table class="table table-hover mb-0 db-table-preview">
+                        <thead>
+                            <tr>
+                                {% for col in columns %}
+                                <th>{{ col }}</th>
+                                {% endfor %}
+                            </tr>
+                        </thead>
+                        <tbody id="dbPreviewTableBody">
+                            {% if preview_rows %}
+                                {% for r in preview_rows %}
+                                <tr>
+                                    {% for col in columns %}
+                                    <td>
+                                        {% if col == 'Brand' %}
+                                            {% if r.get('Brand') == 'Robi' %}
+                                            <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Robi</span>
+                                            {% elif r.get('Brand') == 'Airtel' %}
+                                            <span class="badge bg-warning-subtle text-dark border border-warning-subtle">Airtel</span>
+                                            {% else %}
+                                            <span class="badge bg-info-subtle text-info border border-info-subtle">{{ r.get('Brand', 'Auto Debit') }}</span>
+                                            {% endif %}
+                                        {% else %}
+                                            {{ r.get(col, '') }}
+                                        {% endif %}
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="{{ columns|length }}" class="text-center py-5 text-muted">
+                                        <i class="fa-solid fa-database fs-3 mb-2 d-block text-secondary"></i>
+                                        No consolidated records available yet. Upload Robi, Airtel or Auto Debit files above.
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- IR Status is now rendered by the standalone /ir-status section -->
+</div> <!-- End container-fluid px-0 -->
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/database_hub.js') }}"></script>
+{% endblock %}

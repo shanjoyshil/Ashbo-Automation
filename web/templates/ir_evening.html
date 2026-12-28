@@ -1,0 +1,1120 @@
+{% extends "base.html" %}
+{% set active_team = 'ir' %}
+
+{% block title %}IR Report (Evening) — Robi Operations{% endblock %}
+{% block breadcrumb %}IR Report (Evening){% endblock %}
+
+{% block extra_head %}
+<style>
+    .evening-controls-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1.15rem 1.25rem;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    }
+
+    .kpi-decision-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1rem 1.15rem;
+        cursor: pointer;
+        transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+        height: 100%;
+    }
+    .kpi-decision-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.07);
+        border-color: #cbd5e1;
+    }
+    .kpi-decision-card.active-kpi {
+        border-color: #0f172a;
+        box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.09);
+    }
+
+    .kpi-value {
+        font-size: 1.75rem;
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+    }
+    .kpi-icon-pill {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1rem;
+    }
+
+    .evening-section-card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 14px;
+        overflow: hidden;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+        margin-bottom: 1.35rem;
+    }
+    .evening-section-header {
+        background: #f8fafc;
+        border-bottom: 1px solid #cbd5e1;
+        padding: 0.85rem 1.15rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+
+    .excel-box-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.84rem;
+        margin-bottom: 0;
+    }
+    .excel-box-table thead th {
+        background: #0f172a;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        padding: 0.58rem 0.75rem;
+        border: 1px solid #334155;
+        white-space: nowrap;
+    }
+    .excel-box-table tbody td {
+        padding: 0.52rem 0.75rem;
+        border: 1px solid #cbd5e1;
+        color: #0f172a;
+        vertical-align: middle;
+    }
+    .excel-box-table tbody tr:nth-child(even) {
+        background: #f8fafc;
+    }
+    .excel-box-table tbody tr:hover {
+        background: #eff6ff;
+    }
+    .num-cell {
+        font-variant-numeric: tabular-nums;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .evening-tab-btn {
+        border: 1px solid #cbd5e1;
+        background: #ffffff;
+        color: #475569;
+        font-size: 0.82rem;
+        font-weight: 600;
+        padding: 0.42rem 0.85rem;
+        border-radius: 9px;
+        transition: all 0.15s ease;
+    }
+    .evening-tab-btn.active {
+        background: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
+    }
+    .quick-date-btn.active-date {
+        background: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
+    }
+    .badge-type-postpaid {
+        background: #e0e7ff;
+        color: #3730a3;
+        font-weight: 600;
+    }
+    .badge-type-card {
+        background: #fef3c7;
+        color: #92400e;
+        font-weight: 600;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+        <h4 class="fw-bold text-slate-900 mb-0">
+            <i class="fa-solid fa-envelope-open-text text-danger me-2"></i>IR Report (Evening)
+        </h4>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <button id="openRulesBtn" type="button" class="btn btn-outline-secondary btn-sm" onclick="openEveningRulesModal()">
+            <i class="fa-solid fa-sliders me-1"></i> Trigger Rules
+        </button>
+        <button id="copyAllBtn" type="button" class="btn btn-outline-dark btn-sm d-none" onclick="copyAllSections()">
+            <i class="fa-regular fa-copy me-1"></i>Copy All Sections
+        </button>
+        <a id="downloadExcelBtn" href="#" class="btn btn-success btn-sm disabled" aria-disabled="true">
+            <i class="fa-solid fa-file-excel me-1"></i>Download Excel (.xlsx)
+        </a>
+    </div>
+</div>
+
+<!-- Live Outlook Connection Status Strip -->
+<div id="outlookConnStrip" class="d-flex flex-wrap align-items-center justify-content-between gap-2 px-3 py-2 mb-3 rounded-3 border bg-white shadow-sm small">
+    <div class="d-flex align-items-center gap-2">
+        <span id="connDot" class="rounded-circle d-inline-block bg-secondary" style="width:10px;height:10px;"></span>
+        <span id="connText" class="text-secondary fw-semibold">Checking local Microsoft Outlook connection...</span>
+    </div>
+    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="checkOutlookConnection()">
+        <i class="fa-solid fa-rotate me-1"></i>Check Connection
+    </button>
+</div>
+
+<!-- Controls Bar -->
+<div class="evening-controls-card mb-3">
+    <!-- Preset Quick Date Selectors Bar -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-2 mb-2 border-bottom">
+        <div class="d-flex align-items-center gap-1 flex-wrap">
+            <span class="text-muted small fw-semibold me-1"><i class="fa-regular fa-clock me-1"></i>Date Presets:</span>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-date-btn active-date" onclick="setPreset('today', this)">Today</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 quick-date-btn" onclick="setPreset('yesterday', this)">Yesterday</button>
+        </div>
+    </div>
+
+    <!-- Date/Time Inputs Row -->
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4 col-sm-6">
+            <label for="date_from" class="form-label fw-semibold small text-secondary mb-1">
+                <i class="fa-regular fa-calendar-check text-primary me-1"></i>From Date &amp; Time
+            </label>
+            <input type="datetime-local" id="date_from" name="date_from" class="form-control form-control-sm" value="{{ default_from }}" required>
+        </div>
+        <div class="col-md-4 col-sm-6">
+            <label for="date_to" class="form-label fw-semibold small text-secondary mb-1">
+                <i class="fa-regular fa-calendar-xmark text-primary me-1"></i>To Date &amp; Time
+            </label>
+            <input type="datetime-local" id="date_to" name="date_to" class="form-control form-control-sm" value="{{ default_to }}" required>
+        </div>
+        <div class="col-md-2 col-sm-6">
+            <label for="outlookScope" class="form-label fw-semibold small text-secondary mb-1">Folder Scope</label>
+            <select id="outlookScope" class="form-select form-select-sm">
+                <option value="inbox_sent" selected>Inbox + Sent Items (Fast)</option>
+                <option value="inbox_only">Inbox Only (Fastest)</option>
+                <option value="all_subfolders">Inbox + All Subfolders + Sent</option>
+            </select>
+        </div>
+        <div class="col-md-2 col-sm-6 d-grid">
+            <button id="runEveningBtn" type="button" class="btn btn-danger btn-sm fw-semibold py-2 shadow-sm" onclick="runEveningReport()">
+                <i class="fa-solid fa-play me-1"></i> Run Scan
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Live Scan Progress Card -->
+<div id="scanProgressCard" class="card border-info shadow-sm d-none mb-3">
+    <div class="card-body py-2 px-3">
+        <div class="d-flex align-items-center justify-content-between small mb-1">
+            <span class="fw-bold text-slate-900" id="progressTitle">
+                <i class="fa-solid fa-spinner fa-spin text-info me-1"></i>Connecting to Outlook...
+            </span>
+            <span class="fw-semibold text-primary" id="progressCountText">0 read</span>
+        </div>
+        <div class="progress" style="height: 8px;">
+            <div id="progressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-info" role="progressbar" style="width: 18%;"></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-2 small text-muted" id="progressFolderBadges"></div>
+    </div>
+</div>
+
+<!-- Status / Error Alert -->
+<div id="eveningStatusBox" class="alert d-none py-2 px-3 small mb-3" role="alert"></div>
+
+<!-- KPI Decision Summary Row -->
+<div class="row g-3 mb-3">
+    <div class="col-md-4">
+        <div class="kpi-decision-card" data-tab="prepaid" onclick="switchSectionTab('prepaid', this)">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="small fw-semibold text-uppercase text-secondary">1. Prepaid Activation</span>
+                <span class="kpi-icon-pill bg-success-subtle text-success">
+                    <i class="fa-solid fa-sim-card"></i>
+                </span>
+            </div>
+            <div class="kpi-value text-success" id="kpiPrepaidCount">0</div>
+            <div class="small text-muted mt-1">MSISDN + Regards Sender Name</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-decision-card" data-tab="postpaid" onclick="switchSectionTab('postpaid', this)">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="small fw-semibold text-uppercase text-secondary">2. Postpaid Activation</span>
+                <span class="kpi-icon-pill bg-primary-subtle text-primary">
+                    <i class="fa-solid fa-user-check"></i>
+                </span>
+            </div>
+            <div class="kpi-value text-primary" id="kpiPostpaidCount">0</div>
+            <div class="small text-muted mt-1">MSISDN + Bank Name + Regards Name</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="kpi-decision-card" data-tab="combined" onclick="switchSectionTab('combined', this)">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <span class="small fw-semibold text-uppercase text-secondary">3. Postpaid &amp; Card Update</span>
+                <span class="kpi-icon-pill bg-warning-subtle text-warning">
+                    <i class="fa-regular fa-credit-card"></i>
+                </span>
+            </div>
+            <div class="kpi-value text-dark" id="kpiCombinedCount">0</div>
+            <div class="small text-muted mt-1" id="kpiCombinedSub">All Postpaid + Card Updates</div>
+        </div>
+    </div>
+</div>
+
+<!-- View Filter Tabs -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div class="d-flex flex-wrap gap-2" id="sectionTabs">
+        <button type="button" class="evening-tab-btn active" data-tab="all" onclick="switchSectionTab('all')">
+            All Sections Overview
+        </button>
+        <button type="button" class="evening-tab-btn" data-tab="prepaid" onclick="switchSectionTab('prepaid')">
+            Prepaid Activation (<span id="tabPrepaidCount">0</span>)
+        </button>
+        <button type="button" class="evening-tab-btn" data-tab="postpaid" onclick="switchSectionTab('postpaid')">
+            Postpaid Activation (<span id="tabPostpaidCount">0</span>)
+        </button>
+        <button type="button" class="evening-tab-btn" data-tab="combined" onclick="switchSectionTab('combined')">
+            Postpaid &amp; Card Update (<span id="tabCombinedCount">0</span>)
+        </button>
+    </div>
+    <div class="small text-muted" id="scanMetaText">Select date and click <strong>Run Evening Report</strong> to read Outlook mails.</div>
+</div>
+
+<!-- Initial Empty State -->
+<div id="emptyPromptState" class="card border-0 shadow-sm text-center py-5 mb-3">
+    <div class="card-body">
+        <div class="mb-2 text-secondary fs-2"><i class="fa-solid fa-inbox"></i></div>
+        <h6 class="fw-bold text-slate-900 mb-1">Ready to Scan Outlook</h6>
+        <p class="text-muted small mb-0">
+            Make sure Microsoft Outlook desktop is open/signed in on this PC, select your target date, and click <strong>Run Evening Report</strong>.
+        </p>
+    </div>
+</div>
+
+<!-- Results Workspace -->
+<div id="eveningResultsArea" class="d-none">
+    <!-- Section 1: Prepaid Activation -->
+    <div id="sectionPrepaid" class="evening-section-card">
+        <div class="evening-section-header">
+            <div>
+                <h6 class="fw-bold mb-0 text-slate-900">
+                    1. Prepaid Activation
+                    <span class="badge bg-success ms-1" id="secPrepaidBadge">0</span>
+                </h6>
+                <div class="text-muted small">Matched by &ldquo;Please activate prepaid IR service as soon as possible&rdquo; &bull; Number Mode MSISDN</div>
+            </div>
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="copySectionTable('prepaid', this)">
+                <i class="fa-regular fa-copy me-1"></i>Copy Prepaid Table (Excel / Mail)
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="excel-box-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">SL</th>
+                        <th>MSISDN</th>
+                        <th>Regards Name</th>
+                        <th>Mail Subject</th>
+                        <th>Time</th>
+                        <th style="width:70px;" class="text-center">Mail</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyPrepaid"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 2: Postpaid Activation -->
+    <div id="sectionPostpaid" class="evening-section-card">
+        <div class="evening-section-header">
+            <div>
+                <h6 class="fw-bold mb-0 text-slate-900">
+                    2. Postpaid Activation
+                    <span class="badge bg-primary ms-1" id="secPostpaidBadge">0</span>
+                </h6>
+                <div class="text-muted small">Matched by Postpaid roaming creation chain &bull; MSISDN, Bank Name &amp; Regards Name</div>
+            </div>
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="copySectionTable('postpaid', this)">
+                <i class="fa-regular fa-copy me-1"></i>Copy Postpaid Table (Excel / Mail)
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="excel-box-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">SL</th>
+                        <th>MSISDN</th>
+                        <th>Bank Name</th>
+                        <th>Regards Name</th>
+                        <th>Mail Subject</th>
+                        <th>Time</th>
+                        <th style="width:70px;" class="text-center">Mail</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyPostpaid"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 3: Postpaid Activation and Card Update -->
+    <div id="sectionCombined" class="evening-section-card">
+        <div class="evening-section-header">
+            <div>
+                <h6 class="fw-bold mb-0 text-slate-900">
+                    3. Postpaid Activation &amp; Card Update
+                    <span class="badge bg-dark ms-1" id="secCombinedBadge">0</span>
+                </h6>
+                <div class="text-muted small">Includes all Postpaid Activations + Card Information Updated mails &bull; Expiry normalized to MM--YY</div>
+            </div>
+            <button type="button" class="btn btn-outline-dark btn-sm" onclick="copySectionTable('combined', this)">
+                <i class="fa-regular fa-copy me-1"></i>Copy Postpaid &amp; Card Table (Excel / Mail)
+            </button>
+        </div>
+        <div class="table-responsive">
+            <table class="excel-box-table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">SL</th>
+                        <th>Type</th>
+                        <th>MSISDN</th>
+                        <th>Card Number</th>
+                        <th>Expiry Date (MM--YY)</th>
+                        <th>Bank Name</th>
+                        <th>Time</th>
+                        <th style="width:70px;" class="text-center">Mail</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyCombined"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Collapsible All Scanned Mails Log -->
+    <div class="evening-section-card">
+        <div class="evening-section-header">
+            <div>
+                <h6 class="fw-bold mb-0 text-slate-900">
+                    Outlook Scanned Mail Log
+                    <span class="badge bg-secondary ms-1" id="scannedLogBadge">0</span>
+                </h6>
+                <div class="text-muted small">All emails read from Outlook for the selected date (shows what connected &amp; matched)</div>
+            </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-toggle="collapse" data-bs-target="#scannedLogCollapse">
+                <i class="fa-solid fa-list me-1"></i>Show / Hide All Scanned Mails
+            </button>
+        </div>
+        <div class="collapse" id="scannedLogCollapse">
+            <div class="table-responsive" style="max-height: 360px; overflow-y: auto;">
+                <table class="excel-box-table">
+                    <thead>
+                        <tr>
+                            <th style="width:155px;">Time</th>
+                            <th style="width:165px;">Category</th>
+                            <th style="width:145px;">MSISDN</th>
+                            <th>Subject</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tbodyScannedLog"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mail Body Preview Modal -->
+<div class="modal fade" id="mailPreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <div>
+                    <h6 class="modal-title fw-bold mb-0" id="modalMailSubject">Mail Preview</h6>
+                    <small class="text-muted" id="modalMailMeta"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <pre id="modalMailBody" class="mb-0 p-3 bg-light border rounded small" style="white-space: pre-wrap; font-family: inherit;"></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Email Parsing & Trigger Rules Modal -->
+<div class="modal fade" id="eveningRulesModal" tabindex="-1" aria-labelledby="eveningRulesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content shadow border-0 rounded-3">
+            <div class="modal-header py-3 px-4" style="background: #0f172a; color: #ffffff;">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-sliders text-warning"></i>
+                    <h6 class="modal-title fw-bold mb-0 text-white" id="eveningRulesModalLabel">Email Parsing &amp; Trigger Rules Studio</h6>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p class="text-muted small mb-3">
+                    Configure the exact trigger phrases in the email body or subject used to classify emails into Prepaid, Postpaid, or Card Update.
+                </p>
+
+                <!-- 1. Prepaid Triggers -->
+                <div class="mb-3">
+                    <label for="rulePrepaidTriggers" class="form-label small fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-sim-card text-success me-1"></i> Prepaid Activation Trigger Phrases:
+                    </label>
+                    <textarea id="rulePrepaidTriggers" class="form-control font-monospace" rows="3" placeholder="one phrase per line..."></textarea>
+                    <div class="text-muted" style="font-size: 0.72rem;">Emails matching any of these phrases are classified into Prepaid Activation.</div>
+                </div>
+
+                <!-- 2. Postpaid Triggers -->
+                <div class="mb-3">
+                    <label for="rulePostpaidTriggers" class="form-label small fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-credit-card text-primary me-1"></i> Postpaid Activation Trigger Phrases:
+                    </label>
+                    <textarea id="rulePostpaidTriggers" class="form-control font-monospace" rows="3" placeholder="one phrase per line..."></textarea>
+                    <div class="text-muted" style="font-size: 0.72rem;">Emails matching any of these phrases are classified into Postpaid Activation.</div>
+                </div>
+
+                <!-- 3. Card Update Triggers -->
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-pen-to-square text-warning me-1"></i> Card Update Trigger Head &amp; Body Phrases:
+                    </label>
+                    <div class="input-group mb-2">
+                        <span class="input-group-text small fw-semibold bg-light">Head Phrase</span>
+                        <input type="text" id="ruleCardUpdateHead" class="form-control" placeholder="e.g. card information updated accordingly">
+                    </div>
+                    <label for="ruleCardUpdateBodies" class="form-label small text-muted mb-1">Body Marker Phrases (any match):</label>
+                    <textarea id="ruleCardUpdateBodies" class="form-control font-monospace" rows="3" placeholder="one phrase per line..."></textarea>
+                    <label for="ruleCardUpdateExtras" class="form-label small text-muted mb-1 mt-2">Card Update Extra Trigger Phrases (any match in top mail body or subject):</label>
+                    <textarea id="ruleCardUpdateExtras" class="form-control font-monospace" rows="3" placeholder="one phrase per line..."></textarea>
+                </div>
+
+                <!-- 3b. City Easypay IRBILL Triggers -->
+                <div class="mb-3">
+                    <label for="ruleEasypayTriggers" class="form-label small fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-money-bill-transfer text-info me-1"></i> City Easypay IRBILL Trigger Phrases:
+                    </label>
+                    <textarea id="ruleEasypayTriggers" class="form-control font-monospace" rows="2" placeholder="one phrase per line..."></textarea>
+                    <div class="text-muted" style="font-size: 0.72rem;">Only numbers tagged IRBILL are included; IRPREPAID and untagged rows are ignored.</div>
+                </div>
+
+                <!-- 4. Exclusion Triggers -->
+                <div class="mb-3">
+                    <label for="ruleExclusions" class="form-label small fw-bold text-dark mb-1">
+                        <i class="fa-solid fa-ban text-danger me-1"></i> Exclusion / Ignore Trigger Phrases (Optional):
+                    </label>
+                    <textarea id="ruleExclusions" class="form-control font-monospace" rows="2" placeholder="optional phrases to ignore..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="resetEveningRules()">
+                    <i class="fa-solid fa-rotate-left me-1"></i> Reset Defaults
+                </button>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold shadow-sm" onclick="saveEveningRules()">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Save &amp; Apply Rules
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    let currentEveningData = null;
+
+    function escHtml(val) {
+        return String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function formatForInput(d) {
+        const pad = num => String(num).padStart(2, '0');
+        const year = d.getFullYear();
+        const month = pad(d.getMonth() + 1);
+        const day = pad(d.getDate());
+        const hours = pad(d.getHours());
+        const minutes = pad(d.getMinutes());
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
+    }
+
+    function setPreset(type, btn) {
+        const now = new Date();
+        const fromInput = document.getElementById('date_from');
+        const toInput = document.getElementById('date_to');
+
+        if (type === 'today') {
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+            fromInput.value = formatForInput(start);
+            toInput.value = formatForInput(now);
+        } else if (type === 'yesterday') {
+            const yStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
+            const yEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 23, 59, 59);
+            fromInput.value = formatForInput(yStart);
+            toInput.value = formatForInput(yEnd);
+        } else if (type === 'last3days') {
+            const start = new Date(now.getTime() - (3 * 24 * 60 * 60 * 1000));
+            start.setHours(0, 0, 0, 0);
+            fromInput.value = formatForInput(start);
+            toInput.value = formatForInput(now);
+        } else if (type === 'last7days') {
+            const start = new Date(now.getTime() - (7 * 24 * 60 * 60 * 1000));
+            start.setHours(0, 0, 0, 0);
+            fromInput.value = formatForInput(start);
+            toInput.value = formatForInput(now);
+        }
+
+        document.querySelectorAll('.quick-date-btn').forEach(b => b.classList.remove('active-date'));
+        if (btn) btn.classList.add('active-date');
+    }
+
+    function setShiftPreset(type) {
+        const now = new Date();
+        const fromInput = document.getElementById('date_from');
+        const toInput = document.getElementById('date_to');
+        if (type === 'full_day') {
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+            const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59);
+            fromInput.value = formatForInput(start);
+            toInput.value = formatForInput(end);
+        } else if (type === 'working') {
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 9, 0, 0);
+            const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 18, 0, 0);
+            fromInput.value = formatForInput(start);
+            toInput.value = formatForInput(end);
+        } else if (type === 'evening') {
+            const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 14, 0, 0);
+            const end = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 20, 0, 0);
+            fromInput.value = formatForInput(start);
+            toInput.value = formatForInput(end);
+        }
+        document.querySelectorAll('.quick-date-btn').forEach(b => b.classList.remove('active-date'));
+    }
+
+    function showStatus(msg, type) {
+        const box = document.getElementById('eveningStatusBox');
+        box.className = `alert alert-${type} py-2 px-3 small mb-3`;
+        box.innerHTML = msg;
+        box.classList.remove('d-none');
+    }
+
+    function switchSectionTab(tabKey) {
+        document.querySelectorAll('.evening-tab-btn').forEach(btn => {
+            btn.classList.toggle('active', btn.dataset.tab === tabKey);
+        });
+        document.querySelectorAll('.kpi-decision-card').forEach(card => {
+            card.classList.toggle('active-kpi', card.dataset.tab === tabKey);
+        });
+
+        const sPre = document.getElementById('sectionPrepaid');
+        const sPost = document.getElementById('sectionPostpaid');
+        const sComb = document.getElementById('sectionCombined');
+
+        if (tabKey === 'all') {
+            sPre.classList.remove('d-none');
+            sPost.classList.remove('d-none');
+            sComb.classList.remove('d-none');
+        } else {
+            sPre.classList.toggle('d-none', tabKey !== 'prepaid');
+            sPost.classList.toggle('d-none', tabKey !== 'postpaid');
+            sComb.classList.toggle('d-none', tabKey !== 'combined');
+        }
+    }
+
+    function previewMail(sectionKey, idx) {
+        if (!currentEveningData) return;
+        let row = null;
+        if (sectionKey === 'prepaid') row = currentEveningData.prepaid_rows[idx];
+        else if (sectionKey === 'postpaid') row = currentEveningData.postpaid_rows[idx];
+        else if (sectionKey === 'combined') row = currentEveningData.postpaid_and_card_rows[idx];
+        if (!row) return;
+
+        document.getElementById('modalMailSubject').textContent = row.subject || '(No Subject)';
+        document.getElementById('modalMailMeta').textContent =
+            `${row.received_time || ''} ${row.msisdn ? '| MSISDN: ' + row.msisdn : ''}`;
+        document.getElementById('modalMailBody').textContent = row.body_preview || '(No mail body captured)';
+        const modal = new bootstrap.Modal(document.getElementById('mailPreviewModal'));
+        modal.show();
+    }
+
+    function renderPrepaidRows(rows) {
+        const tbody = document.getElementById('tbodyPrepaid');
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">No Prepaid Activation mails matched for this date.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map((r, i) => `
+            <tr>
+                <td class="num-cell">${escHtml(r.sl)}</td>
+                <td class="num-cell">${escHtml(r.msisdn ?? '')}</td>
+                <td class="fw-semibold">${escHtml(r.regards_name || '-')}</td>
+                <td>${escHtml(r.subject || '')}</td>
+                <td class="text-nowrap small text-muted">${escHtml(r.received_time || '')}</td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="previewMail('prepaid', ${i})" title="View mail body">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function renderPostpaidRows(rows) {
+        const tbody = document.getElementById('tbodyPostpaid');
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-3">No Postpaid Activation mails matched for this date.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map((r, i) => `
+            <tr>
+                <td class="num-cell">${escHtml(r.sl)}</td>
+                <td class="num-cell">${escHtml(r.msisdn ?? '')}</td>
+                <td class="fw-semibold">${escHtml(r.bank_name || '-')}</td>
+                <td class="fw-semibold">${escHtml(r.regards_name || '-')}</td>
+                <td>${escHtml(r.subject || '')}</td>
+                <td class="text-nowrap small text-muted">${escHtml(r.received_time || '')}</td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="previewMail('postpaid', ${i})" title="View mail body">
+                        <i class="fa-regular fa-eye"></i>
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function renderCombinedRows(rows) {
+        const tbody = document.getElementById('tbodyCombined');
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-3">No Postpaid Activation or Card Update mails matched for this date.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map((r, i) => {
+            const isCardUpdate = r.source_type === 'Card Update';
+            const badgeCls = isCardUpdate ? 'badge-type-card' : 'badge-type-postpaid';
+            return `
+                <tr>
+                    <td class="num-cell">${escHtml(r.sl)}</td>
+                    <td><span class="badge ${badgeCls}">${escHtml(r.source_type || '')}</span></td>
+                    <td class="num-cell">${escHtml(r.msisdn ?? '')}</td>
+                    <td class="num-cell">${escHtml(r.card_number || '-')}</td>
+                    <td class="num-cell">${escHtml(r.expiry_date || '-')}</td>
+                    <td class="fw-semibold">${escHtml(r.bank_name || '-')}</td>
+                    <td class="text-nowrap small text-muted">${escHtml(r.received_time || '')}</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" onclick="previewMail('combined', ${i})" title="View mail body">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    function renderEveningReport(data) {
+        currentEveningData = data;
+
+        document.getElementById('kpiPrepaidCount').textContent = data.prepaid_count ?? 0;
+        document.getElementById('kpiPostpaidCount').textContent = data.postpaid_count ?? 0;
+        document.getElementById('kpiCombinedCount').textContent = data.postpaid_and_card_count ?? 0;
+        document.getElementById('kpiCombinedSub').textContent =
+            `${data.postpaid_count ?? 0} Postpaid + ${data.card_update_only_count ?? 0} Card Update`;
+
+        document.getElementById('tabPrepaidCount').textContent = data.prepaid_count ?? 0;
+        document.getElementById('tabPostpaidCount').textContent = data.postpaid_count ?? 0;
+        document.getElementById('tabCombinedCount').textContent = data.postpaid_and_card_count ?? 0;
+
+        document.getElementById('secPrepaidBadge').textContent = data.prepaid_count ?? 0;
+        document.getElementById('secPostpaidBadge').textContent = data.postpaid_count ?? 0;
+        document.getElementById('secCombinedBadge').textContent = data.postpaid_and_card_count ?? 0;
+
+        renderPrepaidRows(data.prepaid_rows || []);
+        renderPostpaidRows(data.postpaid_rows || []);
+        renderCombinedRows(data.postpaid_and_card_rows || []);
+        renderScannedLog(data.scanned_log || []);
+
+        document.getElementById('emptyPromptState').classList.add('d-none');
+        document.getElementById('eveningResultsArea').classList.remove('d-none');
+        document.getElementById('copyAllBtn').classList.remove('d-none');
+
+        const dlBtn = document.getElementById('downloadExcelBtn');
+        dlBtn.href = `/ir-evening/download/${encodeURIComponent(data.run_id)}`;
+        dlBtn.classList.remove('disabled');
+        dlBtn.setAttribute('aria-disabled', 'false');
+
+        const folderSummary = (data.folder_stats || [])
+            .map(f => `${escHtml(f.folder)}: <strong>${f.matched_date ?? 0}</strong>`)
+            .join(' &bull; ');
+
+        document.getElementById('scanMetaText').innerHTML =
+            `Account: <strong>${escHtml(data.outlook_account || 'Outlook')}</strong> &bull; Scanned <strong>${data.total_scanned ?? 0}</strong> &bull; Matched <strong>${data.matched_emails ?? 0}</strong>`;
+
+        showStatus(
+            `<i class="fa-solid fa-circle-check me-1"></i><strong>Outlook Connected (${escHtml(data.outlook_account || '')})</strong> &mdash; Total read for <strong>${escHtml(data.report_date)}</strong>: <strong>${data.total_scanned ?? 0}</strong> mails ${folderSummary ? '(' + folderSummary + ')' : ''} &bull; Matched: Prepaid <strong>${data.prepaid_count}</strong>, Postpaid <strong>${data.postpaid_count}</strong>, Postpaid &amp; Card Update <strong>${data.postpaid_and_card_count}</strong>.`,
+            'success'
+        );
+    }
+
+    function renderScannedLog(rows) {
+        document.getElementById('scannedLogBadge').textContent = rows.length;
+        const tbody = document.getElementById('tbodyScannedLog');
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">No emails found in selected Outlook folders for this date.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map(r => {
+            const cls = r.category === 'Not Matched' ? 'text-muted' : 'fw-semibold text-success';
+            return `
+                <tr>
+                    <td class="text-nowrap small text-muted">${escHtml(r.time || '')}</td>
+                    <td class="${cls}">${escHtml(r.category || '')}</td>
+                    <td class="num-cell">${escHtml(r.msisdns || '-')}</td>
+                    <td>${escHtml(r.subject || '')}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
+    async function checkOutlookConnection() {
+        const dot = document.getElementById('connDot');
+        const txt = document.getElementById('connText');
+        dot.className = 'rounded-circle d-inline-block bg-warning';
+        txt.className = 'text-secondary fw-semibold';
+        txt.textContent = 'Checking local Microsoft Outlook connection...';
+
+        try {
+            const resp = await fetch('/ir-evening/api/status');
+            const payload = await resp.json();
+            if (!resp.ok || payload.status !== 'connected') {
+                throw new Error(payload.message || 'Outlook not reachable');
+            }
+            dot.className = 'rounded-circle d-inline-block bg-success';
+            txt.className = 'text-success fw-semibold';
+            txt.innerHTML = `Outlook Connected: <strong>${escHtml(payload.account)}</strong> &bull; Inbox: ${escHtml(payload.inbox_total)} mails &bull; Sent Items: ${escHtml(payload.sent_total)} mails`;
+        } catch (err) {
+            dot.className = 'rounded-circle d-inline-block bg-danger';
+            txt.className = 'text-danger fw-semibold';
+            txt.innerHTML = `Outlook Disconnected: ${escHtml(err.message)} (Open Outlook Desktop and click Check Connection)`;
+        }
+    }
+
+    function updateProgressCard(job) {
+        const card = document.getElementById('scanProgressCard');
+        card.classList.remove('d-none');
+        document.getElementById('progressTitle').innerHTML =
+            `<i class="fa-solid fa-spinner fa-spin text-info me-1"></i>${escHtml(job.message || 'Scanning Outlook...')}`;
+        document.getElementById('progressCountText').textContent = `${job.emails_read ?? 0} mail(s) read`;
+
+        let pct = 20;
+        if (job.stage === 'connected') pct = 30;
+        else if (job.stage === 'scanning') {
+            const tot = Math.max(job.total_folders || 1, 1);
+            pct = Math.min(85, 30 + Math.round(((job.folders_done || 0) / tot) * 55));
+        } else if (job.stage === 'parsing') pct = 92;
+        else if (job.status === 'completed') pct = 100;
+
+        document.getElementById('progressBar').style.width = `${pct}%`;
+
+        const badges = (job.folder_stats || []).map(f =>
+            `<span class="badge bg-light text-dark border">${escHtml(f.folder)}: ${escHtml(f.matched_date ?? 0)}</span>`
+        ).join('');
+        document.getElementById('progressFolderBadges').innerHTML = badges;
+    }
+
+    async function runEveningReport() {
+        const dateFrom = document.getElementById('date_from').value;
+        const dateTo = document.getElementById('date_to').value;
+        const scope = document.getElementById('outlookScope').value;
+        const btn = document.getElementById('runEveningBtn');
+
+        if (!dateFrom || !dateTo) {
+            showStatus('<i class="fa-solid fa-triangle-exclamation me-1"></i>Please choose both From and To Date & Time.', 'warning');
+            return;
+        }
+
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Reading Outlook...';
+        document.getElementById('eveningStatusBox').classList.add('d-none');
+        updateProgressCard({ stage: 'connecting', message: 'Starting Outlook connection...', emails_read: 0, folder_stats: [] });
+
+        try {
+            const startResp = await fetch('/ir-evening/api/run', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    date_from: dateFrom,
+                    date_to: dateTo,
+                    scope: scope,
+                    async: true
+                }),
+            });
+            const startPayload = await startResp.json();
+            if (!startResp.ok || !startPayload.job_id) {
+                throw new Error(startPayload.message || 'Failed to start Outlook scan.');
+            }
+
+            const jobId = startPayload.job_id;
+            while (true) {
+                await new Promise(r => setTimeout(r, 600));
+                const progResp = await fetch(`/ir-evening/api/progress/${encodeURIComponent(jobId)}`);
+                const job = await progResp.json();
+                if (!progResp.ok) {
+                    throw new Error(job.message || 'Failed to read scan progress.');
+                }
+                updateProgressCard(job);
+                if (job.status === 'completed') {
+                    document.getElementById('scanProgressCard').classList.add('d-none');
+                    renderEveningReport(job.data);
+                    checkOutlookConnection();
+                    break;
+                }
+                if (job.status === 'error') {
+                    throw new Error(job.error || job.message || 'Outlook read failed.');
+                }
+            }
+        } catch (err) {
+            document.getElementById('scanProgressCard').classList.add('d-none');
+            showStatus(
+                `<i class="fa-solid fa-circle-xmark me-1"></i><strong>Outlook Read Error:</strong> ${escHtml(err.message)}`,
+                'danger'
+            );
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = origHtml;
+        }
+    }
+
+    // Rules Studio Modal Management
+    let _eveningRulesModal = null;
+
+    function _fillEveningRulesForm(r) {
+        document.getElementById('rulePrepaidTriggers').value = (r.prepaid_triggers || []).join('\n');
+        document.getElementById('rulePostpaidTriggers').value = (r.postpaid_triggers || []).join('\n');
+        document.getElementById('ruleCardUpdateHead').value = r.card_update_trigger_head || '';
+        document.getElementById('ruleCardUpdateBodies').value = (r.card_update_trigger_bodies || []).join('\n');
+        document.getElementById('ruleCardUpdateExtras').value = (r.card_update_extra_triggers || []).join('\n');
+        document.getElementById('ruleEasypayTriggers').value = (r.easypay_triggers || []).join('\n');
+        document.getElementById('ruleExclusions').value = (r.exclusion_triggers || []).join('\n');
+    }
+
+    async function openEveningRulesModal() {
+        if (!_eveningRulesModal) {
+            _eveningRulesModal = new bootstrap.Modal(document.getElementById('eveningRulesModal'));
+        }
+        try {
+            const resp = await fetch('/ir-evening/api/rules', { cache: 'no-store' });
+            const data = await resp.json();
+            if (resp.ok && data.status === 'success' && data.rules) {
+                _fillEveningRulesForm(data.rules);
+            } else {
+                showToast('Failed to load rules: ' + (data.message || `HTTP ${resp.status}`));
+            }
+        } catch (err) {
+            console.error('Failed to load rules:', err);
+            showToast('Failed to load rules: ' + err.message);
+        }
+        _eveningRulesModal.show();
+    }
+
+    function _splitLines(text) {
+        return (text || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    }
+
+    async function saveEveningRules() {
+        const payload = {
+            prepaid_triggers: _splitLines(document.getElementById('rulePrepaidTriggers').value),
+            postpaid_triggers: _splitLines(document.getElementById('rulePostpaidTriggers').value),
+            card_update_trigger_head: (document.getElementById('ruleCardUpdateHead').value || '').trim(),
+            card_update_trigger_bodies: _splitLines(document.getElementById('ruleCardUpdateBodies').value),
+            card_update_extra_triggers: _splitLines(document.getElementById('ruleCardUpdateExtras').value),
+            easypay_triggers: _splitLines(document.getElementById('ruleEasypayTriggers').value),
+            exclusion_triggers: _splitLines(document.getElementById('ruleExclusions').value),
+        };
+
+        try {
+            const resp = await fetch('/ir-evening/api/rules', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            let data = {};
+            try { data = await resp.json(); } catch (_) { /* non-JSON error body */ }
+            if (resp.ok && data.status === 'success') {
+                // Reflect exactly what the server persisted.
+                if (data.rules) _fillEveningRulesForm(data.rules);
+                if (_eveningRulesModal) _eveningRulesModal.hide();
+                showStatus('<i class="fa-solid fa-check text-success me-1"></i>Email parsing rules updated successfully!', 'success');
+            } else {
+                showToast('Save failed: ' + (data.message || `HTTP ${resp.status}`));
+            }
+        } catch (err) {
+            showToast('Error saving rules: ' + err.message);
+        }
+    }
+
+    async function resetEveningRules() {
+        if (!(await showConfirmModal('Reset all trigger rules back to system default patterns?', { title: 'Reset Rules', confirmText: 'Reset' }))) return;
+        try {
+            const resp = await fetch('/ir-evening/api/rules/reset', { method: 'POST' });
+            let data = {};
+            try { data = await resp.json(); } catch (_) { /* non-JSON error body */ }
+            if (resp.ok && data.status === 'success' && data.rules) {
+                _fillEveningRulesForm(data.rules);
+                showStatus('<i class="fa-solid fa-rotate-left me-1"></i>Rules reset to default.', 'info');
+            } else {
+                showToast('Reset failed: ' + (data.message || `HTTP ${resp.status}`));
+            }
+        } catch (err) {
+            showToast('Error resetting rules: ' + err.message);
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        checkOutlookConnection();
+        const fromInput = document.getElementById('date_from');
+        const toInput = document.getElementById('date_to');
+        if (fromInput && toInput && !fromInput.value && !toInput.value) {
+            setPreset('today');
+        }
+        [fromInput, toInput].forEach(inp => {
+            if (inp) {
+                inp.addEventListener('input', () => {
+                    document.querySelectorAll('.quick-date-btn').forEach(b => b.classList.remove('active-date'));
+                });
+            }
+        });
+    });
+
+    function buildClipboardPayload(sectionKey) {
+        if (!currentEveningData) return null;
+
+        let title = '';
+        let headers = [];
+        let rows = [];
+        let numCols = new Set();
+        let textCols = new Set();
+
+        if (sectionKey === 'prepaid') {
+            title = `Prepaid Activation (${currentEveningData.report_date})`;
+            headers = ['SL', 'MSISDN', 'Regards Name'];
+            numCols = new Set([0, 1]);
+            rows = (currentEveningData.prepaid_rows || []).map(r => [
+                r.sl ?? '',
+                r.msisdn ?? '',
+                r.regards_name || '',
+            ]);
+        } else if (sectionKey === 'postpaid') {
+            title = `Postpaid Activation (${currentEveningData.report_date})`;
+            headers = ['SL', 'MSISDN', 'Bank Name', 'Regards Name'];
+            numCols = new Set([0, 1]);
+            rows = (currentEveningData.postpaid_rows || []).map(r => [
+                r.sl ?? '',
+                r.msisdn ?? '',
+                r.bank_name || '',
+                r.regards_name || '',
+            ]);
+        } else {
+            title = `Postpaid Activation & Card Update (${currentEveningData.report_date})`;
+            headers = ['SL', 'Type', 'MSISDN', 'Card Number', 'Expiry Date (MM--YY)', 'Bank Name'];
+            numCols = new Set([0, 2]);
+            textCols = new Set([3, 4]);
+            rows = (currentEveningData.postpaid_and_card_rows || []).map(r => [
+                r.sl ?? '',
+                r.source_type || '',
+                r.msisdn ?? '',
+                r.card_number || '',
+                r.expiry_date || '',
+                r.bank_name || '',
+            ]);
+        }
+
+        const thHtml = headers.map(h =>
+            `<th style="border:1px solid #334155;background:#0f172a;color:#ffffff;font-family:Calibri,Arial,sans-serif;font-size:9pt;font-weight:bold;padding:5px 8px;text-align:left;">${escHtml(h)}</th>`
+        ).join('');
+
+        const bodyHtml = rows.map(row => {
+            const tds = row.map((val, idx) => {
+                let extra = "mso-number-format:'\\@';text-align:left;";
+                if (numCols.has(idx) && val !== '') {
+                    extra = "mso-number-format:'0';text-align:right;";
+                } else if (textCols.has(idx)) {
+                    extra = "mso-number-format:'\\@';text-align:left;";
+                }
+                return `<td style="border:1px solid #94a3b8;font-family:Calibri,Arial,sans-serif;font-size:9pt;padding:4px 8px;${extra}">${escHtml(val)}</td>`;
+            }).join('');
+            return `<tr>${tds}</tr>`;
+        }).join('');
+
+        const html = `<p style="font-family:Calibri,Arial,sans-serif;font-size:9pt;font-weight:bold;margin:6px 0 4px 0;">${escHtml(title)}</p>` +
+            `<table cellspacing="0" cellpadding="0" style="border-collapse:collapse;border:1px solid #334155;"><thead><tr>${thHtml}</tr></thead><tbody>${bodyHtml}</tbody></table>`;
+
+        const tsv = [title, headers.join('\t'), ...rows.map(r => r.join('\t'))].join('\n');
+        return { html, tsv, count: rows.length };
+    }
+
+    async function writeClipboardHtmlAndText(html, text) {
+        if (navigator.clipboard && window.ClipboardItem) {
+            const item = new ClipboardItem({
+                'text/html': new Blob([html], { type: 'text/html' }),
+                'text/plain': new Blob([text], { type: 'text/plain' }),
+            });
+            await navigator.clipboard.write([item]);
+            return;
+        }
+        await navigator.clipboard.writeText(text);
+    }
+
+    async function copySectionTable(sectionKey, btnEl) {
+        const payload = buildClipboardPayload(sectionKey);
+        if (!payload || payload.count === 0) {
+            showStatus('<i class="fa-solid fa-info-circle me-1"></i>Nothing to copy in this section.', 'warning');
+            return;
+        }
+        try {
+            await writeClipboardHtmlAndText(payload.html, payload.tsv);
+            if (btnEl) {
+                const orig = btnEl.innerHTML;
+                btnEl.innerHTML = '<i class="fa-solid fa-check text-success me-1"></i>Copied!';
+                setTimeout(() => { btnEl.innerHTML = orig; }, 1600);
+            }
+        } catch (err) {
+            showStatus(`<i class="fa-solid fa-circle-xmark me-1"></i>Clipboard copy failed: ${escHtml(err.message)}`, 'danger');
+        }
+    }
+
+    async function copyAllSections() {
+        const sections = ['prepaid', 'postpaid', 'combined']
+            .map(buildClipboardPayload)
+            .filter(p => p && p.count > 0);
+        if (!sections.length) {
+            showStatus('<i class="fa-solid fa-info-circle me-1"></i>No matched rows available to copy.', 'warning');
+            return;
+        }
+        const combinedHtml = sections.map(s => s.html).join('<br>');
+        const combinedTsv = sections.map(s => s.tsv).join('\n\n');
+        const btnEl = document.getElementById('copyAllBtn');
+        try {
+            await writeClipboardHtmlAndText(combinedHtml, combinedTsv);
+            const orig = btnEl.innerHTML;
+            btnEl.innerHTML = '<i class="fa-solid fa-check text-success me-1"></i>Copied All!';
+            setTimeout(() => { btnEl.innerHTML = orig; }, 1800);
+        } catch (err) {
+            showStatus(`<i class="fa-solid fa-circle-xmark me-1"></i>Clipboard copy failed: ${escHtml(err.message)}`, 'danger');
+        }
+    }
+</script>
+{% endblock %}

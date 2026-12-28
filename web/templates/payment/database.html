@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Database &amp; Formats &bull; Operations Automation{% endblock %}
+
+{% block extra_head %}
+<link href="{{ url_for('static', filename='css/payment_dashboard.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 payment-database-scope" style="max-width: 1400px; margin: 0 auto;">
+
+    <!-- Page Header -->
+    <div class="portal-page-header">
+        <div>
+            <div class="portal-breadcrumb">
+                <span>Payment Operations</span>
+                <i class="fa-solid fa-chevron-right"></i>
+                <span>Database &amp; Formats</span>
+            </div>
+            <h1><i class="fa-solid fa-database text-danger me-2"></i>Payment Database &amp; Formats</h1>
+        </div>
+        <div class="portal-header-actions">
+            {% if db_meta.exists %}
+            <a href="{{ url_for('payment.download_payment_database') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold">
+                <i class="fa-solid fa-download me-1"></i> Download Database
+            </a>
+            {% endif %}
+            <button type="button" class="btn btn-outline-danger btn-sm px-3 fw-semibold" onclick="openPasteRecordModal()">
+                <i class="fa-solid fa-plus me-1"></i> Paste / Add Voucher Row
+            </button>
+        </div>
+    </div>
+
+    <!-- Master Database Repository Card -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fa-solid fa-database text-danger"></i>
+                <h6 class="fw-bold text-dark mb-0">Master Payment Database File</h6>
+            </div>
+            <div>
+                {% if db_meta.exists %}
+                <span class="badge bg-success text-white py-1 px-2">Active ({{ "{:,}".format(db_meta.total_records) }} records across {{ db_meta.total_sheets or (db_meta.sheets_summary|length) or 1 }} sheet{% if (db_meta.total_sheets or 1) > 1 %}s{% endif %})</span>
+                {% else %}
+                <span class="badge bg-warning text-dark py-1 px-2">Awaiting File</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="p-4 bg-white border rounded-bottom">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3">
+                <div class="d-flex gap-4 text-dark small flex-wrap">
+                    <div>
+                        <span class="text-muted small">TOTAL RECORDS:</span>
+                        <div class="fs-5 fw-bold metric-mono">{{ "{:,}".format(db_meta.total_records or 0) }}</div>
+                    </div>
+                    <div>
+                        <span class="text-muted small">SUM OF AMOUNTS:</span>
+                        <div class="fs-5 fw-bold metric-mono text-danger">BDT {{ "{:,.2f}".format(db_meta.total_chq_amount or 0) }}</div>
+                    </div>
+                    <div>
+                        <span class="text-muted small">AMOUNT COLUMN:</span>
+                        <div class="fw-semibold text-secondary">{{ db_meta.chq_amount_col or 'CHQ Amount' }}</div>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <form action="{{ url_for('payment.upload_payment_database') }}" method="POST" enctype="multipart/form-data" class="d-inline-flex gap-2 align-items-center">
+                        <input type="file" name="file" class="form-control form-control-sm" accept=".xlsx,.xls,.csv" required style="width: auto;">
+                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+                            <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload Database
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% if db_meta.sheets_summary and db_meta.sheets_summary|length > 0 %}
+            <div class="mt-3 pt-3 border-top d-flex align-items-center gap-2 flex-wrap">
+                <span class="text-muted small fw-bold"><i class="fa-solid fa-layer-group text-primary me-1"></i>LOADED SHEETS:</span>
+                {% for s in db_meta.sheets_summary %}
+                <span class="badge bg-light text-dark border px-2 py-1 small">
+                    <i class="fa-solid fa-table me-1 text-primary"></i> <strong>{{ s.name }}</strong>: {{ "{:,}".format(s.records) }} records (BDT {{ "{:,.2f}".format(s.total_amount) }})
+                </span>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 4 Operation Format Templates -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white border-bottom p-3">
+            <div class="d-flex align-items-center gap-2">
+                <i class="fa-solid fa-file-excel text-success"></i>
+                <h6 class="fw-bold text-dark mb-0">Production Operation Format Templates</h6>
+            </div>
+        </div>
+
+        <div class="p-3 bg-white">
+            <div class="row g-3">
+                {% for fmt in template_formats %}
+                {% set op_type = fmt.operation_type %}
+                <div class="col-12 col-md-6 col-lg-3">
+                    <div class="p-3 rounded-2 border bg-light h-100 d-flex flex-column justify-content-between format-drop-card"
+                         ondragover="event.preventDefault(); this.classList.add('border-danger','bg-white');"
+                         ondragleave="this.classList.remove('border-danger','bg-white');"
+                         ondrop="event.preventDefault(); this.classList.remove('border-danger','bg-white'); var inp = document.getElementById('file_{{ op_type }}'); if (event.dataTransfer.files.length) { inp.files = event.dataTransfer.files; inp.form.submit(); }">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <span class="badge {% if op_type == 'FTR' %}bg-primary{% elif op_type == 'Cash' %}bg-success{% elif op_type == 'Card' %}bg-info text-dark{% else %}bg-dark{% endif %} fw-bold px-2 py-1">
+                                {{ op_type }} Format
+                            </span>
+                            <span class="badge bg-light text-secondary border small">{{ fmt.column_count }} cols</span>
+                        </div>
+                        <div class="text-center py-2 px-2 my-1 rounded border border-dashed text-muted small" style="border-style: dashed !important; cursor: pointer;" onclick="document.getElementById('file_{{ op_type }}').click()">
+                            <i class="fa-solid fa-cloud-arrow-up text-danger me-1"></i> Drop .xlsx here or click
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 mt-2 pt-2 border-top">
+                            <a href="{{ url_for('payment.download_template_format', op_type=op_type) }}" class="btn btn-outline-secondary btn-sm w-100 py-1" style="font-size: 0.75rem;">
+                                <i class="fa-solid fa-download me-1"></i> Download
+                            </a>
+                            <form action="{{ url_for('payment.upload_template_format', op_type=op_type) }}" method="POST" enctype="multipart/form-data" class="w-100">
+                                <input type="file" name="template_file" class="d-none" id="file_{{ op_type }}" accept=".xlsx,.xls" onchange="this.form.submit()">
+                                <button type="button" class="btn btn-outline-secondary btn-sm w-100 py-1" style="font-size: 0.75rem;" onclick="document.getElementById('file_{{ op_type }}').click()">
+                                    <i class="fa-solid fa-upload me-1"></i> Upload
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Modal: Paste / Add Voucher Row to Database -->
+<div class="modal fade" id="pasteRecordModal" tabindex="-1" aria-labelledby="pasteRecordModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-dark text-white border-0 py-3">
+                <h5 class="modal-title fw-bold" id="pasteRecordModalLabel">
+                    <i class="fa-solid fa-plus-circle text-danger me-2"></i> Paste / Add Voucher Row to Master Database
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-light">
+                <div class="alert alert-info border-0 shadow-sm py-2 px-3 small mb-3">
+                    <i class="fa-solid fa-circle-info me-1"></i> Copy one or more rows directly from your Excel database and paste below. Tab-separated or comma-separated rows are automatically recognized.
+                </div>
+                <div class="mb-3">
+                    <label for="pastedRecordInput" class="form-label fw-bold text-dark small">Pasted Row(s) from Excel:</label>
+                    <textarea id="pastedRecordInput" class="form-control font-monospace text-dark" rows="5" placeholder="Paste tab-separated or comma-separated voucher row(s) here..." style="font-size: 0.8rem;"></textarea>
+                </div>
+                <div id="pasteRowStatus" class="small mb-2 d-none"></div>
+            </div>
+            <div class="modal-footer bg-white border-top py-2">
+                <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger btn-sm px-4 fw-bold" id="btnSubmitPastedRecord" onclick="submitPastedRecord()">
+                    <i class="fa-solid fa-check me-1"></i> Append to Database
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+window.PAYMENT_API = {
+    search: "{{ url_for('payment.search_payment_database') }}",
+    templateFormat: "{{ url_for('payment.download_template_format', op_type='') }}",
+    parseBreakdown: "{{ url_for('payment.parse_breakdown') }}",
+    generateBatch: "{{ url_for('payment.generate_payment_batch') }}",
+    downloadProcessed: "{{ url_for('payment.download_processed_file', filename='') }}"
+};
+</script>
+<script src="{{ url_for('static', filename='js/payment_shared.js') }}"></script>
+<script src="{{ url_for('static', filename='js/payment_dashboard_update.js') }}"></script>
+{% endblock %}

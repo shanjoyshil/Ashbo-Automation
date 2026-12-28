@@ -1,0 +1,964 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Operations Automation Portal{% endblock %} | Enterprise Hub</title>
+
+    <!-- Bootstrap 5 & FontAwesome 6 (100% Offline / Local Desktop Mode) -->
+    <link href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/components.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/global_colorful.css') }}" rel="stylesheet">
+
+    <style>
+        :root {
+            --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            --sidebar-width: 260px;
+            --sidebar-collapsed-width: 72px;
+            --topbar-height: 60px;
+
+            /* Modern Light Palette - Linear / Stripe / Shadcn inspired */
+            --bg-canvas: #f8fafc;
+            --bg-surface: #ffffff;
+            --bg-subtle: #f1f5f9;
+            --bg-hover: #f8fafc;
+            --bg-muted: #e2e8f0;
+
+            --border-color: #e2e8f0;
+            --border-subtle: #f1f5f9;
+            --border-focus: #4f46e5;
+
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --text-subtle: #94a3b8;
+
+            --brand-primary: #0f172a;
+            --brand-accent: #4f46e5;
+            --brand-accent-hover: #4338ca;
+            --brand-accent-light: #eef2ff;
+
+            --success: #10b981;
+            --success-light: #ecfdf5;
+            --success-text: #047857;
+
+            --warning: #f59e0b;
+            --warning-light: #fffbeb;
+            --warning-text: #b45309;
+
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --radius-xl: 16px;
+
+            --shadow-subtle: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-card: 0 1px 3px 0 rgba(0, 0, 0, 0.07), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
+            --shadow-hover: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background:
+                radial-gradient(circle at 82% 8%, rgba(14,165,233,.10), transparent 28%),
+                radial-gradient(circle at 12% 70%, rgba(124,58,237,.08), transparent 32%),
+                linear-gradient(145deg, #f8fafc 0%, #eef2ff 100%);
+            color: var(--text-primary);
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Layout Structure */
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Styling */
+        .app-sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            z-index: 1020;
+            transition: width 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+            user-select: none;
+        }
+
+        .app-sidebar.collapsed {
+            width: var(--sidebar-collapsed-width);
+        }
+
+        .sidebar-header {
+            height: var(--topbar-height);
+            padding: 0 1.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .brand-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-decoration: none;
+            color: var(--text-primary);
+            font-weight: 700;
+            font-size: 0.95rem;
+            letter-spacing: -0.01em;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .brand-badge {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, #2563eb 0%, #7c3aed 55%, #14b8a6 100%);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.85rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            box-shadow: 0 2px 4px rgba(15, 23, 42, 0.2);
+        }
+
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            transition: opacity 0.15s ease;
+        }
+
+        .brand-title {
+            line-height: 1.2;
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .brand-subtitle {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        .app-sidebar.collapsed .brand-text {
+            display: none;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar-nav {
+            flex: 1;
+            padding: 1.25rem 0.75rem;
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .nav-section-title {
+            font-size: 0.68rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--text-muted);
+            padding: 0 0.75rem;
+            margin-bottom: 0.5rem;
+            white-space: nowrap;
+            transition: opacity 0.15s ease;
+        }
+
+        .app-sidebar.collapsed .nav-section-title {
+            opacity: 0;
+            height: 0;
+            margin: 0;
+            overflow: hidden;
+        }
+
+        .nav-item-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .nav-link-custom {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.55rem 0.75rem;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 500;
+            text-decoration: none;
+            border-radius: var(--radius-md);
+            transition: all 0.15s ease;
+            white-space: nowrap;
+            position: relative;
+        }
+
+        .nav-link-custom:hover {
+            color: var(--text-primary);
+            background-color: var(--bg-subtle);
+        }
+
+        .nav-link-custom.active {
+            color: #1d4ed8;
+            background: linear-gradient(90deg, #eef2ff, #f5f3ff);
+            box-shadow: inset 0 0 0 1px #dbeafe;
+            font-weight: 600;
+        }
+
+        .nav-link-custom.active::before {
+            content: '';
+            position: absolute;
+            left: -0.75rem;
+            top: 6px;
+            bottom: 6px;
+            width: 3px;
+            background-color: var(--brand-accent);
+            border-radius: 0 2px 2px 0;
+        }
+
+        .nav-link-custom i {
+            width: 20px;
+            text-align: center;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            flex-shrink: 0;
+            transition: color 0.15s ease;
+        }
+
+        .nav-link-custom:hover i,
+        .nav-link-custom.active i {
+            color: var(--brand-accent);
+        }
+
+        .nav-link-text {
+            flex: 1;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .app-sidebar.collapsed .nav-link-text {
+            display: none;
+        }
+
+        .nav-badge {
+            font-size: 0.7rem;
+            padding: 0.15rem 0.45rem;
+            border-radius: 100px;
+            font-weight: 600;
+            line-height: 1;
+        }
+
+        .nav-badge-active {
+            background-color: var(--success-light);
+            color: var(--success-text);
+        }
+
+        .nav-badge-planned {
+            background-color: var(--bg-subtle);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+        }
+
+        .app-sidebar.collapsed .nav-badge {
+            display: none;
+        }
+
+        /* Sidebar Footer */
+        .sidebar-footer {
+            padding: 0.85rem 0.75rem;
+            border-top: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .collapse-btn {
+            background: none;
+            border: 1px solid transparent;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: var(--radius-md);
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.15s ease;
+        }
+
+        .collapse-btn:hover {
+            color: var(--text-primary);
+            background-color: var(--bg-subtle);
+        }
+
+        .app-sidebar.collapsed .collapse-btn span {
+            display: none;
+        }
+
+        .app-sidebar.collapsed .collapse-btn {
+            justify-content: center;
+            padding: 0.5rem;
+        }
+
+        /* Main Content Wrapper */
+        .app-main {
+            margin-left: var(--sidebar-width);
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            min-width: 0;
+            transition: margin-left 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .app-sidebar.collapsed ~ .app-main {
+            margin-left: var(--sidebar-collapsed-width);
+        }
+
+        /* Top Header */
+        .app-topbar {
+            height: var(--topbar-height);
+            background: rgba(255,255,255,.88);
+            backdrop-filter: blur(14px);
+            border-bottom: 1px solid var(--border-color);
+            position: sticky;
+            top: 0;
+            z-index: 1010;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+            box-shadow: var(--shadow-subtle);
+        }
+
+        /* Prominent Team Navigation Menu */
+        .teams-nav-menu {
+            display: flex;
+            align-items: center;
+            background: linear-gradient(90deg, #eef2ff, #ecfeff);
+            padding: 4px;
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-color);
+            gap: 4px;
+        }
+
+        .team-nav-pill {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: var(--radius-md);
+            transition: all 0.15s ease;
+            position: relative;
+        }
+
+        .team-nav-pill:hover {
+            color: var(--text-primary);
+            background-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .team-nav-pill.active {
+            background: linear-gradient(135deg, #ffffff, #eef2ff);
+            color: #1d4ed8;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.16);
+        }
+
+        .team-nav-pill .team-indicator-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background-color: var(--text-subtle);
+        }
+
+        .team-nav-pill.active .team-indicator-dot {
+            background-color: var(--success);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+        }
+
+        .team-nav-pill .team-badge-tag {
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 0.12rem 0.45rem;
+            border-radius: 100px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .badge-live {
+            background-color: var(--success-light);
+            color: var(--success-text);
+        }
+
+        .badge-planned-pill {
+            background-color: var(--bg-subtle);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+        }
+
+        /* Topbar Right Actions */
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+
+        .system-status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.78rem;
+            font-weight: 500;
+            padding: 0.35rem 0.85rem;
+            border-radius: 100px;
+            background-color: var(--bg-subtle);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            white-space: nowrap;
+            flex-shrink: 0;
+            line-height: 1.2;
+        }
+
+        .status-dot-pulse {
+            width: 8px;
+            height: 8px;
+            min-width: 8px;
+            min-height: 8px;
+            border-radius: 50%;
+            background-color: var(--success);
+            display: inline-block;
+            box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4);
+            animation: pulse-ring 2s infinite;
+            flex-shrink: 0;
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5);
+            }
+            70% {
+                box-shadow: 0 0 0 6px rgba(16, 185, 129, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+            }
+        }
+
+        .user-profile-chip {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.35rem 0.6rem;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            font-size: 0.85rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+
+        .avatar-box {
+            width: 26px;
+            height: 26px;
+            border-radius: var(--radius-sm);
+            background-color: var(--brand-accent-light);
+            color: var(--brand-accent);
+            font-weight: 700;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Large Dashboard Container */
+        .dashboard-content {
+            flex: 1;
+            padding: 2rem;
+            max-width: 1720px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        /* Flash Message Alerts */
+        .custom-alert {
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            font-size: 0.875rem;
+            padding: 0.85rem 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Footer */
+        .app-footer {
+            padding: 1.25rem 2rem;
+            border-top: 1px solid var(--border-color);
+            background-color: var(--bg-surface);
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Mobile Adjustments */
+        @media (max-width: 992px) {
+            .app-sidebar {
+                transform: translateX(-100%);
+            }
+            .app-sidebar.show-mobile {
+                transform: translateX(0);
+            }
+            .app-main {
+                margin-left: 0 !important;
+            }
+            .app-topbar {
+                padding: 0 1rem;
+            }
+            .dashboard-content {
+                padding: 1.25rem;
+            }
+            .teams-nav-menu {
+                overflow-x: auto;
+            }
+        }
+    </style>
+    <link href="{{ url_for('static', filename='css/ui_system.css') }}" rel="stylesheet">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Collapsible Left Sidebar -->
+        <aside class="app-sidebar" id="appSidebar">
+            <div class="sidebar-header">
+                <a href="{{ url_for('entry_portal') }}" class="brand-link">
+                    <div class="brand-badge">
+                        <i class="fa-solid fa-layer-group"></i>
+                    </div>
+                    <div class="brand-text">
+                        <span class="brand-title">Operations Hub</span>
+                    </div>
+                </a>
+            </div>
+
+            <nav class="sidebar-nav">
+                {% set active_team = selected_team or 'ir' %}
+
+                {% if active_team == 'ir' %}
+                <!-- Scoped Navigation Strictly Inside IR Team -->
+                <div>
+                    <div class="nav-section-title d-flex align-items-center justify-content-between">
+                        <span>IR Team Workspace</span>
+                    </div>
+                    <ul class="nav-item-list">
+                        <li>
+                            <a href="{{ url_for('dashboard.dashboard', team='ir') }}"
+                               class="nav-link-custom {% if request.endpoint == 'dashboard.dashboard' %}active{% endif %}"
+                               title="IR Report Downloads & Source Files">
+                                <i class="fa-solid fa-layer-group"></i>
+                                <span class="nav-link-text">Report Downloads</span>
+                                {% if total_modules %}
+                                <span class="badge bg-primary-subtle text-primary ms-auto" style="font-size: 0.68rem;">{{ total_modules }}</span>
+                                {% endif %}
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('database.database_view') }}"
+                               class="nav-link-custom {% if request.endpoint and request.endpoint.startswith('database') %}active{% endif %}"
+                               title="Central Operations Database Hub (Robi, Airtel, Local Auto Debit)">
+                                <i class="fa-solid fa-database"></i>
+                                <span class="nav-link-text">Database</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('credit_limit.credit_limit') }}"
+                               class="nav-link-custom {% if request.endpoint == 'credit_limit.credit_limit' %}active{% endif %}"
+                               title="IR Credit Limit Request Processor">
+                                <i class="fa-solid fa-file-invoice-dollar"></i>
+                                <span class="nav-link-text">Credit Limit</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('ir_evening.ir_evening') }}"
+                               class="nav-link-custom {% if request.endpoint == 'ir_evening.ir_evening' %}active{% endif %}"
+                               title="IR Report (Evening) - Outlook Chain Processor">
+                                <i class="fa-solid fa-envelope-open-text"></i>
+                                <span class="nav-link-text">IR Report (Evening)</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('ir_unbill.ir_unbill') }}"
+                               class="nav-link-custom {% if request.endpoint and request.endpoint.startswith('ir_unbill') %}active{% endif %}"
+                               title="IR Unbill Database & Report Operations">
+                                <i class="fa-solid fa-file-invoice"></i>
+                                <span class="nav-link-text">IR Unbill</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('ir_status.ir_status') }}"
+                               class="nav-link-custom {% if request.endpoint and request.endpoint.startswith('ir_status') %}active{% endif %}"
+                               title="IR Status & Current Balance Mapping">
+                                <i class="fa-solid fa-id-card-clip"></i>
+                                <span class="nav-link-text">IR Status</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                {% elif active_team == 'payment' %}
+                <!-- Isolated Payment Team Workspace -->
+                <div>
+                    <div class="nav-section-title d-flex align-items-center justify-content-between">
+                        <span>Payment Workspace</span>
+                    </div>
+                    <ul class="nav-item-list">
+                        <li>
+                            <a href="{{ url_for('payment.payment_dashboard') }}"
+                               class="nav-link-custom {% if request.endpoint == 'payment.payment_dashboard' %}active{% endif %}"
+                               title="Search Payment by Amount &amp; Process Breakdown">
+                                <i class="fa-solid fa-bolt"></i>
+                                <span class="nav-link-text">Payment Update</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('payment.payment_database') }}"
+                               class="nav-link-custom {% if request.endpoint == 'payment.payment_database' %}active{% endif %}"
+                               title="Master Payment Database &amp; Bulk Format Templates">
+                                <i class="fa-solid fa-database"></i>
+                                <span class="nav-link-text">Database</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('payment.payment_rules_studio') }}"
+                               class="nav-link-custom {% if request.endpoint == 'payment.payment_rules_studio' %}active{% endif %}"
+                               title="Payment Operations Rules Studio">
+                                <i class="fa-solid fa-sliders"></i>
+                                <span class="nav-link-text">Payment Rules Studio</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('payment.payment_collections') }}"
+                               class="nav-link-custom {% if request.endpoint == 'payment.payment_collections' %}active{% endif %}"
+                               title="Channel Collections">
+                                <i class="fa-solid fa-wallet"></i>
+                                <span class="nav-link-text">Channel Collections</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ url_for('payment.gateway_settlement') }}"
+                               class="nav-link-custom {% if request.endpoint == 'payment.gateway_settlement' %}active{% endif %}"
+                               title="Gateway Settlement">
+                                <i class="fa-solid fa-building-columns"></i>
+                                <span class="nav-link-text">Gateway Settlement</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
+                {% elif active_team == 'reconciliation' %}
+                <!-- Isolated Reconciliation Team Workspace -->
+                <div>
+                    <div class="nav-section-title d-flex align-items-center justify-content-between">
+                        <span>Reconciliation Workspace</span>
+                    </div>
+                    <ul class="nav-item-list">
+                        <li>
+                            <a href="{{ url_for('reports_engine.cdr_view') }}"
+                               class="nav-link-custom {% if request.endpoint == 'reports_engine.cdr_view' %}active{% endif %}"
+                               title="CDR and Payment Reconciliation">
+                                <i class="fa-solid fa-tower-broadcast"></i>
+                                <span class="nav-link-text">CDR &amp; Receipt Reconciliation</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+                {% endif %}
+
+                <!-- System Utilities -->
+                <div class="mt-auto pt-2 border-top">
+                    <div class="nav-section-title">Utilities</div>
+                    <ul class="nav-item-list">
+                        <li>
+                            <a href="{{ url_for('files.open_folder') }}" class="nav-link-custom" title="Open Output Folder in File Explorer">
+                                <i class="fa-regular fa-folder-open"></i>
+                                <span class="nav-link-text">Output Folder</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="javascript:void(0)" onclick="showTelecomSupportAlert()" class="nav-link-custom" title="System Info">
+                                <i class="fa-regular fa-comment-dots"></i>
+                                <span class="nav-link-text">System Info</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="collapse-btn" id="sidebarToggleBtn" type="button" title="Toggle Sidebar">
+                    <i class="fa-solid fa-chevron-left" id="collapseIcon"></i>
+                    <span>Collapse sidebar</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <div class="app-main">
+            <!-- Topbar Header with Prominent 3-Team Navigation -->
+            <header class="app-topbar">
+                <div class="workspace-brand-capsule" aria-label="Current workspace">
+                    <span class="workspace-brand-mark" aria-hidden="true">A</span>
+                    <span class="workspace-brand-copy">
+                        Ashbo Communication World
+                        <span class="spatial-brand-sub">{{ selected_team|default('ir')|upper }} workspace</span>
+                    </span>
+                </div>
+                <!-- Right Topbar Controls -->
+                <div class="topbar-actions d-flex align-items-center gap-2">
+                    <span id="portalHealthPill" class="portal-health-pill" title="Live Server Health Status" aria-label="System Health Status">
+                        <span class="health-dot"></span>
+                        <span id="portalHealthText">Checking...</span>
+                    </span>
+                    <div class="user-profile-chip">
+                        <div class="avatar-box">OP</div>
+                        <span>Operations</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Dashboard Content Container -->
+            <main class="dashboard-content">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'danger' else 'danger' }} alert-dismissible fade show custom-alert" role="alert">
+                                <div>
+                                    <i class="fa-solid fa-circle-info me-2"></i>
+                                    {{ message }}
+                                </div>
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </main>
+
+            <!-- Clean Enterprise Footer -->
+            <footer class="app-footer">
+                <div>
+                    <strong>Credit / Operations Automation System</strong> &bull; Version 2.0 Enterprise
+                </div>
+                <div>
+                    <span>Local Desktop Environment</span> &bull; 
+                    <a href="{{ url_for('files.open_folder') }}" class="text-decoration-none text-muted">Outputs Directory</a>
+                </div>
+            </footer>
+        </div>
+    </div>
+    {% if selected_team == 'ir' or not selected_team %}
+    <!-- Rules Studio Password Protection Modal -->
+    <div class="modal fade" id="rulesStudioPasswordModal" tabindex="-1" aria-labelledby="rulesStudioPasswordModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
+            <div class="modal-content shadow-lg border-0" style="border-radius: 14px; overflow: hidden;">
+                <div class="modal-header bg-light border-bottom px-4 py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width: 36px; height: 36px; border-radius: 8px; background: #fee2e2; color: #dc2626; display: flex; align-items: center; justify-content: center; font-size: 1.05rem;">
+                            <i class="fa-solid fa-shield-halved"></i>
+                        </div>
+                        <div>
+                            <h6 class="modal-title fw-bold text-dark mb-0" id="rulesStudioPasswordModalLabel">Administrator Access Required</h6>
+                            <span class="text-muted small" style="font-size: 0.72rem;">Rules Studio is protected to prevent unauthorized rule changes</span>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="rulesStudioPasswordForm" onsubmit="submitRulesStudioPassword(event)">
+                    <div class="modal-body px-4 py-3">
+                        <div class="mb-3">
+                            <label for="rulesStudioPwdInput" class="form-label small fw-semibold text-dark mb-1">Enter Administrator Password:</label>
+                            <div class="input-group">
+                                <input type="password" class="form-control form-control-sm" id="rulesStudioPwdInput" required placeholder="Enter password..." autocomplete="current-password" style="border-radius: 8px 0 0 8px;">
+                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="togglePasswordVisibility('rulesStudioPwdInput', this)" title="Show/Hide Password" style="border-radius: 0 8px 8px 0;">
+                                    <i class="fa-regular fa-eye"></i>
+                                </button>
+                            </div>
+                            <div id="rulesStudioPwdError" class="text-danger small mt-2 d-none">
+                                <i class="fa-solid fa-triangle-exclamation me-1"></i> Incorrect password. Please try again.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light px-4 py-2 border-top d-flex justify-content-between">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary btn-sm px-4 fw-semibold" id="btnSubmitRulesPwd">
+                            <i class="fa-solid fa-unlock me-1"></i> Unlock &amp; Open
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Bootstrap Bundle JS (100% Offline / Local Desktop Mode) -->
+    <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
+    <script>
+        // Collapsible Sidebar Management
+        const appSidebar = document.getElementById('appSidebar');
+        const sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+        const collapseIcon = document.getElementById('collapseIcon');
+
+        // Check user preference from localStorage
+        const isCollapsed = localStorage.getItem('ops_sidebar_collapsed') === 'true';
+        if (isCollapsed) {
+            appSidebar.classList.add('collapsed');
+            collapseIcon.classList.replace('fa-chevron-left', 'fa-chevron-right');
+        }
+
+        if (sidebarToggleBtn) {
+            sidebarToggleBtn.addEventListener('click', () => {
+                const currentlyCollapsed = appSidebar.classList.toggle('collapsed');
+                localStorage.setItem('ops_sidebar_collapsed', currentlyCollapsed);
+                if (currentlyCollapsed) {
+                    collapseIcon.classList.replace('fa-chevron-left', 'fa-chevron-right');
+                } else {
+                    collapseIcon.classList.replace('fa-chevron-right', 'fa-chevron-left');
+                }
+            });
+        }
+
+        function handleRulesStudioClick() {
+            fetch("{{ url_for('reports_engine.rules_studio_auth_status') }}")
+                .then(res => res.json())
+                .then(data => {
+                    if (data.authenticated) {
+                        window.location.href = "{{ url_for('reports_engine.rules_studio') }}";
+                    } else {
+                        const modalEl = document.getElementById('rulesStudioPasswordModal');
+                        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                        document.getElementById('rulesStudioPwdError').classList.add('d-none');
+                        document.getElementById('rulesStudioPwdInput').value = '';
+                        modal.show();
+                        setTimeout(() => document.getElementById('rulesStudioPwdInput').focus(), 300);
+                    }
+                })
+                .catch(() => {
+                    const modalEl = document.getElementById('rulesStudioPasswordModal');
+                    const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
+                });
+        }
+
+        function togglePasswordVisibility(inputId, btn) {
+            const inp = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (inp.type === 'password') {
+                inp.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                inp.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        function submitRulesStudioPassword(e) {
+            e.preventDefault();
+            const pwd = document.getElementById('rulesStudioPwdInput').value;
+            const errDiv = document.getElementById('rulesStudioPwdError');
+            const btn = document.getElementById('btnSubmitRulesPwd');
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Verifying...';
+
+            fetch("{{ url_for('reports_engine.rules_studio_verify_pwd') }}", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({password: pwd})
+            })
+            .then(res => res.json())
+            .then(data => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-unlock me-1"></i> Unlock &amp; Open';
+                if (data.success) {
+                    window.location.href = "{{ url_for('reports_engine.rules_studio') }}";
+                } else {
+                    errDiv.textContent = data.error || 'Incorrect password. Please try again.';
+                    errDiv.classList.remove('d-none');
+                }
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-unlock me-1"></i> Unlock &amp; Open';
+                errDiv.textContent = 'Server error verifying password.';
+                errDiv.classList.remove('d-none');
+            });
+        }
+
+        function showTelecomSupportAlert() {
+            if (window.showToast) {
+                window.showToast('Operations Automation Portal — Offline Desktop Mode (Production Ready)', 'info', 5000);
+            }
+        }
+    </script>
+
+    <!-- Global Toast Container -->
+    <div id="portalToastContainer" class="portal-toast-container" aria-live="polite" aria-atomic="true"></div>
+
+    <!-- Global Reusable Confirmation Modal -->
+    <div class="modal fade" id="portalConfirmModal" tabindex="-1" aria-labelledby="portalConfirmTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+                <div class="modal-header border-bottom-0 pb-1">
+                    <h6 class="modal-title fw-bold text-dark d-flex align-items-center gap-2" id="portalConfirmTitle">Confirm Action</h6>
+                    <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-2 text-secondary small" id="portalConfirmMessage">
+                    Are you sure you want to proceed?
+                </div>
+                <div class="modal-footer border-top-0 pt-2">
+                    <button type="button" class="btn btn-light btn-sm fw-semibold" id="portalConfirmCancelBtn" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger btn-sm fw-semibold" id="portalConfirmOkBtn">Confirm</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/ui_core.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

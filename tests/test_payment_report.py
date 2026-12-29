@@ -7,8 +7,32 @@ from io import BytesIO
 from openpyxl import Workbook, load_workbook
 
 from core.models import Email
-from processes.payment.payment_report import summarize_payment_attachment, write_payment_report
+from processes.payment.payment_report import parse_report_range, summarize_payment_attachment, write_payment_report
 from processes.payment.payment_report_rules import matches_payment_report_email, save_payment_report_rules
+
+
+def test_payment_report_range_uses_dhaka_time_and_accepts_single_instant():
+    start, end = parse_report_range("2026-03-14T00:00", "2026-03-14T00:00")
+    assert start.isoformat() == "2026-03-14T00:00:00+06:00"
+    assert end == start
+
+    aware_start, aware_end = parse_report_range(
+        "2026-03-13T18:00:00+00:00",
+        "2026-03-14T17:59:00+00:00",
+    )
+    assert aware_start.isoformat() == "2026-03-14T00:00:00+06:00"
+    assert aware_end.isoformat() == "2026-03-14T23:59:00+06:00"
+
+
+def test_payment_report_range_rejects_invalid_or_excessive_ranges():
+    import pytest
+
+    with pytest.raises(ValueError, match="after From"):
+        parse_report_range("2026-03-14T12:00", "2026-03-14T11:59")
+    with pytest.raises(ValueError, match="cannot exceed 366 days"):
+        parse_report_range("2025-01-01T00:00", "2026-01-03T00:00")
+    with pytest.raises(ValueError, match="valid From and To"):
+        parse_report_range("not-a-date", "2026-03-14T23:59")
 
 
 def _source_workbook_bytes() -> bytes:

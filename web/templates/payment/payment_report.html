@@ -130,17 +130,49 @@
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <div class="mb-4">
-                        <label for="paymentReportIncludeRules" class="form-label fw-semibold">Include phrases</label>
-                        <textarea class="form-control" id="paymentReportIncludeRules" rows="5" placeholder="One phrase per line" maxlength="16000"></textarea>
-                        <div class="form-text">An email is included when its subject or body contains any phrase. Add at least one phrase.</div>
+                    <section class="report-rule-block mb-4" aria-labelledby="reportRuleMatchTitle">
+                        <div class="report-rule-heading">
+                            <span class="report-rule-icon"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span>
+                            <div>
+                                <h3 id="reportRuleMatchTitle">Required email match</h3>
+                                <p>These checks are always applied before an email can contribute to the report.</p>
+                            </div>
+                        </div>
+                        <div class="report-rule-steps">
+                            <div><span class="report-rule-step">Subject</span><strong><code>Bank File_…</code></strong><small>Must begin with “Bank File_” (for example, <code>Bank File_RIRSBILL_20260312</code>).</small></div>
+                            <div><span class="report-rule-step">New message body</span><strong>Same file identifier</strong><small>The identifier after <code>Bank File_</code> must also appear in the current message body.</small></div>
+                            <div><span class="report-rule-step">Reply / forward chain</span><strong>Ignored</strong><small>Quoted original messages are not searched for a match or report details.</small></div>
+                        </div>
+                    </section>
+
+                    <section class="report-rule-block mb-4" aria-labelledby="reportRuleOutputTitle">
+                        <div class="report-rule-heading">
+                            <span class="report-rule-icon report-rule-icon-output"><i class="fa-solid fa-table" aria-hidden="true"></i></span>
+                            <div>
+                                <h3 id="reportRuleOutputTitle">Details used in the final report</h3>
+                                <p>Matching summary information is read from the email body and supported attachments.</p>
+                            </div>
+                        </div>
+                        <div class="report-rule-fields" aria-label="Final report fields">
+                            <span>Report date</span><span>Bank File Name</span><span>Records</span><span>Amount (BDT)</span>
+                        </div>
+                        <p class="form-text mb-0 mt-2">Summary Sheet totals and payment-detail rows are included when their file format and columns match.</p>
+                    </section>
+
+                    <div class="report-rule-editable mb-4">
+                        <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap mb-2">
+                            <div><label for="paymentReportIncludeRules" class="form-label fw-semibold mb-1">Additional include phrases</label><p class="form-text mb-0">Optional: if set, at least one phrase must appear in the subject or current message body.</p></div>
+                            <span class="badge text-bg-light border">Optional</span>
+                        </div>
+                        <textarea class="form-control" id="paymentReportIncludeRules" rows="3" placeholder="One phrase per line" maxlength="16000" aria-describedby="paymentReportIncludeHelp"></textarea>
+                        <span id="paymentReportIncludeHelp" class="visually-hidden">Optional include phrases, one per line. Any phrase can match the subject or current message body.</span>
                     </div>
-                    <div>
+                    <div class="report-rule-editable">
                         <label for="paymentReportExcludeRules" class="form-label fw-semibold">Exclude phrases <span class="text-secondary fw-normal">(optional)</span></label>
-                        <textarea class="form-control" id="paymentReportExcludeRules" rows="4" placeholder="One phrase per line" maxlength="16000"></textarea>
-                        <div class="form-text">An exclude phrase always overrides an include match.</div>
+                        <textarea class="form-control" id="paymentReportExcludeRules" rows="3" placeholder="One phrase per line" maxlength="16000"></textarea>
+                        <div class="form-text">If any phrase appears in the subject or current body, the email is excluded.</div>
                     </div>
-                    <div class="alert alert-warning mt-3 mb-0" role="note">Supported attachments are <code>.xlsx</code> and <code>.csv</code>: payment detail files with <code>MSISDN</code> and <code>Payment Amount</code>, plus Excel Summary Sheets with <code>Bank File Name</code>, <code>Records</code>, and <code>Amount (BDT)</code>.</div>
+                    <div class="alert alert-light border mt-3 mb-0" role="note"><strong>Supported attachments:</strong> <code>.xlsx</code> and <code>.csv</code>. Payment detail files need <code>MSISDN</code> and <code>Payment Amount</code>; Excel Summary Sheets need <code>Bank File Name</code>, <code>Records</code>, and <code>Amount (BDT)</code>.</div>
                 </div>
                 <div class="modal-footer">
                     <button class="btn btn-outline-secondary me-auto" id="resetPaymentReportRules" type="button">Reset rules</button>

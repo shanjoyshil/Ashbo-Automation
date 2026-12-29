@@ -900,6 +900,7 @@ class BreakdownProcessor:
         posting_date: Optional[str] = None,
         payment_column: Optional[str] = None,
         matched_amount_column: Optional[str] = None,
+        workbook_style: str = "colored",
     ) -> Dict[str, Any]:
         """
         Generate final production Excel workbook formatted according to operation template.
@@ -971,29 +972,51 @@ class BreakdownProcessor:
         )
 
         # Write Header
+        use_colors = str(workbook_style or "colored").lower() != "plain"
         ws.append(cols)
-        ws.row_dimensions[1].height = 24
-        for c_idx in range(1, len(cols) + 1):
-            cell = ws.cell(row=1, column=c_idx)
-            cell.fill = header_fill
-            cell.font = header_font
-            cell.alignment = center_align
-            cell.border = thin_border
+        if use_colors:
+            ws.row_dimensions[1].height = 24
+            for c_idx in range(1, len(cols) + 1):
+                cell = ws.cell(row=1, column=c_idx)
+                cell.fill = header_fill
+                cell.font = header_font
+                cell.alignment = center_align
+                cell.border = thin_border
 
         raw_rec = payment_info.get("raw_record") or {}
         format_rules = rules.get("format_rules", {}) or {}
         default_account_type = str(format_rules.get("default_account_type") or "Domestic")
         payment_method_code = str(format_rules.get("payment_method_code") or "3001")
 
-        # Date formatting for Check Date: YYYYMMDD
-        # User requirement: "date holo jedin generate korbo oitai hbe" (Default: Today's Generation Date)
-        date_rule = rules.get("date_rules", {}).get("date_source", "generation_date")
+        # Date source and display format are controlled by the saved output rules.
+        date_rules = rules.get("date_rules", {}) or {}
+        date_rule = date_rules.get("date_source", "generation_date")
+        date_format = str(date_rules.get("date_format", "YYYYMMDD")).upper()
+        if date_format not in {"YYYYMMDD", "DDMMYYYY"}:
+            date_format = "YYYYMMDD"
 
         if date_rule == "generation_date" or not posting_date:
-            check_date_str = datetime.now().strftime("%Y%m%d")
+            date_value = datetime.now().date()
         else:
-            cleaned_date = re.sub(r"\D", "", str(posting_date))
-            check_date_str = cleaned_date if len(cleaned_date) == 8 else datetime.now().strftime("%Y%m%d")
+            date_value = None
+            raw_date = str(posting_date).strip()
+            for date_pattern in ("%Y-%m-%d", "%Y%m%d", "%d%m%Y", "%d/%m/%Y", "%m/%d/%Y"):
+                try:
+                    date_value = datetime.strptime(raw_date, date_pattern).date()
+                    break
+                except ValueError:
+                    continue
+            if date_value is None:
+                digits = re.sub(r"\D", "", raw_date)
+                for date_pattern in ("%Y%m%d", "%d%m%Y"):
+                    try:
+                        date_value = datetime.strptime(digits, date_pattern).date()
+                        break
+                    except ValueError:
+                        continue
+            if date_value is None:
+                date_value = datetime.now().date()
+        check_date_str = date_value.strftime("%Y%m%d" if date_format == "YYYYMMDD" else "%d%m%Y")
 
         # Amount formatted string without decimal if integer (e.g. 16561)
         target_amt_num = float(payment_info.get("amount") or 0.0)
@@ -1298,27 +1321,33 @@ class BreakdownProcessor:
             # Sanitize strings so user-controlled values cannot become live Excel formulas.
             safe_row_values = [sanitize_formula_value(v) for v in row_values]
             ws.append(safe_row_values)
-            ws.row_dimensions[r_idx].height = 20
+            if use_colors:
+                ws.row_dimensions[r_idx].height = 20
 
             for c_idx, val in enumerate(safe_row_values, start=1):
                 cell = ws.cell(row=r_idx, column=c_idx)
-                cell.font = regular_font
-                cell.border = thin_border
+                if use_colors:
+                    cell.font = regular_font
+                    cell.border = thin_border
                 col_name = cols[c_idx - 1].upper()
 
                 if "AMOUNT" in col_name and "TOTAL" not in col_name:
                     if isinstance(val, (int, float)) and not isinstance(val, bool):
-                        cell.alignment = right_align
+                        if use_colors:
+                            cell.alignment = right_align
                         cell.number_format = amt_num_format
                     else:
-                        cell.alignment = left_align
+                        if use_colors:
+                            cell.alignment = left_align
                         cell.number_format = "@"
                 elif col_name in ("SL", "#"):
-                    cell.alignment = center_align
+                    if use_colors:
+                        cell.alignment = center_align
                 elif "MSISDN" in col_name or "MOBILE" in col_name or "DATE" in col_name or "ACCOUNT" in col_name or "CHECK" in col_name or "CHQ" in col_name:
-                    cell.alignment = center_align
+                    if use_colors:
+                        cell.alignment = center_align
                     cell.number_format = "@"
-                else:
+                elif use_colors:
                     cell.alignment = left_align
 
         # Auto-adjust column widths (Total summary row omitted per user requirement)

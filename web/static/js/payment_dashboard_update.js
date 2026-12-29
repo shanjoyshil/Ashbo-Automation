@@ -811,6 +811,7 @@
                     posting_date: checkDate || null,
                     payment_column: selectedExportPaymentColumn || undefined,
                     matched_amount_column: breakdownAmountColumn || undefined,
+                    workbook_style: document.getElementById('paymentWorkbookStyle')?.value === 'plain' ? 'plain' : 'colored',
                 }),
             });
             const data = await resp.json();

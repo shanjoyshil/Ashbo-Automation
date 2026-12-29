@@ -20,6 +20,13 @@
             <h1><i class="fa-solid fa-bolt text-danger me-2"></i>Payment Update</h1>
         </div>
         <div class="portal-header-actions">
+            <div class="d-flex align-items-center gap-2">
+                <label for="paymentWorkbookStyle" class="small fw-semibold text-muted mb-0 text-nowrap">Excel download:</label>
+                <select id="paymentWorkbookStyle" class="form-select form-select-sm" aria-label="Excel download style" style="width: 170px;">
+                    <option value="colored" selected>Color &amp; formatting</option>
+                    <option value="plain">Plain, no design</option>
+                </select>
+            </div>
             <a href="{{ url_for('payment.payment_database') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold">
                 <i class="fa-solid fa-database me-1"></i>
                 {% if db_meta.exists %}

@@ -489,6 +489,7 @@ def generate_payment_batch():
     posting_date = data.get("posting_date")
     payment_column = data.get("payment_column")
     matched_amount_column = data.get("matched_amount_column") or data.get("amount_column")
+    workbook_style = "plain" if data.get("workbook_style") == "plain" else "colored"
 
     if not isinstance(payment_info, dict) or not payment_info:
         return jsonify({"success": False, "error": "Missing payment header details."}), 400
@@ -547,6 +548,7 @@ def generate_payment_batch():
             posting_date=posting_date,
             payment_column=payment_column,
             matched_amount_column=matched_amount_column,
+            workbook_style=workbook_style,
         )
         record_audit_event(
             "generate_payment_batch",

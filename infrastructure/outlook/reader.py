@@ -847,6 +847,184 @@ class OutlookReader:
             logger.error(f"Error reading emails from folder: {e}")
             raise EmailReadError(f"Failed to read emails: {e}") from e
 
+    def list_mail_folders(self, max_folders: int = 3000) -> List[dict]:
+        """List selectable folders across configured Outlook stores."""
+        if win32com is None:
+            raise OutlookConnectionError(
+                "Outlook Desktop integration requires a Windows host with Outlook installed."
+            )
+
+        folders: List[dict] = []
+        excluded_names = {"deleted items", "junk email", "drafts", "outbox", "rss feeds", "sync issues", "search folders"}
+        with _outlook_lock:
+            pythoncom.CoInitialize()
+            try:
+                if not self.connect():
+                    raise OutlookConnectionError("Failed to connect to Outlook")
+                namespace = self.outlook.GetNamespace("MAPI")
+                stores = namespace.Stores
+                for store_index in range(1, stores.Count + 1):
+                    try:
+                        store = stores.Item(store_index)
+                        store_name = str(getattr(store, "DisplayName", "Outlook Store") or "Outlook Store")
+                        store_id = str(getattr(store, "StoreID", "") or "")
+                        root = store.GetRootFolder()
+                    except Exception as exc:
+                        logger.debug("Skipping inaccessible Outlook store: %s", exc)
+                        continue
+
+                    def visit(parent_folder, parent_path: str, depth: int) -> None:
+                        if depth > 12 or len(folders) >= max_folders:
+                            return
+                        try:
+                            children = parent_folder.Folders
+                            for child_index in range(1, children.Count + 1):
+                                if len(folders) >= max_folders:
+                                    return
+                                try:
+                                    child = children.Item(child_index)
+                                    name = str(getattr(child, "Name", "") or "").strip()
+                                    if not name or name.casefold() in excluded_names:
+                                        continue
+                                    path = f"{parent_path} / {name}"
+                                    entry_id = str(getattr(child, "EntryID", "") or "")
+                                    if entry_id:
+                                        folders.append({
+                                            "entry_id": entry_id,
+                                            "store_id": store_id,
+                                            "path": path,
+                                            "name": name,
+                                        })
+                                    visit(child, path, depth + 1)
+                                except Exception as exc:
+                                    logger.debug("Skipping inaccessible Outlook folder: %s", exc)
+                        except Exception as exc:
+                            logger.debug("Could not enumerate Outlook subfolders: %s", exc)
+
+                    visit(root, store_name, 0)
+            finally:
+                pythoncom.CoUninitialize()
+        return folders
+
+    def read_selected_folder(
+        self,
+        folder_entry_id: str,
+        store_id: str,
+        date_from: str,
+        date_to: str,
+        email_filter=None,
+        max_emails: int = 10000,
+        max_attachment_size: int = 25 * 1024 * 1024,
+        max_total_attachment_size: int = 100 * 1024 * 1024,
+    ) -> List[dict]:
+        """Read matching messages and safe spreadsheet attachments from one selected folder."""
+        if win32com is None:
+            raise OutlookConnectionError(
+                "Outlook Desktop integration requires a Windows host with Outlook installed."
+            )
+        if not folder_entry_id or len(folder_entry_id) > 4096 or len(store_id) > 4096:
+            raise ValueError("Select a valid Outlook folder.")
+
+        parsed_from = self._parse_datetime(date_from)
+        parsed_to = self._parse_datetime(date_to)
+        if not parsed_from or not parsed_to:
+            raise ValueError("Enter a valid From and To date/time.")
+        if parsed_to < parsed_from:
+            raise ValueError("To date/time must be after From date/time.")
+        start_utc = (
+            parsed_from.replace(tzinfo=DHAKA_TZ).astimezone(timezone.utc)
+            if parsed_from.tzinfo is None
+            else parsed_from.astimezone(timezone.utc)
+        )
+        end_utc = (
+            parsed_to.replace(tzinfo=DHAKA_TZ).astimezone(timezone.utc)
+            if parsed_to.tzinfo is None
+            else parsed_to.astimezone(timezone.utc)
+        )
+
+        import tempfile
+
+        records: List[dict] = []
+        total_saved_bytes = 0
+        scanned_items = 0
+        with _outlook_lock:
+            pythoncom.CoInitialize()
+            try:
+                if not self.connect():
+                    raise OutlookConnectionError("Failed to connect to Outlook")
+                namespace = self.outlook.GetNamespace("MAPI")
+                try:
+                    folder = namespace.GetFolderFromID(folder_entry_id, store_id) if store_id else namespace.GetFolderFromID(folder_entry_id)
+                except Exception as exc:
+                    raise FolderNotFoundError("The selected Outlook folder is no longer available. Refresh folders and try again.") from exc
+
+                items = folder.Items
+                items.Sort("[ReceivedTime]", True)
+                folder_name = str(getattr(folder, "Name", "Selected folder") or "Selected folder")
+                with tempfile.TemporaryDirectory(prefix="payment-report-") as temp_dir:
+                    for item in items:
+                        if len(records) >= max_emails:
+                            break
+                        if getattr(item, "Class", None) != OUTLOOK_MAIL_ITEM_CLASS:
+                            continue
+                        scanned_items += 1
+                        if scanned_items > 100000:
+                            logger.warning("Payment Report stopped after reaching the Outlook scan safety limit")
+                            break
+                        try:
+                            received_time = getattr(item, "ReceivedTime", None)
+                        except Exception:
+                            continue
+                        if not received_time:
+                            continue
+                        received_utc = (
+                            received_time.astimezone(timezone.utc)
+                            if received_time.tzinfo is not None
+                            else received_time.replace(tzinfo=DHAKA_TZ).astimezone(timezone.utc)
+                        )
+                        if received_utc > end_utc:
+                            continue
+                        if received_utc < start_utc:
+                            break
+
+                        email_message = self._mail_item_to_email(item, folder_name=folder_name)
+                        if not email_message or (email_filter and not email_filter(email_message)):
+                            continue
+
+                        attachments = []
+                        try:
+                            collection = item.Attachments
+                            for attachment_index in range(1, collection.Count + 1):
+                                attachment = collection.Item(attachment_index)
+                                filename = str(getattr(attachment, "FileName", "") or "")
+                                suffix = Path(filename).suffix.casefold()
+                                if suffix not in {".xlsx", ".csv"}:
+                                    continue
+                                try:
+                                    size = int(getattr(attachment, "Size", 0) or 0)
+                                except Exception:
+                                    size = 0
+                                if size > max_attachment_size or total_saved_bytes + size > max_total_attachment_size:
+                                    continue
+                                temp_path = Path(temp_dir) / f"attachment-{len(records)}-{attachment_index}{suffix}"
+                                try:
+                                    attachment.SaveAsFile(str(temp_path))
+                                    content = temp_path.read_bytes()
+                                except Exception as exc:
+                                    logger.info("Could not read a Payment Report attachment (%s): %s", suffix, exc)
+                                    continue
+                                if len(content) > max_attachment_size or total_saved_bytes + len(content) > max_total_attachment_size:
+                                    continue
+                                total_saved_bytes += len(content)
+                                attachments.append({"filename": filename, "content": content})
+                        except Exception as exc:
+                            logger.info("Could not enumerate Payment Report attachments: %s", exc)
+
+                        records.append({"email": email_message, "attachments": attachments})
+            finally:
+                pythoncom.CoUninitialize()
+        return records
+
 
 def read_credit_limit_emails(date_from: str, date_to: str) -> List[Email]:
     """

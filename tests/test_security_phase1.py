@@ -117,6 +117,7 @@ def test_ir_unbill_rule_controls_share_rules_studio_auth(monkeypatch):
     import web.routes.ir_unbill as unbill_mod
     import web.routes.reports_engine as rep_mod
 
+
     configured_password = "test-only-unbill-recovery-password"
     monkeypatch.setattr(rep_mod, "DEFAULT_ADMIN_PWD", configured_password)
 

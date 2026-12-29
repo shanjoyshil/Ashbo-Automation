@@ -20,15 +20,12 @@
             <h1><i class="fa-solid fa-bolt text-danger me-2"></i>Payment Update</h1>
         </div>
         <div class="portal-header-actions">
-            <div class="btn-group" role="group" aria-label="Excel download style">
-                <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
-                    <i class="fa-solid fa-file-excel me-1"></i>
-                    <span id="paymentDownloadStyleLabel">Excel: Colored</span>
-                </button>
-                <ul class="dropdown-menu dropdown-menu-end">
-                    <li><button class="dropdown-item" type="button" onclick="setPaymentDownloadStyle('plain')">Excel without design</button></li>
-                    <li><button class="dropdown-item" type="button" onclick="setPaymentDownloadStyle('colored')">Excel with colors</button></li>
-                </ul>
+            <div class="d-flex align-items-center gap-2">
+                <label for="paymentWorkbookStyle" class="small fw-semibold text-muted mb-0 text-nowrap">Excel download:</label>
+                <select id="paymentWorkbookStyle" class="form-select form-select-sm" aria-label="Excel download style" style="width: 170px;" onchange="setPaymentDownloadStyle(this.value)">
+                    <option value="colored" selected>Color &amp; formatting</option>
+                    <option value="plain">Plain, no design</option>
+                </select>
             </div>
             <a href="{{ url_for('payment.payment_database') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold">
                 <i class="fa-solid fa-database me-1"></i>

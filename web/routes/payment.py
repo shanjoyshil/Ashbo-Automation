@@ -10,9 +10,13 @@ Handles:
 
 import json
 import logging
+import threading
+from datetime import datetime
 from decimal import Decimal, DecimalException
-from flask import Blueprint, Response, render_template, request, jsonify, redirect, url_for, flash, send_file
+from flask import Blueprint, Response, render_template, request, jsonify, redirect, url_for, flash, send_file, current_app, session
 import pandas as pd
+from itsdangerous import BadData, URLSafeSerializer
+from werkzeug.utils import secure_filename
 
 from core.audit import record_audit_event
 from processes.payment.service import PaymentService, PAYMENT_SOURCE_SLOTS
@@ -485,9 +489,8 @@ def generate_payment_batch():
     posting_date = data.get("posting_date")
     payment_column = data.get("payment_column")
     matched_amount_column = data.get("matched_amount_column") or data.get("amount_column")
-    download_style = data.get("download_style", "colored")
-    if download_style not in ("plain", "colored"):
-        download_style = "colored"
+    requested_style = data.get("workbook_style", data.get("download_style", "colored"))
+    workbook_style = "plain" if requested_style == "plain" else "colored"
 
     if not isinstance(payment_info, dict) or not payment_info:
         return jsonify({"success": False, "error": "Missing payment header details."}), 400
@@ -546,7 +549,7 @@ def generate_payment_batch():
             posting_date=posting_date,
             payment_column=payment_column,
             matched_amount_column=matched_amount_column,
-            download_style=download_style,
+            workbook_style=workbook_style,
         )
         record_audit_event(
             "generate_payment_batch",
@@ -900,6 +903,206 @@ def api_diff_payment_rules():
 
     return jsonify({"success": False, "error": "Provide left/right rules, a version, or a bundle to diff."}), 400
 
+
+# ============================================================================
+# OUTLOOK PAYMENT REPORT
+# ============================================================================
+_PAYMENT_REPORT_THREADS = set()
+_PAYMENT_REPORT_THREADS_LOCK = threading.Lock()
+
+
+def _payment_report_folder_serializer():
+    return URLSafeSerializer(current_app.secret_key, salt="payment-report-outlook-folder-v1")
+
+
+def _public_payment_report_job(job):
+    return {key: value for key, value in job.items() if key != "output_path"}
+
+
+@payment_bp.route("/report", methods=["GET"])
+def payment_report_page():
+    """Outlook-backed Payment Report workspace."""
+    return render_template("payment/payment_report.html", selected_team="payment")
+
+
+@payment_bp.route("/report/api/folders", methods=["GET"])
+def payment_report_folders():
+    """Return signed, selectable folders from the current Outlook profile."""
+    from processes.payment.payment_report import PaymentReportProcess
+    try:
+        folders = PaymentReportProcess().list_folders()
+        serializer = _payment_report_folder_serializer()
+        return jsonify({
+            "success": True,
+            "folders": [
+                {
+                    "id": serializer.dumps({"entry_id": folder["entry_id"], "store_id": folder["store_id"]}),
+                    "path": folder["path"],
+                }
+                for folder in folders
+            ],
+        })
+    except Exception as exc:
+        logger.warning("Could not load Outlook folders for Payment Report: %s", exc)
+        return jsonify({"success": False, "error": str(exc)}), 503
+
+
+@payment_bp.route("/report/api/rules", methods=["GET"])
+def payment_report_get_rules():
+    from processes.payment.payment_report_rules import load_payment_report_rules
+    return jsonify({"success": True, "rules": load_payment_report_rules()})
+
+
+@payment_bp.route("/report/api/rules", methods=["POST"])
+def payment_report_save_rules():
+    from processes.payment.payment_report_rules import save_payment_report_rules
+    payload = request.get_json(silent=True)
+    try:
+        rules = save_payment_report_rules(payload)
+        record_audit_event("save_payment_report_rules", "payment", "payment_report_rules.json")
+        return jsonify({"success": True, "rules": rules, "message": "Payment Report body rules saved."})
+    except ValueError as exc:
+        return jsonify({"success": False, "error": str(exc)}), 400
+
+
+@payment_bp.route("/report/api/rules/reset", methods=["POST"])
+def payment_report_reset_rules():
+    from processes.payment.payment_report_rules import reset_payment_report_rules
+    rules = reset_payment_report_rules()
+    record_audit_event("reset_payment_report_rules", "payment", "payment_report_rules.json")
+    return jsonify({"success": True, "rules": rules, "message": "Payment Report body rules reset."})
+
+
+@payment_bp.route("/report/generate", methods=["POST"])
+def payment_report_generate():
+    from processes.payment.payment_report import MAX_EMAILS_PER_RUN, PaymentReportProcess, parse_report_range
+    from processes.payment.payment_report_jobs import create_payment_report_job, update_payment_report_job
+    from processes.payment.payment_report_rules import load_payment_report_rules
+
+    payload = request.get_json(silent=True)
+    if not isinstance(payload, dict):
+        return jsonify({"success": False, "error": "A JSON report request is required."}), 400
+
+    folder_token = str(payload.get("folder_id") or "")
+    if not folder_token or len(folder_token) > 8192:
+        return jsonify({"success": False, "error": "Select an Outlook folder."}), 400
+    try:
+        folder_data = _payment_report_folder_serializer().loads(folder_token)
+        folder_entry_id = str(folder_data.get("entry_id") or "")
+        store_id = str(folder_data.get("store_id") or "")
+        if not folder_entry_id:
+            raise BadData("Missing folder identifier")
+        date_from = str(payload.get("date_from") or "")
+        date_to = str(payload.get("date_to") or "")
+        parse_report_range(date_from, date_to)
+    except (BadData, ValueError, TypeError):
+        return jsonify({"success": False, "error": "The folder selection or date/time range is invalid. Refresh folders and try again."}), 400
+
+    rules = load_payment_report_rules()
+    if not rules.get("include_keywords"):
+        return jsonify({"success": False, "error": "Add at least one include phrase in Body Rules before generating a report."}), 400
+
+    raw_filename = str(payload.get("filename") or "").strip()
+    filename = secure_filename(raw_filename) if raw_filename else ""
+    if raw_filename and not filename:
+        return jsonify({"success": False, "error": "Enter a valid workbook filename."}), 400
+    if filename and not filename.casefold().endswith(".xlsx"):
+        filename = f"{filename}.xlsx"
+    if not filename:
+        filename = f"payment_report_{datetime.now().strftime('%Y%m%d_%H%M%S')}.xlsx"
+
+    try:
+        max_emails = int(payload.get("max_emails") or MAX_EMAILS_PER_RUN)
+    except (TypeError, ValueError):
+        return jsonify({"success": False, "error": "Maximum email count must be a whole number."}), 400
+    if not 1 <= max_emails <= MAX_EMAILS_PER_RUN:
+        return jsonify({"success": False, "error": f"Maximum emails must be between 1 and {MAX_EMAILS_PER_RUN}."}), 400
+
+    job = create_payment_report_job()
+
+    def run_report():
+        from processes.payment.payment_report import PaymentReportProcess
+        try:
+            update_payment_report_job(job["job_id"], status="running", stage="connecting", message="Connecting to Outlook Desktop…", progress=5)
+            result = PaymentReportProcess().generate(
+                folder_entry_id=folder_entry_id,
+                store_id=store_id,
+                date_from=date_from,
+                date_to=date_to,
+                output_filename=filename,
+                rules=rules,
+                max_emails=max_emails,
+                progress_callback=lambda update: update_payment_report_job(job["job_id"], status="running", **update),
+            )
+            update_payment_report_job(
+                job["job_id"],
+                status="completed",
+                stage="completed",
+                progress=100,
+                message=result["message"],
+                email_count=result["email_count"],
+                attachment_count=result["attachment_count"],
+                report_rows=result["report_rows"],
+                skipped_attachments=result["skipped_attachments"],
+                filename=result["filename"],
+                output_path=result["output_path"],
+            )
+            if result["filename"]:
+                record_audit_event(
+                    "generate_payment_report",
+                    "payment",
+                    result["filename"],
+                    details={"email_count": result["email_count"], "report_rows": result["report_rows"]},
+                )
+        except Exception as exc:
+            logger.exception("Payment Report job %s failed", job["job_id"])
+            update_payment_report_job(
+                job["job_id"],
+                status="error",
+                stage="error",
+                message="Payment Report could not be generated.",
+                error=str(exc)[:500],
+            )
+        finally:
+            with _PAYMENT_REPORT_THREADS_LOCK:
+                _PAYMENT_REPORT_THREADS.discard(threading.current_thread())
+
+    worker = threading.Thread(target=run_report, name=f"payment-report-{job['job_id'][:8]}", daemon=True)
+    with _PAYMENT_REPORT_THREADS_LOCK:
+        _PAYMENT_REPORT_THREADS.add(worker)
+    worker.start()
+    return jsonify({"success": True, "job_id": job["job_id"], "job": _public_payment_report_job(job)}), 202
+
+
+@payment_bp.route("/report/progress/<job_id>", methods=["GET"])
+def payment_report_progress(job_id: str):
+    from processes.payment.payment_report_jobs import get_payment_report_job
+    job = get_payment_report_job(job_id)
+    if not job:
+        return jsonify({"success": False, "error": "Payment Report job not found or expired."}), 404
+    return jsonify({"success": True, "job": _public_payment_report_job(job)})
+
+
+@payment_bp.route("/report/download/<job_id>", methods=["GET"])
+def payment_report_download(job_id: str):
+    from pathlib import Path
+    from processes.payment.payment_report import PAYMENT_REPORT_OUTPUT_DIR
+    from processes.payment.payment_report_jobs import get_payment_report_job
+
+    job = get_payment_report_job(job_id)
+    if not job or job.get("status") != "completed" or not job.get("output_path"):
+        return jsonify({"success": False, "error": "Payment Report workbook is not ready."}), 404
+    output_dir = Path(PAYMENT_REPORT_OUTPUT_DIR).resolve()
+    output_path = Path(job["output_path"]).resolve()
+    if not output_path.is_relative_to(output_dir) or not output_path.is_file():
+        return jsonify({"success": False, "error": "Payment Report workbook not found."}), 404
+    return send_file(
+        output_path,
+        as_attachment=True,
+        download_name=output_path.name,
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        max_age=0,
+    )
 
 @payment_bp.route("/api/rules/import", methods=["POST"])
 def api_import_payment_rules():

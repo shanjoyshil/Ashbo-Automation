@@ -6,6 +6,8 @@
     function setPaymentDownloadStyle(style) {
         paymentDownloadStyle = style === 'plain' ? 'plain' : 'colored';
         localStorage.setItem('payment_download_style', paymentDownloadStyle);
+        const selector = document.getElementById('paymentWorkbookStyle');
+        if (selector) selector.value = paymentDownloadStyle;
         const label = document.getElementById('paymentDownloadStyleLabel');
         if (label) label.textContent = paymentDownloadStyle === 'plain' ? 'Excel: No design' : 'Excel: Colored';
     }
@@ -825,7 +827,7 @@
                     posting_date: checkDate || null,
                     payment_column: selectedExportPaymentColumn || undefined,
                     matched_amount_column: breakdownAmountColumn || undefined,
-                    download_style: paymentDownloadStyle,
+                    workbook_style: document.getElementById('paymentWorkbookStyle')?.value === 'plain' ? 'plain' : paymentDownloadStyle,
                 }),
             });
             const data = await resp.json();

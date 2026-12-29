@@ -321,7 +321,7 @@ class PaymentService:
         posting_date: Optional[str] = None,
         payment_column: Optional[str] = None,
         matched_amount_column: Optional[str] = None,
-        download_style: str = "colored",
+        workbook_style: str = "colored",
     ) -> Dict[str, Any]:
         """Generate final Excel output workbook matching the operation template."""
         return self.breakdown_processor.generate_payment_output(
@@ -330,7 +330,7 @@ class PaymentService:
             posting_date=posting_date,
             payment_column=payment_column,
             matched_amount_column=matched_amount_column,
-            download_style=download_style,
+            workbook_style=workbook_style,
         )
 
     def get_recent_history(self) -> List[Dict[str, Any]]:

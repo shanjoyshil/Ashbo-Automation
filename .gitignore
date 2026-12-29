@@ -12,6 +12,7 @@ __pycache__/
 data/
 logs/
 *.xlsx
+!processes/payment/payment_report_template.xlsx
 *.xls
 *.csv
 *.log

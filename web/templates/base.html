@@ -655,6 +655,14 @@
                             </a>
                         </li>
                         <li>
+                            <a href="{{ url_for('payment.payment_report_page') }}"
+                               class="nav-link-custom {% if request.endpoint and request.endpoint.startswith('payment.payment_report') %}active{% endif %}"
+                               title="Generate a Payment Report from selected Outlook folders">
+                                <i class="fa-solid fa-file-invoice-dollar"></i>
+                                <span class="nav-link-text">Payment Report</span>
+                            </a>
+                        </li>
+                        <li>
                             <a href="{{ url_for('payment.payment_database') }}"
                                class="nav-link-custom {% if request.endpoint == 'payment.payment_database' %}active{% endif %}"
                                title="Master Payment Database &amp; Bulk Format Templates">

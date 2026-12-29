@@ -284,6 +284,9 @@ def test_ir_unbill_routes(tmp_path, monkeypatch):
     assert "Airtel IR Local Info" in html
     assert "Daily Unbill File" in html
     assert "Previous Easypay" in html
+    assert "How uploaded files connect to reports" in html
+    assert "Rule editing is protected" not in html
+    assert 'data-rules-authenticated=' not in html
 
     # Test Dollar Rate update
     rate_resp = client.post(

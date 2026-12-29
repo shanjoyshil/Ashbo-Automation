@@ -580,6 +580,12 @@
     .rule-panel-footer { display: flex; justify-content: flex-end; align-items: center; gap: .7rem; margin-top: .75rem; }
     .rule-note { color: var(--text-secondary); font-size: .72rem; line-height: 1.5; border-top: 1px solid var(--border-subtle); margin-top: .75rem; padding-top: .65rem; }
     .rule-count { color: var(--text-secondary); font-size: .72rem; white-space: nowrap; }
+    .rule-flow-map { display: flex; align-items: stretch; gap: .6rem; padding: .75rem; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-md); }
+    .rule-flow-step { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: .2rem; padding: .65rem .75rem; background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+    .rule-flow-label { color: var(--brand-primary); font-size: .64rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+    .rule-flow-step strong { color: var(--text-primary); font-size: .78rem; }
+    .rule-flow-step small { color: var(--text-secondary); font-size: .7rem; line-height: 1.45; }
+    .rule-flow-arrow { align-self: center; color: var(--brand-primary); font-size: .8rem; }
   .custom-rule-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .65rem; align-items: end; padding: .8rem; background: var(--bg-page); border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
   .rule-field { display: grid; gap: .25rem; min-width: 0; }
   .rule-field span { color: var(--text-secondary); font-size: .68rem; font-weight: 700; }
@@ -593,5 +599,5 @@
     .custom-rule-actions { display: flex; align-items: center; gap: .4rem; flex-shrink: 0; }
     .rule-panel.compact { height: 100%; }
   @media (max-width: 900px) { .custom-rule-form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .custom-rule-condition-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .rule-add-button { width: 100%; } }
-  @media (max-width: 700px) { .rule-section-grid { grid-template-columns: 1fr; } .rule-intro { align-items: flex-start; flex-direction: column; } .rule-flow-chip { white-space: normal; } }
+  @media (max-width: 700px) { .rule-section-grid { grid-template-columns: 1fr; } .rule-intro { align-items: flex-start; flex-direction: column; } .rule-flow-chip { white-space: normal; } .rule-flow-map { flex-direction: column; } .rule-flow-arrow { transform: rotate(90deg); } }
   @media (max-width: 480px) { .custom-rule-form { grid-template-columns: 1fr; } .rule-condition-builder { grid-column: 1; } .custom-rule-condition-row { grid-template-columns: 1fr; } .rule-control-row { align-items: flex-start; flex-direction: column; } .rule-control-row select { max-width: none; width: 100%; } .custom-rule-item { align-items: flex-start; flex-direction: column; } }

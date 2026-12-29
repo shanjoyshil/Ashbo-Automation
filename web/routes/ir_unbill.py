@@ -62,7 +62,6 @@ def ir_unbill():
         excel_password=excel_password,
         excel_passwords=excel_passwords,
         prev_deduct_meta=prev_deduct_meta,
-        rules_authenticated=bool(session.get("rules_studio_authenticated")),
     )
 
 
@@ -186,7 +185,6 @@ def set_dollar_rate():
 
 
 @ir_unbill_bp.route("/ir-unbill/set-excel-password", methods=["POST"])
-@require_rules_auth
 def set_excel_password():
     """Save password for protected Excel files."""
     data = request.get_json(silent=True) or request.form
@@ -197,7 +195,6 @@ def set_excel_password():
 
 
 @ir_unbill_bp.route("/ir-unbill/set-brand-password", methods=["POST"])
-@require_rules_auth
 def set_brand_password():
     """Save password specifically for Robi or Airtel Excel file."""
     data = request.get_json(silent=True) or request.form
@@ -426,7 +423,6 @@ def api_step2_content(target: Optional[str] = None):
 
 
 @ir_unbill_bp.route("/ir-unbill/api/kam-mapping", methods=["POST"])
-@require_rules_auth
 def api_upload_kam_mapping():
     """Validate and store the corporate account KAM/RAM mapping workbook."""
     file_obj = request.files.get("mapping_file")
@@ -452,7 +448,6 @@ def api_upload_kam_mapping():
 
 
 @ir_unbill_bp.route("/ir-unbill/api/settings/fixed-decline-numbers", methods=["GET", "POST"])
-@require_rules_auth
 def api_fixed_decline_numbers():
     """Get or save fixed MSISDNs that are always included in Decline SMS."""
     service = IRUnbillService()
@@ -522,7 +517,6 @@ def api_status():
 
 
 @ir_unbill_bp.route("/ir-unbill/api/rules", methods=["GET", "POST"])
-@require_rules_auth
 def api_rules():
     """Get or update deduction rules and manual overrides."""
     service = IRUnbillService()
@@ -537,7 +531,6 @@ def api_rules():
 
 
 @ir_unbill_bp.route("/ir-unbill/api/rules/add", methods=["POST"])
-@require_rules_auth
 def api_add_custom_rule():
     """Add a new custom rule to Unbill rules manager."""
     data = request.get_json(silent=True) or request.form.to_dict()
@@ -550,7 +543,6 @@ def api_add_custom_rule():
 
 
 @ir_unbill_bp.route("/ir-unbill/api/rules/delete/<rule_id>", methods=["POST"])
-@require_rules_auth
 def api_delete_custom_rule(rule_id: str):
     """Delete a custom rule by ID."""
     service = IRUnbillService()
@@ -564,7 +556,6 @@ def api_delete_custom_rule(rule_id: str):
 
 
 @ir_unbill_bp.route("/ir-unbill/api/rules/toggle/<rule_id>", methods=["POST"])
-@require_rules_auth
 def api_toggle_custom_rule(rule_id: str):
     """Toggle a custom rule's enabled status."""
     service = IRUnbillService()
@@ -578,7 +569,6 @@ def api_toggle_custom_rule(rule_id: str):
 
 
 @ir_unbill_bp.route("/ir-unbill/api/rules/quick-override", methods=["POST"])
-@require_rules_auth
 def api_quick_override():
     """1-Click override subscriber to Force Working or Don't Deduct."""
     data = request.get_json(silent=True) or request.form.to_dict()

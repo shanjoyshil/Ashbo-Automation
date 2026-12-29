@@ -661,14 +661,7 @@
 <!-- ======================================================== -->
 <!-- TAB 3: RULES & CONFIGURATIONS                            -->
 <!-- ======================================================== -->
-<div id="panelRules" class="d-none" data-rules-authenticated="{{ 'true' if rules_authenticated else 'false' }}">
-    {% if not rules_authenticated %}
-    <section class="rule-panel mb-3" role="status">
-        <h2 class="h5 mb-2">Rule editing is protected</h2>
-        <p class="text-muted mb-3">Unlock Rules Studio first. You&apos;ll return to IR Unbill with editing enabled for this session.</p>
-        <a class="btn btn-primary btn-sm" href="{{ url_for('reports_engine.rules_studio', return_to='ir_unbill') }}">Unlock rule editing</a>
-    </section>
-    {% else %}
+<div id="panelRules" class="d-none">
     <section class="rule-intro mb-3">
         <div>
             <span class="rule-eyebrow">IR UNBILL · WORKFLOW CONTROLS</span>
@@ -676,6 +669,14 @@
             <p class="mb-0 text-muted">Phase 1 filters the Working File. Phase 2 classifies EasyPay rows, prepares RIRSBILL and Decline SMS, and routes corporate declines through the KAM/RAM mapping. Saved rules apply on the next run.</p>
         </div>
         <span class="rule-flow-chip"><i class="fa-solid fa-shuffle me-1"></i> Upload → Match → Classify → Export</span>
+    </section>
+
+    <section class="rule-flow-map mb-3" aria-label="How uploaded files connect to reports">
+        <div class="rule-flow-step"><span class="rule-flow-label">Subscriber sources</span><strong>Robi + Airtel files</strong><small>Match by MSISDN → unified Database</small></div>
+        <i class="fa-solid fa-arrow-right rule-flow-arrow" aria-hidden="true"></i>
+        <div class="rule-flow-step"><span class="rule-flow-label">Daily inputs</span><strong>Unbill + previous Easypay</strong><small>Card and deduction rules → Working / Don&apos;t Deduct</small></div>
+        <i class="fa-solid fa-arrow-right rule-flow-arrow" aria-hidden="true"></i>
+        <div class="rule-flow-step"><span class="rule-flow-label">Settlement inputs</span><strong>Easypay result + status rules</strong><small>Posting and decline routing → RIRSBILL / decline reports</small></div>
     </section>
 
     <div class="rule-section-grid">
@@ -762,7 +763,6 @@
         <div class="col-md-6"><div class="rule-panel compact"><h3><i class="fa-solid fa-key me-2"></i>Robi database password</h3><div class="input-group input-group-sm"><input type="password" id="settingsPwdRobi" class="form-control" value="{{ excel_passwords.robi or '' }}" aria-label="Robi database password"><button class="btn btn-outline-secondary" type="button" onclick="saveSettingsBrandPassword('robi')">Save</button></div></div></div>
         <div class="col-md-6"><div class="rule-panel compact"><h3><i class="fa-solid fa-key me-2"></i>Airtel database password</h3><div class="input-group input-group-sm"><input type="password" id="settingsPwdAirtel" class="form-control" value="{{ excel_passwords.airtel or '' }}" aria-label="Airtel database password"><button class="btn btn-outline-secondary" type="button" onclick="saveSettingsBrandPassword('airtel')">Save</button></div></div></div>
     </div>
-    {% endif %}
 </div>
 
 <!-- ======================================================== -->

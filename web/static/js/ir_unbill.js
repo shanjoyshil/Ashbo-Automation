@@ -20,10 +20,8 @@ let currentMasterTab = 'daily';
             const panel = document.getElementById('panelRules');
             document.getElementById('tabNavRules').classList.add('active');
             panel.classList.remove('d-none');
-            if (panel.dataset.rulesAuthenticated === 'true') {
-                loadFixedDeclineNumbers();
-                loadIRUnbillRules();
-            }
+            loadFixedDeclineNumbers();
+            loadIRUnbillRules();
         }
     }
 

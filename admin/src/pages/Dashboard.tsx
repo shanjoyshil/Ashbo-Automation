@@ -24,6 +24,10 @@ const CATEGORY_COPY: Record<HistoryCategory, { title: string; sub: string }> = {
     title: 'Payment Dashboard',
     sub: 'Recent Payment report activity across users. History older than 30 days is removed automatically.',
   },
+  System: {
+    title: 'System / Auth Activity',
+    sub: 'Recent Login and Logout activity across users. History older than 30 days is removed automatically.',
+  },
 };
 
 export function Dashboard() {
@@ -196,7 +200,7 @@ export function Dashboard() {
 
       <div className="toolbar">
         <div className="tabs" role="tablist" aria-label="Report category">
-          {(['IR', 'Payment'] as const).map((tab) => (
+          {(['IR', 'Payment', 'System'] as const).map((tab) => (
             <button
               key={tab}
               type="button"

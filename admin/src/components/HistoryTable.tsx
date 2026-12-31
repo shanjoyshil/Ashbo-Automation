@@ -106,7 +106,7 @@ export function HistoryTable({ records, loading = false }: HistoryTableProps) {
                   <td>{formatDuration(r.duration_ms)}</td>
                   <td>
                     <span
-                      className={`badge ${r.category === 'IR' ? 'badge-muted' : 'badge-success'}`}
+                      className={`badge ${r.category === 'Payment' ? 'badge-success' : 'badge-muted'}`}
                     >
                       {r.category}
                     </span>

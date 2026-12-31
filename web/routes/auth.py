@@ -343,7 +343,7 @@ def _establish_session(result: Dict[str, Any], profile: Dict[str, Any], remember
     # Record Login metadata (non-blocking; no PII/passwords stored).
     try:
         from core.report_history import record_activity
-        record_activity(session, activity_type="Login", category="IR", input_filename=None)
+        record_activity(session, activity_type="Login", category="System", input_filename=None)
     except Exception:
         pass
 
@@ -548,7 +548,7 @@ def logout():
         # Record Logout before revoking local session and stored tokens.
         try:
             from core.report_history import record_activity
-            record_activity(session, activity_type="Logout", category="IR", input_filename=None)
+            record_activity(session, activity_type="Logout", category="System", input_filename=None)
             cloud_sync.trigger_history_sync()
         except Exception:
             pass

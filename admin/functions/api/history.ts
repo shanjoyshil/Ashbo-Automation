@@ -10,7 +10,7 @@ import type { PagesFunction } from '../_lib/types.ts';
 const MAX_RECORDS = 300;
 const PROFILE_CHUNK_SIZE = 50;
 
-type HistoryCategory = 'IR' | 'Payment';
+type HistoryCategory = 'IR' | 'Payment' | 'System';
 type ActivityType = 'Generate' | 'Upload' | 'Download' | 'Login' | 'Logout';
 type ActivityStatus = 'Success' | 'Failed';
 
@@ -27,7 +27,7 @@ interface HistoryRecord {
 }
 
 function isCategory(value: unknown): value is HistoryCategory {
-  return value === 'IR' || value === 'Payment';
+  return value === 'IR' || value === 'Payment' || value === 'System';
 }
 
 function isActivityType(value: unknown): value is ActivityType {
@@ -64,7 +64,7 @@ export const onRequest: PagesFunction = async (context) => {
   const dateTo = (url.searchParams.get('to') || '').trim();
 
   if (category && !isCategory(category)) {
-    return errorResponse(400, 'category must be IR or Payment.');
+    return errorResponse(400, 'category must be IR, Payment, or System.');
   }
   if (userId && !isValidUuid(userId)) {
     return errorResponse(400, 'Invalid user_id.');

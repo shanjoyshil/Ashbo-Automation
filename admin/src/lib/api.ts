@@ -16,7 +16,7 @@ export interface AdminUser {
   is_active: boolean;
 }
 
-export type HistoryCategory = 'IR' | 'Payment';
+export type HistoryCategory = 'IR' | 'Payment' | 'System';
 
 export interface HistoryRecord {
   activity_id: string;

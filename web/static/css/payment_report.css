@@ -1,0 +1,197 @@
+.payment-report-page {
+    max-width: 1400px;
+    margin: 0 auto;
+}
+
+.payment-report-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-bottom: 1.5rem;
+}
+
+.payment-report-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: var(--text-muted, #6c757d);
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+
+.payment-report-breadcrumb i {
+    font-size: 0.65rem;
+}
+
+.payment-report-card {
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+
+#paymentReportRulesModal .modal-header .modal-title {
+    color: var(--bs-white) !important;
+    -webkit-text-fill-color: var(--bs-white) !important;
+}
+
+.report-rule-block {
+    padding: 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.65rem;
+    background: var(--bs-tertiary-bg);
+}
+
+.report-rule-heading {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+}
+
+.report-rule-icon {
+    display: grid;
+    width: 2.35rem;
+    height: 2.35rem;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 0.55rem;
+    background: var(--bs-danger-bg-subtle);
+    color: var(--bs-danger-text-emphasis);
+}
+
+.report-rule-icon-output {
+    background: var(--bs-info-bg-subtle);
+    color: var(--bs-info-text-emphasis);
+}
+
+.report-rule-heading h3 {
+    margin: 0 0 0.2rem;
+    color: var(--bs-emphasis-color);
+    font-size: 0.98rem;
+    font-weight: 700;
+}
+
+.report-rule-heading p,
+.report-rule-steps small {
+    margin: 0;
+    color: var(--bs-secondary-color);
+    font-size: 0.82rem;
+    line-height: 1.5;
+}
+
+.report-rule-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+
+.report-rule-steps > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.3rem;
+    padding: 0.75rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.5rem;
+    background: var(--bs-body-bg);
+}
+
+.report-rule-step {
+    color: var(--bs-secondary-color);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.report-rule-steps strong {
+    color: var(--bs-emphasis-color);
+    font-size: 0.84rem;
+}
+
+.report-rule-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.report-rule-fields span {
+    padding: 0.35rem 0.6rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 999px;
+    background: var(--bs-body-bg);
+    color: var(--bs-emphasis-color);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.report-rule-editable {
+    padding-top: 0.9rem;
+    border-top: 1px solid var(--bs-border-color);
+}
+
+.payment-report-empty {
+    min-height: 7.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    color: var(--text-muted, #6c757d);
+    text-align: center;
+    line-height: 1.5;
+}
+
+.payment-report-empty i {
+    font-size: 1.5rem;
+    color: var(--bs-danger);
+}
+
+.payment-report-metrics {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1rem;
+}
+
+.payment-report-metrics > div {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem;
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.6rem;
+    background: var(--bs-tertiary-bg);
+}
+
+.payment-report-metric-value {
+    color: var(--bs-danger);
+    font-size: 1.5rem;
+    font-weight: 750;
+    font-variant-numeric: tabular-nums;
+}
+
+.payment-report-metric-label {
+    color: var(--text-muted, #6c757d);
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+    .report-rule-steps {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .payment-report-metrics {
+        grid-template-columns: 1fr;
+    }
+
+    .payment-report-card .card-body {
+        padding: 1rem !important;
+    }
+}

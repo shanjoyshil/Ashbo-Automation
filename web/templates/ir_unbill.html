@@ -1,0 +1,838 @@
+{% extends "base.html" %}
+
+{% block title %}IR Unbill Hub | Robi Axiata Limited{% endblock %}
+
+{% block extra_head %}
+<!-- Modern Commercial FinTech Design System -->
+<link href="{{ url_for('static', filename='css/ir_unbill.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<!-- Commercial Top Command Header -->
+<div class="comm-top-header">
+    <div class="comm-header-title">
+        <div class="comm-header-icon">
+            <i class="fa-solid fa-layer-group"></i>
+        </div>
+        <div>
+            <h1>IR Unbill Hub</h1>
+        </div>
+    </div>
+
+    <div class="comm-header-actions">
+        <!-- USD Rate Setting -->
+        <div class="dollar-rate-chip" title="USD Exchange Rate for $$$ Column">
+            <span class="text-success fw-bold"><i class="fa-solid fa-dollar-sign"></i> Rate:</span>
+            <input type="number" step="0.01" min="1" id="dollarRateInput" value="{{ dollar_rate }}">
+            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="saveDollarRate()">
+                Save
+            </button>
+        </div>
+
+        <!-- Template Modal Button -->
+        <button type="button" class="btn btn-xs btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#templateModal">
+            <i class="fa-solid fa-table me-1"></i> Template
+        </button>
+
+        <!-- New Day (Reset Daily Data) Button -->
+        <button type="button" class="btn btn-xs btn-outline-danger fw-bold" onclick="confirmResetDailyData()" title="Clear yesterday's Daily Unbill &amp; Previous Deductions to start fresh today" aria-label="Clear yesterday's Daily Unbill &amp; Previous Deductions to start fresh today">
+            <i class="fa-solid fa-arrows-rotate me-1"></i> New Day (Clear Daily)
+        </button>
+
+        <a href="{{ url_for('dashboard.dashboard', team='ir') }}" class="btn btn-xs btn-outline-secondary">
+            <i class="fa-solid fa-arrow-left me-1"></i> Dashboard
+        </a>
+    </div>
+</div>
+
+<!-- 4 Top KPI Counters Strip -->
+<div class="kpi-strip-grid">
+    <div class="kpi-stat-card">
+        <div>
+            <div class="kpi-stat-label">Total MSISDN</div>
+            <div class="kpi-stat-value" id="kpiTotalMSISDN">{{ "{:,}".format(kpi_metrics.total_msisdn) }}</div>
+        </div>
+        <div class="kpi-stat-icon bg-primary-subtle text-primary">
+            <i class="fa-solid fa-mobile-screen"></i>
+        </div>
+    </div>
+
+    <div class="kpi-stat-card">
+        <div>
+            <div class="kpi-stat-label">Current Balance</div>
+            <div class="kpi-stat-value" id="kpiCurrentBalance">৳ {{ "{:,.2f}".format(kpi_metrics.total_current_balance) }}</div>
+        </div>
+        <div class="kpi-stat-icon bg-warning-subtle text-warning">
+            <i class="fa-solid fa-wallet"></i>
+        </div>
+    </div>
+
+    <div class="kpi-stat-card">
+        <div>
+            <div class="kpi-stat-label">Unbilled Amount</div>
+            <div class="kpi-stat-value" id="kpiUnbilledAmount">৳ {{ "{:,.2f}".format(kpi_metrics.total_unbilled_amount) }}</div>
+        </div>
+        <div class="kpi-stat-icon bg-info-subtle text-info">
+            <i class="fa-solid fa-receipt"></i>
+        </div>
+    </div>
+
+    <div class="kpi-stat-card">
+        <div>
+            <div class="kpi-stat-label">Credit Exposure</div>
+            <div class="kpi-stat-value" id="kpiCreditExposure">৳ {{ "{:,.2f}".format(kpi_metrics.total_credit_exposure) }}</div>
+        </div>
+        <div class="kpi-stat-icon bg-success-subtle text-success">
+            <i class="fa-solid fa-scale-balanced"></i>
+        </div>
+    </div>
+</div>
+
+<!-- Master Tab Navigation -->
+<div class="master-tab-bar">
+    <button type="button" class="master-tab-btn active" id="tabNavDaily" onclick="switchMasterTab('daily')">
+        <i class="fa-solid fa-bolt-lightning text-primary"></i> Daily Operations (Step 1 &amp; Step 2)
+    </button>
+    <button type="button" class="master-tab-btn" id="tabNavExplorer" onclick="switchMasterTab('explorer')">
+        <i class="fa-solid fa-table-columns text-info"></i> Data Explorer &amp; Search
+    </button>
+    <button type="button" class="master-tab-btn" id="tabNavRules" onclick="switchMasterTab('rules')">
+        <i class="fa-solid fa-sliders text-warning"></i> Rules &amp; Fixed Recipients
+    </button>
+</div>
+
+<!-- ======================================================== -->
+<!-- TAB 1: DAILY OPERATIONS (STEP 1 & STEP 2)               -->
+<!-- ======================================================== -->
+<div id="panelDailyOperations">
+
+    <!-- Central Database Hub Status -->
+    <div class="d-flex align-items-center justify-content-between p-2 px-3 mb-3 bg-white border rounded-2" style="border-color: var(--border-color) !important;">
+        <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-light text-dark border"><i class="fa-solid fa-database text-primary me-1"></i> Database Hub</span>
+            <span class="small text-muted">
+                {% if database_meta and database_meta.total_records %}
+                <strong>{{ "{:,}".format(database_meta.total_records) }}</strong> records linked (Roaming Subscribers &amp; Airtel IR Local Info)
+                {% else %}
+                Centralized database active (Roaming Subscribers &amp; Airtel IR Local Info)
+                {% endif %}
+            </span>
+        </div>
+        <a href="{{ url_for('database.database_view') }}" class="btn btn-outline-secondary btn-xs fw-semibold">
+            <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Database Hub
+        </a>
+    </div>
+
+    <!-- 1. ULTRA-COMPACT OPERATIONAL INPUTS STRIP (Daily Unbill & Previous Easypay) -->
+    <div class="compact-inputs-bar">
+        <div class="compact-inputs-grid">
+            <!-- Slot 1: Daily Unbill File -->
+            <div class="compact-slot-pill" id="slotCard-unbill_file">
+                <div class="compact-slot-main">
+                    <div class="compact-slot-icon bg-success-subtle text-success">
+                        <i class="fa-solid fa-file-invoice"></i>
+                    </div>
+                    <div class="compact-slot-meta">
+                        <div class="compact-slot-title">Daily Unbill File</div>
+                        <div class="compact-slot-badge text-muted">
+                            {% if sources.unbill_file %}
+                            <span class="text-success fw-bold"><i class="fa-solid fa-circle-check"></i> {{ "{:,}".format(sources.unbill_file.row_count) }} recs</span>
+                            {% else %}
+                            <span class="text-secondary">Empty (Daily)</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="compact-slot-actions">
+                    <input type="file" id="fileInput-unbill_file" class="d-none" accept=".xlsx,.xls,.csv" onchange="handleFileSelected('unbill_file')">
+                    <button type="button" class="btn btn-xs btn-outline-success" onclick="triggerFileInput('unbill_file')" title="Upload Daily Unbill (.csv/.xlsx)" aria-label="Upload Daily Unbill (.csv/.xlsx)">
+                        <i class="fa-solid fa-upload"></i>
+                    </button>
+                    {% if sources.unbill_file %}
+                    <button type="button" class="btn btn-xs btn-outline-danger" onclick="deleteSourceFile('unbill_file')" title="Delete Daily Unbill" aria-label="Delete Daily Unbill">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Slot 2: Previous Easypay Deduction -->
+            <div class="compact-slot-pill" id="slotCard-previous_deduction">
+                <div class="compact-slot-main">
+                    <div class="compact-slot-icon bg-info-subtle text-info">
+                        <i class="fa-solid fa-clock-rotate-left"></i>
+                    </div>
+                    <div class="compact-slot-meta">
+                        <div class="compact-slot-title">Previous Easypay</div>
+                        <div class="compact-slot-badge text-muted">
+                            {% if sources.previous_deduction %}
+                            <span class="text-info fw-bold"><i class="fa-solid fa-circle-check"></i> {{ "{:,}".format(sources.previous_deduction.row_count) }} recs</span>
+                            {% else %}
+                            <span class="text-secondary">Empty</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+                <div class="compact-slot-actions">
+                    <input type="file" id="fileInput-previous_deduction" class="d-none" accept=".xlsx,.xls,.csv" onchange="handleFileSelected('previous_deduction')">
+                    <button type="button" class="btn btn-xs btn-outline-info" onclick="triggerFileInput('previous_deduction')" title="Upload Easypay Result File" aria-label="Upload Easypay Result File">
+                        <i class="fa-solid fa-upload"></i>
+                    </button>
+                    <button type="button" class="btn btn-xs btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#pasteDeductionsModal" title="Paste Easypay text" aria-label="Paste Easypay text">
+                        <i class="fa-solid fa-paste"></i>
+                    </button>
+                    {% if sources.previous_deduction %}
+                    <button type="button" class="btn btn-xs btn-outline-danger" onclick="deleteSourceFile('previous_deduction')" title="Delete Easypay data" aria-label="Delete Easypay data">
+                        <i class="fa-solid fa-trash"></i>
+                    </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. PHASE 1 & PHASE 2 WORKFLOWS -->
+    <div class="phases-container">
+
+        <!-- ======================================================== -->
+        <!-- PHASE 1: EASY PAY GATEWAY DEDUCTION & CLASSIFICATION     -->
+        <!-- ======================================================== -->
+        <div class="phase-card phase-1-card">
+            <div class="phase-card-header">
+                <div class="phase-header-left">
+                    <span class="phase-step-tag bg-success text-white">Phase 1</span>
+                    <div>
+                        <h2 class="phase-title">Output Reports &amp; Downloads</h2>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-success fw-bold px-3 py-1 shadow-sm" id="btnProcessReports" onclick="executeProcessReports()" title="Run classification pipeline and regenerate all reports with newly uploaded data" aria-label="Run classification pipeline and regenerate all reports with newly uploaded data">
+                        <i class="fa-solid fa-bolt me-1"></i> Generate All Reports &amp; Deductions
+                    </button>
+                </div>
+            </div>
+
+            <div class="phase-card-body">
+                <!-- 1. Main Gateway Deliverable Banner -->
+                <div class="gateway-banner-row">
+                    <div class="gateway-info-box">
+                        <div class="gateway-icon-badge">
+                            <i class="fa-solid fa-file-invoice-dollar"></i>
+                        </div>
+                        <div>
+                            <div class="gateway-title-text">
+                                Easy Pay Deduction File
+                                <span class="badge {% if reports_meta and reports_meta.easypay_deduction and reports_meta.easypay_deduction.count > 0 %}bg-success{% else %}bg-secondary{% endif %} rounded-pill ms-1" id="badgeEasyPayCount">
+                                    {{ reports_meta.easypay_deduction.count if reports_meta and reports_meta.easypay_deduction else 0 }} Ready
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="gateway-actions-strip">
+                        <a href="{{ url_for('ir_unbill.download_file', target='easypay_txt') }}" 
+                           class="btn btn-sm btn-outline-secondary fw-semibold {% if not reports_meta or not reports_meta.easypay_deduction or reports_meta.easypay_deduction.count == 0 %}disabled{% endif %}" 
+                           id="btnDownloadEasyPayTxt" title="Download formatted .txt" aria-label="Download formatted .txt">
+                            <i class="fa-solid fa-download me-1"></i> Download .TXT
+                        </a>
+
+                        <a href="{{ url_for('ir_unbill.download_file', target='easypay_csv') }}" 
+                           class="btn btn-sm btn-outline-secondary fw-semibold {% if not reports_meta or not reports_meta.easypay_deduction or reports_meta.easypay_deduction.count == 0 %}disabled{% endif %}" 
+                           id="btnDownloadEasyPayCsv" title="Download .csv" aria-label="Download .csv">
+                            <i class="fa-solid fa-file-csv me-1"></i> .CSV
+                        </a>
+
+                        <button type="button" 
+                                class="btn btn-sm btn-outline-secondary fw-semibold {% if not reports_meta or not reports_meta.easypay_deduction or reports_meta.easypay_deduction.count == 0 %}disabled{% endif %}" 
+                                id="btnCopyEasyPayTxt" onclick="copyEasyPayContent()" title="Copy all TXT rows to clipboard" aria-label="Copy all TXT rows to clipboard">
+                            <i class="fa-regular fa-copy me-1"></i> Copy TXT
+                        </button>
+
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="viewInExplorer('easypay')" title="Preview Gateway records" aria-label="Preview Gateway records">
+                            <i class="fa-solid fa-eye me-1"></i> View
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. The 4 Dedicated Output Workbooks (Simultaneously Generated) -->
+                <div class="output-cards-grid mt-2">
+                    <!-- 1. Working File -->
+                    <div class="output-card-item card-green">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="fw-bold text-dark" style="font-size:0.83rem;">
+                                    <i class="fa-solid fa-file-excel text-success me-1"></i> Working File
+                                </span>
+                                <span class="badge {% if reports_meta and reports_meta.working_file and reports_meta.working_file.count > 0 %}bg-success{% else %}bg-secondary{% endif %}" id="badgeWorkingCount" style="font-size:0.7rem;">
+                                    {{ "{:,}".format(reports_meta.working_file.count) if reports_meta and reports_meta.working_file else 0 }} records
+                                </span>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between pt-2 border-top mt-2">
+                            <a href="{{ url_for('ir_unbill.download_file', target='working') }}" 
+                               class="btn btn-xs btn-outline-secondary fw-semibold {% if not reports_meta or not reports_meta.working_file or reports_meta.working_file.count == 0 %}disabled{% endif %}" 
+                               id="btnDownloadWorking" title="Download Working_File.xlsx" aria-label="Download Working_File.xlsx">
+                                <i class="fa-solid fa-download me-1"></i> Download Excel
+                            </a>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="viewInExplorer('working')" title="Preview in table" aria-label="Preview in table">
+                                <i class="fa-solid fa-eye me-1"></i> View
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 2. Don't Deduct File -->
+                    <div class="output-card-item card-red">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="fw-bold text-dark" style="font-size:0.83rem;">
+                                    <i class="fa-solid fa-ban text-danger me-1"></i> Don't Deduct
+                                </span>
+                                <span class="badge {% if reports_meta and (reports_meta.dont_deduct_file or reports_meta.dont_deduct) and (reports_meta.dont_deduct_file.count if reports_meta.dont_deduct_file else reports_meta.dont_deduct.count) > 0 %}bg-danger{% else %}bg-secondary{% endif %}" id="badgeDontDeductCount" style="font-size:0.7rem;">
+                                    {{ "{:,}".format(reports_meta.dont_deduct_file.count if reports_meta.dont_deduct_file else (reports_meta.dont_deduct.count if reports_meta.dont_deduct else 0)) if reports_meta else 0 }} records
+                                </span>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between pt-2 border-top mt-2">
+                            <a href="{{ url_for('ir_unbill.download_file', target='dont_deduct') }}" 
+                               class="btn btn-xs btn-outline-secondary fw-semibold {% if not reports_meta or not (reports_meta.dont_deduct_file or reports_meta.dont_deduct) %}disabled{% endif %}" 
+                               id="btnDownloadDontDeduct" title="Download Dont_Deduct_File.xlsx" aria-label="Download Dont_Deduct_File.xlsx">
+                                <i class="fa-solid fa-download me-1"></i> Download Excel
+                            </a>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="viewInExplorer('dont_deduct')" title="Preview in table" aria-label="Preview in table">
+                                <i class="fa-solid fa-eye me-1"></i> View
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 3. Card Expiry File -->
+                    <div class="output-card-item card-amber">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="fw-bold text-dark" style="font-size:0.83rem;">
+                                    <i class="fa-solid fa-calendar-xmark text-warning me-1"></i> Card Expiry
+                                </span>
+                                <span class="badge {% if reports_meta and (reports_meta.card_expiry_file or reports_meta.card_expiry) and (reports_meta.card_expiry_file.count if reports_meta.card_expiry_file else reports_meta.card_expiry.count) > 0 %}bg-warning text-dark{% else %}bg-secondary{% endif %}" id="badgeCardExpiryCount" style="font-size:0.7rem;">
+                                    {{ "{:,}".format(reports_meta.card_expiry_file.count if reports_meta.card_expiry_file else (reports_meta.card_expiry.count if reports_meta.card_expiry else 0)) if reports_meta else 0 }} expired
+                                </span>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between pt-2 border-top mt-2">
+                            <a href="{{ url_for('ir_unbill.download_file', target='card_expiry') }}" 
+                               class="btn btn-xs btn-outline-secondary fw-semibold {% if not reports_meta or not (reports_meta.card_expiry_file or reports_meta.card_expiry) %}disabled{% endif %}" 
+                               id="btnDownloadCardExpiry" title="Download Card_Expiry_File.xlsx" aria-label="Download Card_Expiry_File.xlsx">
+                                <i class="fa-solid fa-download me-1"></i> Download Excel
+                            </a>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="viewInExplorer('card_expiry')" title="Preview in table" aria-label="Preview in table">
+                                <i class="fa-solid fa-eye me-1"></i> View
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 4. Daily Unbill File -->
+                    <div class="output-card-item card-blue">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="fw-bold text-dark" style="font-size:0.83rem;">
+                                    <i class="fa-solid fa-file-invoice-dollar text-primary me-1"></i> Daily Unbill
+                                </span>
+                                <span class="badge {% if kpi_metrics and kpi_metrics.total_msisdn > 0 %}bg-primary{% elif reports_meta and (reports_meta.daily_unbill_file or reports_meta.daily_unbill) %}bg-primary{% else %}bg-secondary{% endif %}" id="badgeDailyUnbillCount" style="font-size:0.7rem;">
+                                    {{ "{:,}".format(kpi_metrics.total_msisdn if kpi_metrics and kpi_metrics.total_msisdn else (reports_meta.daily_unbill_file.count if reports_meta and reports_meta.daily_unbill_file else 0)) }} rows
+                                </span>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center justify-content-between pt-2 border-top mt-2">
+                            <a href="{{ url_for('ir_unbill.download_file', target='unbill') }}" 
+                               class="btn btn-xs btn-outline-secondary fw-semibold {% if not (manifest and manifest.sources and manifest.sources.unbill_file) %}disabled{% endif %}" 
+                               id="btnDownloadDailyUnbill" title="Download Daily_Unbill_File.xlsx" aria-label="Download Daily_Unbill_File.xlsx">
+                                <i class="fa-solid fa-download me-1"></i> Download Excel
+                            </a>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="viewInExplorer('unbill')" title="Preview in table" aria-label="Preview in table">
+                                <i class="fa-solid fa-eye me-1"></i> View
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- PHASE 2: SETTLEMENT, BILLING POSTING & DECLINE REPORTS  -->
+        <!-- ======================================================== -->
+        <div class="phase-card phase-2-card">
+            <div class="phase-card-header">
+                <div class="phase-header-left">
+                    <span class="phase-step-tag bg-primary text-white">Phase 2</span>
+                    <div>
+                        <h2 class="phase-title">Settlement &amp; Billing Posting</h2>
+                    </div>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-sm btn-primary fw-bold text-white px-3 shadow-sm" id="btnExecuteStep2" onclick="executeStep2Process()">
+                        <i class="fa-solid fa-bolt me-1"></i> Process EasyPay &amp; Generate Phase 2
+                    </button>
+                </div>
+            </div>
+
+            <div class="phase-card-body">
+                <!-- 1. Dedicated EasyPay Settlement Input Hub -->
+                <div class="card mb-3 border shadow-none" style="background: #ffffff; border-color: #cbd5e1 !important; border-radius: 6px;">
+                    <div class="card-header py-1 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: #f8fafc; border-bottom: 1px solid #e2e8f0;">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary text-white fw-bold" style="font-size:0.7rem;">EasyPay Data Input</span>
+                            <div class="btn-group btn-group-sm" role="group">
+                                <button type="button" class="btn btn-outline-primary active py-0 px-2 fw-semibold" id="btnModePaste" onclick="switchStep2InputMode('paste')" style="font-size:0.72rem;">
+                                    <i class="fa-solid fa-paste me-1"></i> Paste Records
+                                </button>
+                                <button type="button" class="btn btn-outline-primary py-0 px-2 fw-semibold" id="btnModeUpload" onclick="switchStep2InputMode('upload')" style="font-size:0.72rem;">
+                                    <i class="fa-solid fa-file-excel me-1"></i> Upload File (.xlsx/.csv)
+                                </button>
+                            </div>
+                        </div>
+
+                        <div>
+                            {% if manifest.step2 and manifest.step2.settlement_filename %}
+                            <span class="badge bg-white text-dark border px-2 py-1" style="font-size:0.72rem;">
+                                <i class="fa-solid fa-circle-check text-success me-1"></i> Current Settlement: <strong>{{ manifest.step2.settlement_filename }}</strong> ({{ manifest.step2.settlement_rows_loaded or manifest.step2.total_settled or 0 }} rows)
+                            </span>
+                            {% elif manifest.sources and manifest.sources.previous_deduction and manifest.sources.previous_deduction.original_filename %}
+                            <span class="badge bg-white text-dark border px-2 py-1" style="font-size:0.72rem;">
+                                <i class="fa-solid fa-file-lines text-primary me-1"></i> Source File: <strong>{{ manifest.sources.previous_deduction.original_filename }}</strong> ({{ manifest.sources.previous_deduction.row_count or 0 }} rows)
+                            </span>
+                            {% else %}
+                            <span class="badge bg-white text-muted border px-2 py-1" style="font-size:0.72rem;">
+                                <i class="fa-solid fa-circle-info text-secondary me-1"></i> Paste EasyPay results or choose Excel file
+                            </span>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="card-body p-2 pb-2">
+                        <!-- Paste Panel -->
+                        <div id="step2PasteSection">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label for="step2PasteInput" class="form-label text-muted mb-0" style="font-size:0.72rem;">
+                                    <i class="fa-regular fa-clipboard text-primary me-1"></i> <strong>Paste EasyPay Results:</strong> Copy rows directly from EasyPay web table or Excel and paste here (MSISDN, Amount, Status, A. Code...):
+                                </label>
+                                <button type="button" class="btn btn-link text-danger p-0 text-decoration-none" style="font-size:0.71rem;" onclick="clearStep2Paste()">
+                                    <i class="fa-solid fa-trash-can me-1"></i> Clear
+                                </button>
+                            </div>
+                            <textarea id="step2PasteInput" class="form-control form-control-sm py-1" rows="3" style="font-size:0.75rem; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;" placeholder="Paste EasyPay rows here... e.g.&#10;8801819322442&#9;125.00&#9;Approved&#9;028374&#10;8801817182525&#9;80.50&#9;Declined&#9;Card Inactive"></textarea>
+                        </div>
+
+                        <!-- Upload Panel -->
+                        <div id="step2UploadSection" style="display:none;">
+                            <div class="d-flex align-items-center gap-2 p-2 border rounded bg-light">
+                                <input type="file" id="step2FileInput" class="form-control form-control-sm bg-white" accept=".xlsx,.xls,.xlsm,.csv,.txt" style="font-size:0.76rem;">
+                                <span class="text-muted" style="font-size:0.71rem; white-space:nowrap;">Supports EasyPay Settlement Excel or CSV</span>
+                            </div>
+                        </div>
+
+                        <!-- Controls sub-row -->
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2 pt-2 border-top">
+                            <!-- Fixed SMS Recipients -->
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-danger fw-bold" style="font-size:0.74rem; white-space:nowrap;">
+                                    <i class="fa-solid fa-phone-volume me-1"></i> Fixed SMS Recipients (স্থায়ী নম্বর):
+                                </span>
+                                <input type="text" id="inlineFixedRecipientsInput" class="form-control form-control-sm py-0" style="width: 250px; font-size: 0.74rem; font-family: ui-monospace, SFMono-Regular, Consolas, monospace;" placeholder="8801844170355, 8801817182525" aria-label="8801844170355, 8801817182525">
+                                <button type="button" class="btn btn-xs btn-outline-danger fw-bold" onclick="saveInlineFixedRecipients()">
+                                    <i class="fa-solid fa-floppy-disk me-1"></i> Save
+                                </button>
+                            </div>
+
+                            <!-- Scope and Process Trigger -->
+                            <div class="d-flex align-items-center gap-2">
+                                <select id="step2ScopeSelect" class="form-select form-select-sm" style="width: auto; font-size: 0.74rem; font-weight: 600;">
+                                    <option value="all">Scope: All Settlement Rows</option>
+                                    <option value="unbill">Scope: Current Unbill Batch Only</option>
+                                </select>
+                                <button type="button" class="btn btn-sm btn-primary fw-bold text-white px-3 shadow-sm" onclick="executeStep2Process()">
+                                    <i class="fa-solid fa-bolt me-1"></i> Process EasyPay &amp; Generate Phase 2
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Deliverables Cards Grid (4 Deliverables) -->
+                <div class="phase2-deliverables-grid">
+                    <!-- Posting File Card -->
+                    <div class="phase2-file-card">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="fw-bold text-dark" style="font-size:0.84rem;">
+                                    <i class="fa-solid fa-file-invoice text-success me-1"></i> Billing Posting File
+                                </span>
+                                <span class="badge bg-success rounded-pill" id="badgeStep2Approved" style="font-size:0.68rem;">
+                                    <span id="countStep2Approved">{% if manifest.step2 and manifest.step2.approved_count is not none %}{{ manifest.step2.approved_count }}{% else %}0{% endif %}</span> Approved
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-1 flex-wrap pt-2 border-top">
+                            <a href="{{ url_for('ir_unbill.download_file', target='posting_xlsx') }}" 
+                               class="btn btn-xs btn-outline-secondary fw-semibold {% if not manifest.step2 or not manifest.step2.approved_count %}disabled{% endif %}" 
+                               id="btnDownloadPostingXlsx" title="Download RIRSBILL Excel" aria-label="Download RIRSBILL Excel">
+                                <i class="fa-solid fa-file-excel me-1"></i> .XLSX
+                            </a>
+                            <a href="{{ url_for('ir_unbill.download_file', target='posting_csv') }}" 
+                               class="btn btn-xs btn-outline-secondary fw-semibold {% if not manifest.step2 or not manifest.step2.approved_count %}disabled{% endif %}" 
+                               id="btnDownloadPostingCsv" title="Download RIRSBILL CSV" aria-label="Download RIRSBILL CSV">
+                                <i class="fa-solid fa-file-csv me-1"></i> .CSV
+                            </a>
+                            <button type="button" 
+                                    class="btn btn-xs btn-outline-secondary fw-semibold {% if not manifest.step2 or not manifest.step2.approved_count %}disabled{% endif %}" 
+                                    id="btnCopyPostingTsv" onclick="copyStep2PostingContent()" title="Copy posting table" aria-label="Copy posting table">
+                                <i class="fa-regular fa-copy me-1"></i> Copy
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="viewInExplorer('posting')" title="View in table" aria-label="View in table">
+                                <i class="fa-solid fa-eye me-1"></i> View
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Decline SMS Card -->
+                    <div class="phase2-file-card">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="fw-bold text-dark" style="font-size:0.84rem;">
+                                    <i class="fa-solid fa-comment-sms text-danger me-1"></i> Decline SMS Generator
+                                </span>
+                                <span class="badge bg-danger rounded-pill" id="badgeStep2Declined" style="font-size:0.68rem;">
+                                    <span id="countStep2Declined">{% if manifest.step2 and manifest.step2.declined_count is not none %}{{ manifest.step2.declined_count }}{% else %}0{% endif %}</span> Declined
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-1 flex-wrap pt-2 border-top">
+                            <a href="{{ url_for('ir_unbill.download_file', target='decline_sms_csv') }}" 
+                               class="btn btn-xs btn-outline-secondary fw-semibold {% if not manifest.step2 or not manifest.step2.declined_count %}disabled{% endif %}" 
+                               id="btnDownloadDeclineCsv" title="Download Decline SMS (.csv)" aria-label="Download Decline SMS (.csv)">
+                                <i class="fa-solid fa-file-csv me-1"></i> .CSV
+                            </a>
+                            <a href="{{ url_for('ir_unbill.download_file', target='decline_sms_xlsx') }}" 
+                               class="btn btn-xs btn-outline-secondary fw-semibold {% if not manifest.step2 or not manifest.step2.declined_count %}disabled{% endif %}" 
+                               id="btnDownloadDeclineXlsx" title="Download Decline SMS (.xlsx)" aria-label="Download Decline SMS (.xlsx)">
+                                <i class="fa-solid fa-file-excel me-1"></i> .XLSX
+                            </a>
+                            <button type="button" 
+                                    class="btn btn-xs btn-outline-secondary fw-semibold {% if not manifest.step2 or not manifest.step2.declined_count %}disabled{% endif %}" 
+                                    id="btnCopyDeclineTsv" onclick="copyStep2DeclineContent()" title="Copy SMS table" aria-label="Copy SMS table">
+                                <i class="fa-regular fa-copy me-1"></i> Copy
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="viewInExplorer('decline_sms')" title="View in table" aria-label="View in table">
+                                <i class="fa-solid fa-eye me-1"></i> View
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Deliverable 3: Corp Mail Report (Corporate Declined with KAM, ERM, TEAM_LEAD) -->
+                    <div class="phase2-file-card">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="fw-bold text-dark" style="font-size:0.84rem;">
+                                    <i class="fa-solid fa-building me-1 text-warning"></i> Corp Mail Report
+                                </span>
+                                <span class="badge bg-warning text-dark rounded-pill" id="badgeStep2Corp" style="font-size:0.68rem;">
+                                    <span id="countStep2Corp">{% if manifest.step2 and manifest.step2.corp_declined_count is not none %}{{ manifest.step2.corp_declined_count }}{% else %}0{% endif %}</span> Corporate
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-1 flex-wrap pt-2 border-top">
+                            <a href="{{ url_for('ir_unbill.download_file', target='corp_mail_xlsx') }}" 
+                               class="btn btn-xs btn-outline-secondary fw-semibold {% if not manifest.step2 or not manifest.step2.corp_declined_count %}disabled{% endif %}" 
+                               id="btnDownloadCorpMailXlsx" title="Download Corp Mail Excel" aria-label="Download Corp Mail Excel">
+                                <i class="fa-solid fa-file-excel me-1"></i> .XLSX
+                            </a>
+                            <button type="button" 
+                                    class="btn btn-xs btn-outline-secondary fw-semibold {% if not manifest.step2 or not manifest.step2.corp_declined_count %}disabled{% endif %}" 
+                                    id="btnCopyCorpTsv" onclick="copyStep2CorpContent()" title="Copy Corp Mail table" aria-label="Copy Corp Mail table">
+                                <i class="fa-regular fa-copy me-1"></i> Copy
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="viewInExplorer('corp_mail')" title="View in table" aria-label="View in table">
+                                <i class="fa-solid fa-eye me-1"></i> View
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Deliverable 4: Ind Declined List (Individual Declined without Master Account) -->
+                    <div class="phase2-file-card">
+                        <div>
+                            <div class="d-flex align-items-center justify-content-between mb-1">
+                                <span class="fw-bold text-dark" style="font-size:0.84rem;">
+                                    <i class="fa-solid fa-user me-1 text-primary"></i> Ind Declined List
+                                </span>
+                                <span class="badge bg-secondary rounded-pill text-white" id="badgeStep2Ind" style="font-size:0.68rem;">
+                                    <span id="countStep2Ind">{% if manifest.step2 and manifest.step2.ind_declined_count is not none %}{{ manifest.step2.ind_declined_count }}{% else %}0{% endif %}</span> Individual
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-1 flex-wrap pt-2 border-top">
+                            <a href="{{ url_for('ir_unbill.download_file', target='ind_declined_xlsx') }}" 
+                               class="btn btn-xs btn-outline-secondary fw-semibold {% if not manifest.step2 or not manifest.step2.ind_declined_count %}disabled{% endif %}" 
+                               id="btnDownloadIndDeclinedXlsx" title="Download Ind Declined Excel" aria-label="Download Ind Declined Excel">
+                                <i class="fa-solid fa-file-excel me-1"></i> .XLSX
+                            </a>
+                            <button type="button" 
+                                    class="btn btn-xs btn-outline-secondary fw-semibold {% if not manifest.step2 or not manifest.step2.ind_declined_count %}disabled{% endif %}" 
+                                    id="btnCopyIndTsv" onclick="copyStep2IndContent()" title="Copy Ind Declined table" aria-label="Copy Ind Declined table">
+                                <i class="fa-regular fa-copy me-1"></i> Copy
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="viewInExplorer('ind_declined')" title="View in table" aria-label="View in table">
+                                <i class="fa-solid fa-eye me-1"></i> View
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- TAB 2: DATA EXPLORER & SEARCH                            -->
+<!-- ======================================================== -->
+<div id="panelExplorer" class="d-none">
+    <div class="explorer-panel">
+        <div class="explorer-toolbar">
+            <div class="explorer-subnav">
+                <button type="button" class="subnav-pill active" id="subnav-database" onclick="loadExplorerCategory('database')">
+                    Database ({{ database_meta.total_records if database_meta else 0 }})
+                </button>
+                <button type="button" class="subnav-pill" id="subnav-easypay" onclick="loadExplorerCategory('easypay')">
+                    Easy Pay TXT
+                </button>
+                <button type="button" class="subnav-pill" id="subnav-working" onclick="loadExplorerCategory('working')">
+                    Working File
+                </button>
+                <button type="button" class="subnav-pill" id="subnav-dont_deduct" onclick="loadExplorerCategory('dont_deduct')">
+                    Don't Deduct
+                </button>
+                <button type="button" class="subnav-pill" id="subnav-posting" onclick="loadExplorerCategory('posting')">
+                    Billing Posting
+                </button>
+                <button type="button" class="subnav-pill" id="subnav-decline_sms" onclick="loadExplorerCategory('decline_sms')">
+                    Decline SMS
+                </button>
+                <button type="button" class="subnav-pill" id="subnav-corp_mail" onclick="loadExplorerCategory('corp_mail')">
+                    Corp Mail
+                </button>
+                <button type="button" class="subnav-pill" id="subnav-ind_declined" onclick="loadExplorerCategory('ind_declined')">
+                    Ind Declined
+                </button>
+                <button type="button" class="subnav-pill" id="subnav-card_expiry" onclick="loadExplorerCategory('card_expiry')">
+                    Card Expiry
+                </button>
+                <button type="button" class="subnav-pill" id="subnav-daily_unbill" onclick="loadExplorerCategory('daily_unbill')">
+                    Daily Unbill
+                </button>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <input type="text" id="explorerSearchInput" class="form-control form-control-sm" style="width: 220px; font-size: 0.75rem;" placeholder="Search MSISDN, card, note..." oninput="handleExplorerSearch()" aria-label="Search MSISDN, card, note...">
+                <button type="button" class="btn btn-xs btn-outline-secondary" onclick="exportCurrentExplorerTable()">
+                    <i class="fa-solid fa-file-arrow-down me-1"></i> Export View
+                </button>
+            </div>
+        </div>
+
+        <div class="enterprise-table-wrapper">
+            <table class="enterprise-table" id="explorerTable">
+                <thead id="explorerTableHead">
+                    <!-- Populated dynamically -->
+                </thead>
+                <tbody id="explorerTableBody">
+                    <tr>
+                        <td colspan="10" class="text-center py-4 text-muted">
+                            <i class="fa-solid fa-spinner fa-spin me-2"></i> Select a category or run pipeline to view records.
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- TAB 3: RULES & CONFIGURATIONS                            -->
+<!-- ======================================================== -->
+<div id="panelRules" class="d-none">
+    <section class="rule-intro mb-3">
+        <div>
+            <span class="rule-eyebrow">IR UNBILL · WORKFLOW CONTROLS</span>
+            <h2 class="mb-1">Rules you control</h2>
+            <p class="mb-0 text-muted">Phase 1 filters the Working File. Phase 2 classifies EasyPay rows, prepares RIRSBILL and Decline SMS, and routes corporate declines through the KAM/RAM mapping. Saved rules apply on the next run.</p>
+        </div>
+        <span class="rule-flow-chip"><i class="fa-solid fa-shuffle me-1"></i> Upload → Match → Classify → Export</span>
+    </section>
+
+    <section class="rule-flow-map mb-3" aria-label="How uploaded files connect to reports">
+        <div class="rule-flow-step"><span class="rule-flow-label">Subscriber sources</span><strong>Robi + Airtel files</strong><small>Match by MSISDN → unified Database</small></div>
+        <i class="fa-solid fa-arrow-right rule-flow-arrow" aria-hidden="true"></i>
+        <div class="rule-flow-step"><span class="rule-flow-label">Daily inputs</span><strong>Unbill + previous Easypay</strong><small>Card and deduction rules → Working / Don&apos;t Deduct</small></div>
+        <i class="fa-solid fa-arrow-right rule-flow-arrow" aria-hidden="true"></i>
+        <div class="rule-flow-step"><span class="rule-flow-label">Settlement inputs</span><strong>Easypay result + status rules</strong><small>Posting and decline routing → RIRSBILL / decline reports</small></div>
+    </section>
+
+    <div class="rule-section-grid">
+        <section class="rule-panel">
+            <div class="rule-panel-heading"><div><span class="rule-eyebrow">PHASE 1</span><h3>Previous Easypay &amp; card checks</h3></div><i class="fa-solid fa-filter"></i></div>
+            <div class="rule-control-row"><div><strong>Previous Easypay results</strong><small>Remove previously approved numbers from today&apos;s working file.</small></div><select class="form-select form-select-sm" id="rulePreviousMode" aria-label="Previous Easypay handling"><option value="approved_only">Exclude approved only</option><option value="all">Exclude all statuses</option><option value="disabled">Do not exclude</option></select></div>
+            <div class="rule-check-list">
+                <label><input type="checkbox" id="ruleExcludeNoCards"><span><strong>Missing card</strong><small>Route matched subscriber without a card to Don&apos;t Deduct.</small></span></label>
+                <label><input type="checkbox" id="ruleExcludeExpired"><span><strong>Expired / invalid card</strong><small>Keep expired card records out of the deduction file.</small></span></label>
+                <label><input type="checkbox" id="ruleExcludeCardRemarks"><span><strong>Card field contains a note</strong><small>Exclude card values with letters or stop/hold remarks.</small></span></label>
+            </div>
+            <div class="rule-panel-footer"><span id="phase1RuleStatus" class="text-muted small" role="status"></span><button class="btn btn-primary btn-sm" type="button" onclick="savePhase1Rules()">Save phase 1 rules</button></div>
+        </section>
+
+        <section class="rule-panel">
+            <div class="rule-panel-heading"><div><span class="rule-eyebrow">PHASE 2</span><h3>Settlement decisions</h3></div><i class="fa-solid fa-list-check"></i></div>
+            <p class="text-muted small">Match terms are case-insensitive and checked against the settlement status column.</p>
+            <label class="form-label small fw-semibold" for="phase2ApprovedTerms">Approved when status contains</label>
+            <input id="phase2ApprovedTerms" class="form-control form-control-sm mb-2" aria-label="Approved status match terms, comma separated" placeholder="APPROV, SUCCESS">
+            <label class="form-label small fw-semibold" for="phase2DeclinedTerms">Declined when status contains</label>
+            <input id="phase2DeclinedTerms" class="form-control form-control-sm mb-2" aria-label="Declined status match terms, comma separated" placeholder="DECLIN, FAIL, REJECT">
+            <label class="d-flex align-items-center gap-2 small mb-2"><input type="checkbox" id="phase2PostApproved"> Include approved rows in RIRSBILL</label>
+            <div class="border-top pt-2 mt-2">
+                <label class="d-flex align-items-center gap-2 small mb-2"><input type="checkbox" id="phase2PostingFilterEnabled"> Require an additional match for RIRSBILL</label>
+                <div class="d-flex flex-wrap gap-2">
+                    <select class="form-select form-select-sm" id="phase2PostingField" aria-label="RIRSBILL match field" style="max-width: 160px"><option value="remarks">Remarks</option><option value="status">Status</option><option value="msisdn">MSISDN</option></select>
+                    <select class="form-select form-select-sm" id="phase2PostingCondition" aria-label="RIRSBILL match condition" style="max-width: 160px"><option value="contains">contains</option><option value="equals">equals</option><option value="exists">has a value</option><option value="not_contains">does not contain</option></select>
+                    <input class="form-control form-control-sm" id="phase2PostingValue" aria-label="RIRSBILL match value" placeholder="e.g. IRUB" style="max-width: 180px">
+                </div>
+                <small class="text-muted d-block mt-2">Example: Remarks contains IRUB. Approved rows that do not match are skipped from RIRSBILL, not reclassified as declined.</small>
+            </div>
+            <div class="border-top pt-2 mt-2">
+                <strong class="small">Route declined rows to Corporate when</strong>
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    <select class="form-select form-select-sm" id="phase2CorpField" aria-label="Corporate routing field" style="max-width: 160px"><option value="master_account">Master Account</option><option value="remarks">Remarks</option><option value="status">Status</option><option value="company_name">Company name</option></select>
+                    <select class="form-select form-select-sm" id="phase2CorpCondition" aria-label="Corporate routing condition" style="max-width: 160px"><option value="exists">has a value</option><option value="contains">contains</option><option value="equals">equals</option><option value="not_contains">does not contain</option></select>
+                    <input class="form-control form-control-sm" id="phase2CorpValue" aria-label="Corporate routing match value" placeholder="e.g. IRUB" style="max-width: 180px">
+                </div>
+            </div>
+            <div class="rule-panel-footer"><span id="phase2RulesStatus" class="text-muted small" role="status"></span><button type="button" class="btn btn-primary btn-sm" onclick="savePhase2Rules()">Save Phase 2 rules</button></div>
+            <div class="rule-note"><i class="fa-solid fa-circle-info me-1"></i> Rows that do not match either status list are ignored. Corporate routing defaults to rows with a Master Account; unmatched declined rows go to the individual list.</div>
+        </section>
+
+        <section class="rule-panel">
+            <div class="rule-panel-heading"><div><span class="rule-eyebrow">PHASE 2</span><h3>KAM / RAM mapping</h3></div><i class="fa-solid fa-address-book"></i></div>
+            <p class="text-muted small">Upload an Excel or CSV mapping keyed by ACCOUNT. Corporate decline reports use its KAM, ERM/RAM, and team lead columns.</p>
+            <label class="form-label small fw-semibold" for="kamMappingFile">Mapping file</label>
+            <input type="file" id="kamMappingFile" class="form-control form-control-sm" accept=".xlsx,.xls,.csv">
+            <div class="rule-panel-footer"><span id="kamMappingStatus" class="text-muted small" role="status"></span><button type="button" class="btn btn-primary btn-sm" onclick="uploadKamMapping()">Upload mapping</button></div>
+            <div class="rule-note"><i class="fa-solid fa-comment-sms me-1"></i> These configured numbers are appended to decline SMS when not already present.</div>
+            <label class="form-label small fw-semibold mt-2" for="settingsFixedRecipientsInput">Always include MSISDNs</label>
+            <textarea id="settingsFixedRecipientsInput" class="form-control form-control-sm font-monospace" rows="2" placeholder="8801844170355, 8801817182525"></textarea>
+            <div class="rule-panel-footer"><span id="fixedRecipientsStatus" class="text-muted small" role="status"></span><button type="button" class="btn btn-outline-primary btn-sm" onclick="saveSettingsFixedRecipients()">Save recipients</button></div>
+        </section>
+    </div>
+
+    <section class="rule-panel mt-3">
+        <div class="rule-panel-heading"><div><span class="rule-eyebrow">CUSTOM CONDITIONS</span><h3>Working file rules</h3><p class="text-muted small mb-0">Add rules such as “Company Name contains X → Don&apos;t Deduct”. Rules run against the unified Robi + Airtel database match.</p></div><span class="rule-count" id="customRuleCount">0 active</span></div>
+        <form id="customRuleForm" class="custom-rule-form" onsubmit="saveCustomRule(event)">
+            <input type="hidden" id="customRuleId">
+            <label class="rule-field"><span>Rule name</span><input class="form-control form-control-sm" id="customRuleName" required maxlength="80" placeholder="Example: Exclude special account"></label>
+            <label class="rule-field"><span>Then do</span><select class="form-select form-select-sm" id="customRuleAction"><option value="dont_deduct">Don't Deduct</option><option value="working">Keep in Working File</option></select></label>
+            <div class="rule-condition-builder">
+                <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                    <strong class="small">Match conditions</strong>
+                    <div class="d-flex align-items-center gap-2">
+                        <label for="customRuleLogic" class="small text-muted mb-0">Match</label>
+                        <select class="form-select form-select-sm" id="customRuleLogic" aria-label="Condition logic" style="width:auto"><option value="AND">ALL conditions (AND)</option><option value="OR">ANY condition (OR)</option></select>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="addCustomRuleCondition"><i class="fa-solid fa-plus me-1"></i>Add condition</button>
+                    </div>
+                </div>
+                <div id="customRuleConditions" class="custom-rule-conditions" aria-live="polite"></div>
+            </div>
+            <div class="d-flex gap-2 align-items-center">
+                <button type="submit" class="btn btn-primary btn-sm" id="customRuleSubmit"><i class="fa-solid fa-plus me-1"></i> Add rule</button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="customRuleCancel" hidden>Cancel edit</button>
+                <span id="customRuleFormStatus" class="small text-muted" role="status"></span>
+            </div>
+        </form>
+        <div id="customRulesList" class="custom-rules-list" aria-live="polite"><p class="text-muted small mb-0">Loading saved rules…</p></div>
+    </section>
+
+    <div class="row g-3 mt-1">
+        <div class="col-md-6"><div class="rule-panel compact"><h3><i class="fa-solid fa-key me-2"></i>Robi database password</h3><div class="input-group input-group-sm"><input type="password" id="settingsPwdRobi" class="form-control" value="{{ excel_passwords.robi or '' }}" aria-label="Robi database password"><button class="btn btn-outline-secondary" type="button" onclick="saveSettingsBrandPassword('robi')">Save</button></div></div></div>
+        <div class="col-md-6"><div class="rule-panel compact"><h3><i class="fa-solid fa-key me-2"></i>Airtel database password</h3><div class="input-group input-group-sm"><input type="password" id="settingsPwdAirtel" class="form-control" value="{{ excel_passwords.airtel or '' }}" aria-label="Airtel database password"><button class="btn btn-outline-secondary" type="button" onclick="saveSettingsBrandPassword('airtel')">Save</button></div></div></div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- MODALS                                                   -->
+<!-- ======================================================== -->
+
+<!-- Password Modal -->
+<div class="modal fade" id="passwordModal" tabindex="-1">
+    <div class="modal-dialog modal-sm">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title fw-bold" id="pwdModalTitle"><i class="fa-solid fa-key me-2"></i> Excel Password</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modalBrandTarget">
+                <label class="form-label small fw-semibold">Enter Password:</label>
+                <input type="password" id="modalPasswordInput" class="form-control form-control-sm mb-2">
+                <button type="button" class="btn btn-sm btn-primary w-100" onclick="submitModalPassword()">Save Password</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Paste Deductions Modal -->
+<div class="modal fade" id="pasteDeductionsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title fw-bold"><i class="fa-solid fa-paste me-2"></i> Paste Previous Easypay Deductions</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-2">Paste copied rows directly from Excel, CSV, or Easypay portal output:</p>
+                <textarea id="pasteDeductionsTextarea" class="form-control font-monospace" rows="8" placeholder="Card No&#9;MSISDN&#9;Amount&#9;Status..."></textarea>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-sm btn-primary fw-bold" onclick="submitPastedDeductions()">Save Deductions</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Template Modal -->
+<div class="modal fade" id="templateModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header py-2">
+                <h6 class="modal-title fw-bold"><i class="fa-solid fa-table me-2"></i> IR Unbill Standard Template (27 Columns)</h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body small">
+                <p class="text-muted">The unified pipeline standardizes all data into these 27 official columns:</p>
+                <div class="row g-2">
+                    {% for col in canonical_columns %}
+                    <div class="col-4">
+                        <div class="p-1 border rounded bg-light font-monospace small text-truncate">
+                            {{ loop.index }}. {{ col }}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- SCRIPTS & INTERACTION ENGINE                             -->
+<!-- ======================================================== -->
+<script src="{{ url_for('static', filename='js/ir_unbill.js') }}"></script>
+{% endblock %}

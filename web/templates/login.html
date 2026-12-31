@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1877f2">
+    <title>Log in | {{ portal_name }}</title>
+    <link href="{{ url_for('static', filename='vendor/fontawesome/css/all.min.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/ui_system.css') }}" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/login.css') }}" rel="stylesheet">
+</head>
+<body class="auth-body"
+      data-login-url="{{ url_for('auth.login') }}"
+      data-handoff-url="{{ url_for('auth.login_with_supabase_session') }}">
+
+<div class="fb-page">
+    <main class="fb-main">
+        <div class="fb-container">
+            <!-- Left Column: Brand & Tagline (Facebook style) -->
+            <section class="fb-brand-col" aria-label="Portal information">
+                <div class="fb-wordmark">
+                    <span class="fb-brand-badge">International Roaming</span>
+                    <h1 class="fb-brand-title">Robi Credit operations</h1>
+                </div>
+                <p class="fb-brand-tagline">
+                    Operations Automation Portal helps your team generate International Roaming and
+                    Payment reports securely from one workspace.
+                </p>
+            </section>
+
+            <!-- Right Column: Elevated White Login Card -->
+            <section class="fb-card-col" aria-labelledby="loginTitle">
+                <div class="auth-card">
+                    <h2 id="loginTitle" class="sr-only">Log in to {{ portal_name }}</h2>
+
+                    {% if notice %}
+                    <div id="loginNotice" class="auth-alert auth-alert-{{ notice_kind or 'info' }}" role="status">
+                        <i class="fa-solid {% if notice_kind == 'success' %}fa-circle-check{% elif notice_kind == 'warning' %}fa-clock{% else %}fa-circle-info{% endif %}" aria-hidden="true"></i>
+                        <span>{{ notice }}</span>
+                    </div>
+                    {% else %}
+                    <div id="loginNotice" class="auth-alert" role="status" hidden>
+                        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+                        <span></span>
+                    </div>
+                    {% endif %}
+
+                    <div id="loginError" class="auth-alert auth-alert-error" role="alert" {% if not error %}hidden{% endif %}>
+                        <i class="fa-solid fa-circle-exclamation" aria-hidden="true"></i>
+                        <span id="loginErrorText">{{ error or '' }}</span>
+                    </div>
+
+                    <form id="loginForm" class="auth-form" method="post" action="{{ url_for('auth.login') }}" novalidate>
+                        <input type="hidden" id="nextUrl" name="next" value="{{ next_url }}">
+
+                        <div class="auth-field">
+                            <label for="loginIdentifier" class="sr-only">Username or email</label>
+                            <div class="auth-input-wrap">
+                                <input id="loginIdentifier"
+                                       name="username"
+                                       type="text"
+                                       value="{{ identifier }}"
+                                       placeholder="Username or email address"
+                                       autocomplete="username"
+                                       autocapitalize="none"
+                                       spellcheck="false"
+                                       maxlength="254"
+                                       required
+                                       {% if not identifier %}autofocus{% endif %}>
+                            </div>
+                        </div>
+
+                        <div class="auth-field">
+                            <label for="loginPassword" class="sr-only">Password</label>
+                            <div class="auth-input-wrap">
+                                <input id="loginPassword"
+                                       name="password"
+                                       type="password"
+                                       placeholder="Password"
+                                       autocomplete="current-password"
+                                       maxlength="256"
+                                       required>
+                                <button type="button"
+                                        id="togglePassword"
+                                        class="auth-toggle"
+                                        aria-label="Show password"
+                                        aria-pressed="false"
+                                        title="Show password">
+                                    <i id="togglePasswordIcon" class="fa-solid fa-eye" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="loginSubmit" class="auth-submit">
+                            <span class="auth-submit-label">Log In</span>
+                            <span class="auth-spinner auth-submit-spinner" hidden aria-hidden="true"></span>
+                        </button>
+
+                        <div class="auth-options">
+                            <label class="auth-check" for="rememberMe">
+                                <input id="rememberMe" name="remember" type="checkbox" value="1" {% if remember %}checked{% endif %}>
+                                <span>Remember me</span>
+                            </label>
+                            <span class="auth-help" title="Contact your portal administrator to reset your password">
+                                Forgotten password? Contact admin
+                            </span>
+                        </div>
+                    </form>
+
+                    <div class="fb-divider" aria-hidden="true"></div>
+
+                    <p class="auth-note">
+                        <i class="fa-solid fa-shield-halved" aria-hidden="true"></i>
+                        <span>Protected by Supabase authentication. Accounts are managed by your administrator.</span>
+                    </p>
+                </div>
+
+                <p class="fb-below-card">
+                    <strong>{{ portal_name }}</strong> &mdash; Authorized team members only.
+                </p>
+            </section>
+        </div>
+    </main>
+
+    <!-- Bottom White Footer with Developer Details -->
+    <footer class="fb-footer">
+        <div class="fb-footer-inner">
+            <div class="fb-footer-portal">
+                {{ portal_name }} &bull; Operations Automation Portal
+            </div>
+            <div class="fb-footer-divider" aria-hidden="true"></div>
+            <address class="fb-footer-dev">
+                <span>Developed by <strong>{{ developer_name }}</strong></span>
+                <span class="fb-dot" aria-hidden="true">&middot;</span>
+                <a href="mailto:{{ developer_email }}">
+                    <i class="fa-regular fa-envelope" aria-hidden="true"></i>
+                    {{ developer_email }}
+                </a>
+            </address>
+        </div>
+    </footer>
+</div>
+
+<div id="authLoading" class="auth-loading" role="status" aria-live="polite" hidden>
+    <div class="auth-loading-card">
+        <span class="auth-spinner auth-spinner-lg" aria-hidden="true"></span>
+        <p id="authLoadingText" class="auth-loading-text">Signing you in...</p>
+        <p class="auth-loading-sub" id="authLoadingStatus">Please wait while we verify your account.</p>
+    </div>
+</div>
+
+<script src="{{ url_for('static', filename='js/login.js') }}"></script>
+</body>
+</html>

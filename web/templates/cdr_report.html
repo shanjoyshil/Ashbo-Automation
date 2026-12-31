@@ -1,0 +1,444 @@
+{% extends "base.html" %}
+{% set active_team = 'reconciliation' %}
+
+{% block title %}CDR Multi-File Workspace | IR Team{% endblock %}
+
+{% block extra_head %}
+<link href="{{ url_for('static', filename='css/cdr_rules.css') }}" rel="stylesheet">
+<style>
+    .cdr-page-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 1.25rem;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+    }
+
+    .btn-back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 0.825rem;
+        font-weight: 600;
+        color: var(--text-secondary);
+        background: #ffffff;
+        border: 1px solid var(--border-color);
+        padding: 0.45rem 0.85rem;
+        border-radius: var(--radius-md);
+        text-decoration: none;
+        transition: all 0.15s ease;
+    }
+
+    .btn-back-link:hover {
+        background-color: var(--bg-subtle);
+        color: var(--text-primary);
+    }
+
+    .cdr-main-card {
+        background-color: #ffffff;
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-xl);
+        overflow: hidden;
+        box-shadow: var(--shadow-card);
+        margin-bottom: 2rem;
+    }
+
+    .cdr-header {
+        padding: 1.5rem 1.75rem;
+        border-bottom: 1px solid var(--border-color);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+
+    .cdr-header-info {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    .cdr-icon-badge {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radius-md);
+        background-color: var(--brand-accent-light);
+        color: var(--brand-accent);
+        border: 1px solid #c7d2fe;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+        flex-shrink: 0;
+    }
+
+    .cdr-header-titles h1 {
+        font-size: 1.25rem;
+        font-weight: 700;
+        margin: 0 0 0.25rem 0;
+        color: var(--text-primary);
+    }
+
+    .cdr-header-titles p {
+        font-size: 0.825rem;
+        color: var(--text-secondary);
+        margin: 0;
+    }
+
+    .cdr-body {
+        padding: 1.75rem;
+    }
+
+    /* Multi-file drop zone */
+    .cdr-upload-zone {
+        border: 2px dashed #cbd5e1;
+        border-radius: var(--radius-lg);
+        padding: 2rem 1.5rem;
+        text-align: center;
+        background-color: var(--bg-canvas);
+        margin-bottom: 2rem;
+        transition: border-color 0.15s ease;
+    }
+
+    .cdr-upload-zone:hover {
+        border-color: var(--brand-accent);
+    }
+
+    .zone-icon {
+        font-size: 2rem;
+        color: var(--brand-accent);
+        margin-bottom: 0.75rem;
+    }
+
+    .cdr-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.85rem;
+    }
+
+    .cdr-table th {
+        background-color: var(--bg-canvas);
+        color: var(--text-muted);
+        font-weight: 600;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.65rem 1rem;
+        border-bottom: 1px solid var(--border-color);
+        text-align: left;
+    }
+
+    .cdr-table td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid var(--border-subtle);
+        vertical-align: middle;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<script>
+    window.__cdrFiles = {{ cdr_files | tojson | safe }};
+</script>
+<!-- Top Navigation Bar -->
+<div class="cdr-page-bar">
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('dashboard.dashboard', team='ir') }}" class="btn-back-link">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Back to IR Operations</span>
+        </a>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <button type="button" class="btn btn-primary px-4 py-2 fw-semibold d-flex align-items-center gap-2" id="cdrOpenRulesBtn" title="Open Excel-based CDR Rules section">
+            <i class="fa-solid fa-table-columns"></i>
+            <span>CDR Rules</span>
+        </button>
+    </div>
+</div>
+
+<div class="cdr-main-card">
+    <div class="cdr-header">
+        <div class="cdr-header-info">
+            <div class="cdr-icon-badge">
+                <i class="fa-solid fa-tower-broadcast"></i>
+            </div>
+            <div class="cdr-header-titles">
+                <h1>CDR &amp; Payment Reconciliation Workspace</h1>
+            </div>
+        </div>
+        <div>
+            <span class="badge bg-primary px-3 py-2 fw-semibold">
+                {{ cdr_files | length }} File(s) Uploaded
+            </span>
+        </div>
+    </div>
+
+    <div class="cdr-body">
+        <!-- Multi-file Upload Form -->
+        <form action="{{ url_for('reports_engine.cdr_view') }}" method="POST" enctype="multipart/form-data">
+            <div class="cdr-upload-zone">
+                <div class="zone-icon">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                </div>
+                <h2 class="h6 fw-bold text-dark mb-1">Upload Source Workbooks</h2>
+                <p class="text-muted small mb-3">Select CDR data and Payment receipt files. Supported formats: <code>.csv</code>, <code>.xlsx</code>, <code>.xls</code>, <code>.zip</code>.</p>
+                <div class="d-flex align-items-center justify-content-center gap-2">
+                    <input type="file" name="cdr_files" class="form-control" style="max-width: 380px;" multiple required accept=".csv,.xlsx,.xls,.zip">
+                    <button type="submit" class="btn btn-primary px-4 fw-semibold">
+                        <i class="fa-solid fa-upload me-1"></i> Upload Files
+                    </button>
+                </div>
+            </div>
+        </form>
+
+        <!-- Current Uploaded CDR Files List -->
+        <div class="card border">
+            <div class="card-header bg-light d-flex align-items-center justify-content-between py-2 px-3">
+                <strong class="small text-dark">
+                    <i class="fa-solid fa-list-check me-1"></i> Current Batch Files ({{ cdr_files | length }})
+                </strong>
+                {% if cdr_files | length >= 2 %}
+                <span class="badge bg-success">Ready for Correlation</span>
+                {% else %}
+                <span class="badge bg-secondary">Upload 2 or more files</span>
+                {% endif %}
+            </div>
+
+            <div class="table-responsive">
+                <table class="cdr-table">
+                    <thead>
+                        <tr>
+                            <th>File Name</th>
+                            <th>Size</th>
+                            <th>Upload Date</th>
+                            <th style="text-align: right;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% if cdr_files %}
+                            {% for file in cdr_files %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <i class="fa-regular fa-file-lines text-primary"></i>
+                                        <span class="fw-semibold">{{ file.name }}</span>
+                                    </div>
+                                </td>
+                                <td>{{ file.size }}</td>
+                                <td class="text-muted">{{ file.modified }}</td>
+                                <td style="text-align: right;">
+                                    <form action="{{ url_for('reports_engine.cdr_delete', filename=file.name) }}" method="POST" style="display: inline;" data-confirm="Remove {{ file.name }}?">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" title="Remove" aria-label="Remove">
+                                            <i class="fa-regular fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">
+                                    <em>No CDR files uploaded yet in this batch workspace.</em>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card border mt-3">
+            <div class="card-header bg-light py-2 px-3">
+                <strong class="small text-dark"><i class="fa-solid fa-play me-1"></i>Apply Saved CDR Rule</strong>
+            </div>
+            <div class="card-body d-flex align-items-center gap-2 flex-wrap">
+                <select id="cdrWorkspaceRuleSelect" class="form-select form-select-sm" style="max-width: 360px;">
+                    <option value="">Select a saved CDR rule</option>
+                </select>
+                <button type="button" class="btn btn-primary btn-sm px-3" id="cdrWorkspaceGenerateBtn">
+                    <i class="fa-solid fa-file-excel me-1"></i> Generate Excel
+                </button>
+                <button type="button" class="btn btn-outline-primary btn-sm d-none" id="cdrWorkspaceDownloadBtn">
+                    <i class="fa-solid fa-download me-1"></i> Download Excel
+                </button>
+                <span id="cdrWorkspaceRunStatus" class="small text-muted"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- CDR Excel-Based Rules Modal -->
+<div class="modal fade" id="cdrRulesModal" tabindex="-1" aria-labelledby="cdrModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable cdr-workbook-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="fa-solid fa-table-columns text-warning"></i>
+                    <h5 class="modal-title fw-bold" id="cdrModalTitle">CDR Excel Rules</h5>
+                    <span class="badge bg-light text-dark border ms-auto small">Role-based Excel workflow</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="cdr-formula-bar" aria-label="Excel formula bar">
+                <div class="cdr-name-box" id="cdrFormulaName">A1</div>
+                <div class="cdr-fx">fx</div>
+                <input type="text" id="cdrFormulaInput" class="cdr-formula-input" placeholder="Select a formula column or Excel-style rule" autocomplete="off">
+            </div>
+            <div class="modal-body">
+                <div class="cdr-workbook-tabs" id="cdrWorkbookTabs" role="tablist" aria-label="CDR workbook sheets">
+                    <button type="button" class="cdr-workbook-tab active" data-cdr-sheet="rules">Rules</button>
+                    <button type="button" class="cdr-workbook-tab" data-cdr-sheet="inputs">Inputs</button>
+                    <button type="button" class="cdr-workbook-tab" data-cdr-sheet="output">Output</button>
+                </div>
+                <div class="d-flex align-items-center gap-2 mb-3" id="cdrViewToggle">
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="cdrViewBuilderBtn">Rule Builder</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="cdrViewListBtn">Saved Rules</button>
+                </div>
+
+                <!-- Saved rules list view -->
+                <div id="cdrRulesListWrap" style="display:none;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold text-muted">Saved CDR Rules</span>
+                        <button type="button" class="btn btn-sm btn-primary" id="cdrNewRuleBtn">+ New Rule</button>
+                    </div>
+                    <div class="table-responsive mb-2">
+                        <table class="table table-sm border">
+                            <thead>
+                                <tr>
+                                    <th style="width:34%">Title</th>
+                                    <th>Description</th>
+                                    <th style="width:14%">Status</th>
+                                    <th style="width:26%" class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cdrRulesList"></tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-end align-items-center gap-2">
+                        <select id="cdrOpenRuleSelect" class="form-select form-select-sm"></select>
+                        <button type="button" class="btn btn-sm btn-primary" id="cdrLoadSelectedRuleBtn">Load Selected</button>
+                    </div>
+                </div>
+
+                <!-- Rule builder view -->
+                <div id="cdrRuleBuilder">
+                    <div id="cdrInputsSheet" class="cdr-workbook-sheet-anchor">
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Rule Title</label>
+                        <input type="text" class="form-control form-control-sm" id="cdrRuleTitle" placeholder="e.g. Roaming CDR Correlation">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Description</label>
+                        <input type="text" class="form-control form-control-sm" id="cdrRuleDesc" placeholder="Optional">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold">Filter Logic</label>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <input type="radio" class="btn-check" id="cdrLogicAnd" name="cdrLogic" value="AND" checked autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="cdrLogicAnd">AND</label>
+                            <input type="radio" class="btn-check" id="cdrLogicOr" name="cdrLogic" value="OR" autocomplete="off">
+                            <label class="btn btn-outline-secondary" for="cdrLogicOr">OR</label>
+                        </div>
+                        <div class="form-check mt-1">
+                            <input type="checkbox" class="form-check-input" id="cdrFormat880">
+                            <label class="form-check-label small" for="cdrFormat880">Format MSISDN to 88 prefix</label>
+                        </div>
+                    </div>
+
+                    <label class="form-label small fw-semibold mb-1">Source Files</label>
+                    <div class="cdr-source-chip-row" id="cdrSourceChipRow"></div>
+                    <div class="d-flex align-items-center gap-2 mt-2">
+                        <select class="form-select form-select-sm" id="cdrSourceFileSelect"></select>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="cdrAddSourceBtn">Add File</button>
+                    </div>
+                    <div class="small text-muted mt-2">Set a role/label for each file (for example: Main CDR, HLR, Location, Charging). This is separate from the physical uploaded filename.</div>
+                    </div>
+
+                    <div id="cdrRulesSheet" class="cdr-workbook-sheet-anchor">
+                    <label class="form-label small fw-semibold mt-2 mb-1">File Correlation / Excel-style Join Rules</label>
+                    <datalist id="cdrJoinColumns"></datalist>
+                    <div class="table-responsive border rounded mb-2">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr><th>Left File</th><th>Left Column</th><th>Join</th><th>Right File</th><th>Right Column</th><th></th></tr>
+                            </thead>
+                            <tbody id="cdrJoinGridBody"></tbody>
+                        </table>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mb-3" id="cdrAddJoinBtn"><i class="fa-solid fa-plus"></i> Add Join</button>
+                    <label class="form-label small fw-semibold mt-3 mb-1">Filter Conditions (Excel-like grid)</label>
+                    <div class="cdr-rules-grid-wrap">
+                        <table class="cdr-rules-grid">
+                            <thead>
+                                <tr>
+                                    <th class="cdr-col-handle">#</th>
+                                    <th class="cdr-col-col">Column</th>
+                                    <th class="cdr-col-op">Operator</th>
+                                    <th class="cdr-col-val">Value</th>
+                                    <th class="cdr-col-logic">Logic</th>
+                                    <th class="cdr-col-act"></th>
+                                </tr>
+                            </thead>
+                            <tbody id="cdrRuleGridBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="cdr-empty-grid" id="cdrEmptyGrid">No filter conditions added. Click "+ Add Condition" to build your Excel-like filter rule.</div>
+                    <button type="button" class="cdr-add-condition-btn" id="cdrAddConditionBtn"><i class="fa-solid fa-plus"></i> Add Condition</button>
+                    </div>
+
+                    <div id="cdrOutputSheet" class="cdr-workbook-sheet-anchor">
+                    <div class="cdr-output-cols-wrap">
+                        <div class="cdr-output-cols-header"><i class="fa-solid fa-columns"></i> Output Columns (leave empty = all columns)</div>
+                        <div class="cdr-output-chip-row" id="cdrOutputChipRow"></div>
+                        <div class="cdr-output-input-wrap mt-2">
+                            <input type="text" class="form-control form-control-sm cdr-output-input" id="cdrOutputColumnsInput" placeholder="Type a column name and press Enter">
+                            <button type="button" class="btn btn-sm cdr-output-chip-add" id="cdrAddColumnBtn">Add Column</button>
+                        </div>
+                        <div class="small text-muted mt-1" id="cdrOutputColsHint">Leave empty to export all columns</div>
+                    </div>
+                    <div class="cdr-formula-columns mt-3">
+                        <div class="fw-semibold small mb-2"><i class="fa-solid fa-square-root-variable me-1"></i>Excel Formula Columns</div>
+                        <div class="table-responsive border rounded">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead class="table-light"><tr><th>Output Column</th><th>Excel-style Formula</th><th></th></tr></thead>
+                                <tbody id="cdrFormulaGridBody"></tbody>
+                            </table>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="cdrAddFormulaBtn"><i class="fa-solid fa-plus"></i> Add Formula Column</button>
+                    </div>
+                    </div>
+
+                    <div class="d-flex gap-2 mt-3">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="cdrPreviewBtn">Preview</button>
+                    </div>
+                    <div id="cdrPreviewResult" class="border rounded mt-3 p-2 d-none">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <strong class="small">Preview</strong>
+                            <span id="cdrPreviewCount" class="small text-muted"></span>
+                        </div>
+                        <div class="table-responsive">
+                            <table id="cdrPreviewTable" class="table table-sm table-bordered mb-0">
+                                <thead id="cdrPreviewThead"></thead>
+                                <tbody id="cdrPreviewTbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="cdr-gen-result" id="cdrGenResult"><div id="cdrGenResultText"></div></div>
+                    <div class="cdr-rule-actions mt-3 d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="cdrResetBtn">Reset</button>
+                        <button type="button" class="btn btn-primary btn-sm" id="cdrSaveRuleBtn">Save Rule</button>
+                        <button type="button" class="btn btn-outline-danger btn-sm" id="cdrDeleteBtn" style="display:none;">Delete Rule</button>
+                    </div>
+                    <div class="small text-muted mt-1" id="cdrRuleIdHolder"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/cdr_rules.js') }}?v=20261222cdr6"></script>
+{% endblock %}

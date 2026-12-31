@@ -1,0 +1,16 @@
+# Standalone Cloudflare Worker for the daily 30-day history cleanup.
+# Cloudflare Pages Functions do not support cron/scheduled triggers, so this
+# Worker runs the schedule and reuses the same retention helper as the Pages
+# Functions cron endpoint.
+#
+# Set secrets before deploying (do NOT commit values):
+#   wrangler secret put SUPABASE_URL --config cron-worker/wrangler.toml
+#   wrangler secret put SUPABASE_SERVICE_ROLE_KEY --config cron-worker/wrangler.toml
+
+name = "admin-report-history-retention"
+main = "src/index.ts"
+compatibility_date = "2026-12-30"
+
+[triggers]
+# Daily at 03:00 UTC. Cloudflare cron triggers use UTC.
+crons = ["0 3 * * *"]

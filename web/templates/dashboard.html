@@ -1,0 +1,1615 @@
+{% extends "base.html" %}
+
+{% block title %}
+    {% if selected_team == 'ir' %}IR Team Operations Hub
+    {% elif selected_team == 'payment' %}Payment Operations (Planned)
+    {% elif selected_team == 'reconciliation' %}Reconciliation Operations (Planned)
+    {% else %}Operations Dashboard{% endif %}
+{% endblock %}
+
+{% block extra_head %}
+<link href="{{ url_for('static', filename='css/dashboard.css') }}" rel="stylesheet">
+<style>
+    {% if selected_team == 'ir' %}
+    body { background: linear-gradient(135deg,#edf3f8 0%,#f8fafc 58%,#eef6f8 100%) fixed !important; }
+    .dashboard-header-minimal {
+        background: rgba(255,255,255,.82) !important;
+        border: 1px solid rgba(15,23,42,.08) !important;
+        backdrop-filter: blur(22px) saturate(140%);
+        box-shadow: 0 12px 30px rgba(15,23,42,.08) !important;
+    }
+    .dashboard-header-minimal .header-h1,
+    .dashboard-header-minimal .stat-pill,
+    .dashboard-header-minimal .stat-pill strong { color: #172033 !important; }
+    .dashboard-header-minimal .header-team-icon {
+        background: linear-gradient(135deg,#7798ff,#65d8d1) !important;
+        color:#fff!important;
+        border:0!important;
+        box-shadow:0 8px 22px rgba(105,130,230,.28);
+    }
+    .dashboard-header-minimal .stat-pill {
+        background: rgba(248,250,252,.9);
+        border:1px solid rgba(15,23,42,.08);
+        border-radius:999px;
+        padding:.35rem .65rem;
+    }
+    .dashboard-header-minimal .header-quick-stats .stat-pill:nth-of-type(2) { padding-left: 5px; }
+    .view-tabs-group {
+        background: rgba(255,255,255,.82)!important;
+        border:1px solid rgba(15,23,42,.08)!important;
+        backdrop-filter: blur(18px);
+        box-shadow: 0 10px 24px rgba(15,23,42,.08)!important;
+    }
+    .view-tab-btn { color:#475569!important; }
+    .view-tab-btn:hover { color:#172033!important;background:#eef2f7!important; }
+    .view-tab-btn.active {
+        background: linear-gradient(135deg,#7898ff,#626fd6)!important;
+        color:#fff!important;
+        box-shadow:0 6px 16px rgba(82,103,205,.22)!important;
+    }
+    .source-upload-banner,
+    .source-slot-card,
+    .module-card,
+    .report-card {
+        background: rgba(255,255,255,.82)!important;
+        border:1px solid rgba(15,23,42,.08)!important;
+        backdrop-filter:blur(22px) saturate(140%);
+        -webkit-backdrop-filter:blur(22px) saturate(140%);
+        color:#172033!important;
+        box-shadow:0 12px 28px rgba(15,23,42,.08)!important;
+        transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .source-upload-banner h1,.source-upload-banner h2,.source-upload-banner h3,
+    .source-slot-card h1,.source-slot-card h2,.source-slot-card h3,
+    .module-card h1,.module-card h2,.module-card h3,
+    .report-card h1,.report-card h2,.report-card h3,
+    .source-slot-card strong,.module-card strong,.report-card strong { color:#172033!important; }
+    .source-slot-card .text-muted,.module-card .text-muted,.report-card .text-muted,
+    .source-slot-card p,.module-card p,.report-card p { color:#64748b!important; }
+    .source-upload-banner:hover,.source-slot-card:hover,.module-card:hover,.report-card:hover {
+        transform: translateY(-3px);
+        border-color:rgba(99,102,241,.22)!important;
+        box-shadow:0 16px 34px rgba(15,23,42,.12)!important;
+    }
+    .source-slots-container,
+    .slots-table-header,
+    .source-slots-table,
+    .source-slots-table th,
+    .source-slots-table td {
+        background: transparent !important;
+        color:#172033!important;
+        border-color:rgba(15,23,42,.08)!important;
+    }
+    .source-slots-container {
+        background:rgba(255,255,255,.82)!important;
+        border:1px solid rgba(15,23,42,.08)!important;
+        backdrop-filter:blur(22px) saturate(140%);
+        -webkit-backdrop-filter:blur(22px) saturate(140%);
+        box-shadow:0 12px 28px rgba(15,23,42,.08)!important;
+    }
+    .source-slots-table th { background:#f8fafc!important;color:#475569!important; }
+    .source-slots-table tr:hover td { background:#f8fafc!important; }
+    .slots-table-title,.slots-table-meta,.report-cell-name,.report-cell-group { color:#172033!important; }
+    .report-cell-group { opacity:.72; }
+    .btn-primary {
+        background:linear-gradient(135deg,#7898ff,#626fd6)!important;
+        border:0!important;
+        box-shadow:0 8px 20px rgba(82,103,205,.32)!important;
+    }
+    .btn-success { background:linear-gradient(135deg,#2fb891,#48c7b2)!important;border:0!important; }
+    .btn-warning { background:linear-gradient(135deg,#d97706,#f59e0b)!important;border:0!important;color:#fff!important; }
+    .dashboard-header-minimal,.view-tabs-group {
+        animation: irFloatIn .45s ease both;
+    }
+    @keyframes irFloatIn {
+        from { opacity:0; transform:translateY(8px); }
+        to { opacity:1; transform:translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .dashboard-header-minimal,.view-tabs-group,.source-slot-card,.module-card,.report-card { animation:none!important;transition:none!important; }
+    }
+    {% endif %}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Minimal Sleek Header -->
+<div class="dashboard-header-minimal">
+    <div class="header-titles">
+        <div class="header-team-icon">
+            <i class="fa-solid {{ current_team.icon }}"></i>
+        </div>
+        <div>
+            <h1 class="header-h1">{{ current_team.name }} Operations</h1>
+            
+        </div>
+    </div>
+
+    {% if selected_team == 'ir' %}
+    <div class="header-quick-stats">
+        <div class="stat-pill">
+            <i class="fa-regular fa-folder-closed text-primary"></i>
+            <span>Active Sources: <strong>{{ active_ready_count }} / {{ active_total_count }}</strong></span>
+        </div>
+        <div class="stat-pill">
+            <span class="status-dot-pulse" style="width: 6px; height: 6px;"></span>
+            <span>Credit Limit: <strong class="text-success">Live</strong></span>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+{% if selected_team != 'ir' %}
+<!-- Notice for Payment / Reconciliation -->
+<div class="planned-team-notice">
+    <span class="badge-status badge-warning mb-2">
+        <i class="fa-solid fa-clock"></i> Phase 2 Roadmap
+    </span>
+    <h2 class="h5 fw-bold text-dark mb-2">{{ current_team.name }} Pipeline Architecture</h2>
+    <p class="text-secondary small mx-auto mb-3" style="max-width: 600px;">
+        The {{ current_team.full_name }} functionality is scheduled for Phase 2 development. 
+        You can inspect planned modules below or switch back to the active <strong>IR Team</strong> dashboard.
+    </p>
+    <div class="d-flex align-items-center justify-content-center gap-2 flex-wrap">
+        <a href="{{ url_for('payment.payment_dashboard') }}" class="btn btn-primary btn-sm px-3 fw-semibold shadow-sm">
+            <i class="fa-solid fa-wallet me-1"></i> Open Payment Operations Hub
+        </a>
+        <a href="{{ url_for('dashboard.dashboard', team='ir') }}" class="btn btn-outline-secondary btn-sm px-3">
+            <i class="fa-solid fa-arrow-left me-1"></i> Return to IR Operations
+        </a>
+    </div>
+</div>
+{% endif %}
+
+{% if selected_team == 'ir' %}
+<!-- View Switcher Tabs: Source Files vs Processing Modules -->
+<div class="view-switcher-bar">
+    <div class="view-tabs-group">
+        <button type="button" class="view-tab-btn {% if selected_view != 'modules' %}active{% endif %}" id="tabSourceFilesBtn" onclick="switchView('source-files')">
+            <i class="fa-solid fa-file-arrow-up"></i>
+            <span>Source Files Input</span>
+            <span class="view-tab-badge">{{ active_ready_count }}/{{ active_total_count }}</span>
+        </button>
+        <button type="button" class="view-tab-btn {% if selected_view == 'modules' %}active{% endif %}" id="tabModulesBtn" onclick="switchView('modules')">
+            <i class="fa-solid fa-layer-group"></i>
+            <span>Report Modules &amp; Downloads</span>
+            <span class="view-tab-badge">{{ total_modules }}</span>
+        </button>
+    </div>
+</div>
+
+<!-- ======================================================== -->
+<!-- VIEW 1: SOURCE FILES INPUT HUB                           -->
+<!-- ======================================================== -->
+<div id="viewSourceFiles" {% if selected_view == 'modules' %}style="display: none;"{% endif %}>
+    <!-- Clean Upload Hub -->
+    <div class="source-upload-banner">
+        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+            <div>
+                <div class="fw-bold text-dark d-flex align-items-center gap-2" style="font-size: 0.98rem;">
+                    <i class="fa-solid fa-cloud-arrow-up text-primary"></i>
+                    <span>Source Files Input</span>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <button type="button" class="btn btn-outline-success btn-sm" style="font-size: 0.76rem;" data-bs-toggle="modal" data-bs-target="#createSourceSlotModal" title="Create a new custom source file slot">
+                    <i class="fa-solid fa-folder-plus me-1"></i> New Source Slot
+                </button>
+                <form action="{{ url_for('source_files.open_import_folder') }}" method="POST" style="margin: 0;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <button type="submit" class="btn btn-outline-secondary btn-sm" style="font-size: 0.76rem;" title="Open local import folder">
+                        <i class="fa-regular fa-folder-open me-1"></i> Open Folder
+                    </button>
+                </form>
+                <form action="{{ url_for('source_files.scan_folder') }}" method="POST" style="margin: 0;">
+                    <button type="submit" class="btn btn-outline-primary btn-sm" style="font-size: 0.76rem;" title="Auto-import files placed in data/local_import/">
+                        <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Scan Local Folder
+                    </button>
+                </form>
+                <button type="button" class="btn btn-outline-dark btn-sm" style="font-size: 0.76rem;" data-bs-toggle="collapse" data-bs-target="#singleSlotUploadWrap" aria-expanded="false">
+                    <i class="fa-solid fa-sliders me-1"></i> Manual Slot
+                </button>
+            </div>
+        </div>
+
+        <!-- Clean Drag & Drop Multi-File Dropzone -->
+        <form action="{{ url_for('source_files.bulk_upload') }}" method="POST" enctype="multipart/form-data" id="bulkUploadForm">
+            <div id="bulkDropZone"
+                 onclick="if(event.target.tagName !== 'BUTTON' && event.target.tagName !== 'INPUT') document.getElementById('bulkFilesInput').click()"
+                 style="border: 2px dashed #cbd5e1; border-radius: 10px; background: #f8fafc; padding: 1rem 1.25rem; cursor: pointer; transition: all 0.15s ease;">
+                <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                    <div class="d-flex align-items-center gap-3">
+                        <div style="width: 40px; height: 40px; border-radius: 10px; background: #eef2ff; color: #4f46e5; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0;">
+                            <i class="fa-solid fa-file-import"></i>
+                        </div>
+                        <div>
+                            <div class="fw-semibold text-dark" style="font-size: 0.85rem;" id="bulkDropLabel">
+                                Drop ZIP, Excel, or CSV files here
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="file" name="bulk_files" id="bulkFilesInput" multiple accept=".zip,.xlsx,.xls,.csv" style="display: none;" required>
+                        <button type="button" class="btn btn-outline-secondary btn-sm px-3" onclick="event.stopPropagation(); document.getElementById('bulkFilesInput').click()">
+                            Browse Files
+                        </button>
+                        <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold" id="btnBulkSubmit">
+                            <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload &amp; Auto-Map
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+
+        <!-- Collapsible Manual Single-Slot Upload (only active & optional slots; disabled hidden) -->
+        <div class="collapse mt-3" id="singleSlotUploadWrap">
+            <form action="{{ url_for('source_files.upload_file') }}" method="POST" enctype="multipart/form-data" class="p-3 bg-light rounded border">
+                <div class="upload-form-grid">
+                    <div>
+                        <select name="slot_key" class="select-report-name" required id="uploadSlotSelect">
+                            <option value="" disabled selected>-- Choose Target Report Name --</option>
+                            <optgroup label="Select by Report Name">
+                                {% for m in modules %}
+                                {% if m.generate_action %}
+                                <option value="{{ m.source_required }}">{{ m.title }} ({{ m.category }})</option>
+                                {% endif %}
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="Direct Storage Slots">
+                                {% for s in active_source_slots %}
+                                <option value="{{ s.key }}">{{ s.name }}{% if s.is_custom %} (Custom){% endif %}</option>
+                                {% endfor %}
+                                {% if optional_source_slots %}
+                                {% for s in optional_source_slots %}
+                                <option value="{{ s.key }}">{{ s.name }} (Optional)</option>
+                                {% endfor %}
+                                {% endif %}
+                            </optgroup>
+                        </select>
+                    </div>
+                    <div class="file-input-wrapper">
+                        <input type="file" name="file" class="file-input-custom" multiple accept=".zip,.xlsx,.xls,.csv" required>
+                        <div class="text-muted mt-1" style="font-size: 0.7rem;">Select 1 or more files (combined automatically into the same report)</div>
+                    </div>
+                    <div>
+                        <button type="submit" class="btn-upload-submit">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Add to Slot</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Hidden form for slot-level direct single/multi-file upload button -->
+    <form id="directSlotUploadForm" action="{{ url_for('source_files.upload_file') }}" method="POST" enctype="multipart/form-data" style="display: none;">
+        <input type="hidden" name="slot_key" id="directSlotKeyInput">
+        <input type="hidden" name="mode" id="directSlotModeInput" value="append">
+        <input type="file" name="file" id="directSlotFileInput" multiple accept=".zip,.xlsx,.xls,.csv" onchange="if(this.files && this.files.length) document.getElementById('directSlotUploadForm').submit()">
+    </form>
+
+    <!-- Active Source Files Repository Table -->
+    <div class="source-slots-container">
+        <div class="slots-table-header">
+            <div>
+                <h2 class="slots-table-title">
+                    <i class="fa-solid fa-folder-tree text-primary"></i>
+                    <span>Active Report Source Files</span>
+                </h2>
+            </div>
+            <div class="slots-table-meta d-flex align-items-center gap-2 flex-wrap">
+                <span><strong>{{ active_ready_count }}</strong> of <strong>{{ active_total_count }}</strong> active source files ready</span>
+                {% if source_stats.uploaded_count > 0 %}
+                <form action="{{ url_for('source_files.delete_all_files') }}" method="POST" style="margin: 0;" data-confirm="Delete all {{ source_stats.uploaded_count }} uploaded source files? This action cannot be undone.">
+                    <button type="submit" class="btn btn-outline-danger btn-sm py-1 px-2" style="font-size: 0.74rem; font-weight: 600;" title="Delete all uploaded source files">
+                        <i class="fa-regular fa-trash-can me-1"></i> Delete All
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="source-slots-table">
+                <thead>
+                    <tr>
+                        <th style="width: 36%;">Report Source</th>
+                        <th style="width: 14%;">Status</th>
+                        <th style="width: 32%;">Uploaded File</th>
+                        <th style="width: 18%; text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% if active_source_slots %}
+                        {% for slot in active_source_slots %}
+                        <tr>
+                            <td>
+                                <div class="report-name-cell">
+                                    <div class="report-cell-icon {% if slot.is_uploaded %}is-uploaded-icon{% endif %}">
+                                        <i class="fa-solid {{ slot.icon }}"></i>
+                                    </div>
+                                    <div>
+                                        <div class="report-cell-name d-flex align-items-center gap-2">
+                                            <span>{{ slot.name }}</span>
+                                            {% if slot.is_custom %}
+                                            <span class="badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.62rem; font-weight: 600; padding: 2px 6px;">Custom</span>
+                                            {% endif %}
+                                        </div>
+                                        {% if slot.description not in [
+                                            "Standard Prebar extract (ZIP / Excel / CSV)",
+                                            "Credit limit enhancement requests and corporate limits",
+                                            "Welcome call verification and activation log",
+                                            "Dunning stage classification for individual lines",
+                                            "Dunning stage classification for corporate lines",
+                                            "Prebar Skytech source report (ZIP / Excel)",
+                                            "Current balance report for individual subscribers",
+                                            "Current balance report for corporate accounts",
+                                            "Current balance report for other account classes",
+                                            "Dunning classification for other subscriber groups",
+                                            "Accounts receivable ageing breakdown for corporate",
+                                            "Accounts receivable ageing breakdown for retail / non-corporate"
+                                        ] %}
+                                        <div class="report-cell-group">{{ slot.description }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td>
+                                {% if slot.is_uploaded %}
+                                <span class="status-badge-ready">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    <span>Ready</span>
+                                </span>
+                                {% else %}
+                                <span class="status-badge-missing">
+                                    <i class="fa-regular fa-circle"></i>
+                                    <span>Pending</span>
+                                </span>
+                                {% endif %}
+                            </td>
+
+                            <td class="file-details-cell">
+                                {% if slot.is_uploaded and slot.file_count > 1 %}
+                                <div class="multi-file-summary">
+                                    <i class="fa-solid fa-layer-group"></i>
+                                    <span>{{ slot.file_count }} files &bull; Total {{ slot.size_formatted }}</span>
+                                </div>
+                                <div class="multi-file-list">
+                                    {% for f in slot.files %}
+                                    <div class="multi-file-pill" title="{{ f.original_filename }} ({{ f.size_formatted }})">
+                                        <div class="d-flex align-items-center gap-1 overflow-hidden">
+                                            {% if f.extension == '.zip' %}
+                                            <i class="fa-solid fa-file-zipper text-warning"></i>
+                                            {% elif f.extension in ('.xlsx', '.xls') %}
+                                            <i class="fa-solid fa-file-excel text-success"></i>
+                                            {% else %}
+                                            <i class="fa-solid fa-file-csv text-info"></i>
+                                            {% endif %}
+                                            <span class="multi-file-pill-name">{{ f.original_filename }}</span>
+                                            <span class="text-muted" style="font-size: 0.68rem;">({{ f.size_formatted }})</span>
+                                        </div>
+                                        <div class="multi-file-pill-actions">
+                                            <a href="{{ url_for('source_files.download_file', slot_key=slot.key, file_id=f.file_id) }}" class="btn-mini-file" title="Download {{ f.original_filename }}">
+                                                <i class="fa-solid fa-download"></i>
+                                            </a>
+                                            <form action="{{ url_for('source_files.delete_file', slot_key=slot.key, file_id=f.file_id) }}" method="POST" style="margin:0;" data-confirm="Remove {{ f.original_filename }}?">
+                                                <button type="submit" class="btn-mini-file btn-mini-file-del" title="Remove this file">
+                                                    <i class="fa-solid fa-xmark"></i>
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% elif slot.is_uploaded %}
+                                <div class="file-name-tag" title="{{ slot.original_filename }}">
+                                    {% if slot.extension == '.zip' %}
+                                    <i class="fa-solid fa-file-zipper text-warning"></i>
+                                    {% elif slot.extension in ('.xlsx', '.xls') %}
+                                    <i class="fa-solid fa-file-excel text-success"></i>
+                                    {% else %}
+                                    <i class="fa-solid fa-file-csv text-info"></i>
+                                    {% endif %}
+                                    <span class="text-truncate" style="max-width: 240px;">{{ slot.original_filename }}</span>
+                                </div>
+                                <div class="file-meta-sub">
+                                    <span>{{ slot.size_formatted }}</span> &bull; 
+                                    <span>{{ slot.uploaded_at }}</span>
+                                </div>
+                                {% else %}
+                                <span class="text-muted" style="font-size: 0.78rem;">
+                                    <em>Waiting for upload</em>
+                                </span>
+                                {% endif %}
+                            </td>
+
+                            <td>
+                                <div class="slot-actions-cell">
+                                    <button type="button" 
+                                            class="btn-slot-action" 
+                                            onclick="triggerDirectUpload('{{ slot.key }}', 'append')" 
+                                            title="Add 1 or more source files to {{ slot.name }}">
+                                        <i class="fa-solid {% if slot.is_uploaded %}fa-plus{% else %}fa-arrow-up-from-bracket{% endif %}"></i>
+                                        <span>{% if slot.is_uploaded %}Add File{% else %}Upload{% endif %}</span>
+                                    </button>
+
+                                    {% if slot.is_uploaded %}
+                                    {% if slot.file_count == 1 %}
+                                    <a href="{{ url_for('source_files.download_file', slot_key=slot.key) }}" 
+                                       class="btn-slot-action" 
+                                       title="Download {{ slot.original_filename }}">
+                                        <i class="fa-solid fa-download"></i>
+                                    </a>
+                                    {% endif %}
+
+                                    <form action="{{ url_for('source_files.delete_file', slot_key=slot.key) }}" method="POST" style="margin: 0;" data-confirm="Remove all file(s) from {{ slot.name }}?">
+                                        <button type="submit" class="btn-slot-action btn-slot-delete" title="Clear all files in slot">
+                                            <i class="fa-regular fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+
+                                    {% if slot.is_custom %}
+                                    <form action="{{ url_for('source_files.delete_slot', slot_key=slot.key) }}" method="POST" style="margin: 0;" data-confirm="Permanently delete custom slot '{{ slot.name }}'? This will also delete any uploaded files.">
+                                        <button type="submit" class="btn-slot-action text-danger" title="Delete custom slot" style="border-color: #fecaca; color: #dc2626;">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr>
+                            <td colspan="4" class="text-center py-4 text-muted">
+                                All configured reports are currently disabled in Rules Studio. Enable rules to show their upload slots here.
+                            </td>
+                        </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if optional_source_slots or disabled_source_slots %}
+        <div class="px-3 py-2 bg-light border-top d-flex align-items-center justify-content-between flex-wrap gap-2" style="font-size: 0.76rem;">
+            {% if optional_source_slots %}
+            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-secondary fw-semibold" data-bs-toggle="collapse" data-bs-target="#optionalSlotsCollapse" style="font-size: 0.76rem;">
+                <i class="fa-solid fa-chevron-down me-1"></i> Optional / Other Slots ({{ optional_source_slots | length }})
+            </button>
+            {% else %}
+            <span></span>
+            {% endif %}
+
+            {% if disabled_source_slots %}
+            <a href="{{ url_for('reports_engine.rules_studio') }}" class="text-muted text-decoration-none">
+                <i class="fa-regular fa-eye-slash me-1"></i>{{ disabled_source_slots | length }} slot{{ '' if (disabled_source_slots | length) == 1 else 's' }} hidden (disabled in Rules Studio)
+            </a>
+            {% endif %}
+        </div>
+
+        {% if optional_source_slots %}
+        <div class="collapse border-top" id="optionalSlotsCollapse">
+            <div class="table-responsive">
+                <table class="source-slots-table" style="background: #fafafa;">
+                    <tbody>
+                        {% for slot in optional_source_slots %}
+                        <tr>
+                            <td style="width: 36%;">
+                                <div class="report-name-cell">
+                                    <div class="report-cell-icon">
+                                        <i class="fa-solid {{ slot.icon }}"></i>
+                                    </div>
+                                    <div>
+                                        <div class="report-cell-name d-flex align-items-center gap-2">
+                                            <span>{{ slot.name }}</span>
+                                            {% if slot.is_custom %}
+                                            <span class="badge" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; font-size: 0.62rem; font-weight: 600; padding: 2px 6px;">Custom</span>
+                                            {% endif %}
+                                        </div>
+                                        {% if slot.description not in [
+                                            "Standard Prebar extract (ZIP / Excel / CSV)",
+                                            "Credit limit enhancement requests and corporate limits",
+                                            "Welcome call verification and activation log",
+                                            "Dunning stage classification for individual lines",
+                                            "Dunning stage classification for corporate lines",
+                                            "Prebar Skytech source report (ZIP / Excel)",
+                                            "Current balance report for individual subscribers",
+                                            "Current balance report for corporate accounts",
+                                            "Current balance report for other account classes",
+                                            "Dunning classification for other subscriber groups",
+                                            "Accounts receivable ageing breakdown for corporate",
+                                            "Accounts receivable ageing breakdown for retail / non-corporate"
+                                        ] %}
+                                        <div class="report-cell-group">{{ slot.description }}</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td style="width: 14%;">
+                                <span class="badge bg-light text-secondary border fw-normal" style="font-size: 0.7rem;">Optional</span>
+                            </td>
+                            <td style="width: 32%;">
+                                <span class="text-muted" style="font-size: 0.76rem;"><em>No active rules using this slot</em></span>
+                            </td>
+                            <td style="width: 18%;">
+                                <div class="slot-actions-cell">
+                                    <button type="button" class="btn-slot-action" onclick="triggerDirectUpload('{{ slot.key }}')">
+                                        <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                                        <span>Upload</span>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- ======================================================== -->
+<!-- VIEW 2: REPORT PROCESSING MODULES                        -->
+<!-- ======================================================== -->
+<div id="viewModules" {% if selected_team == 'ir' and selected_view != 'modules' %}style="display: none;"{% endif %}>
+    <!-- Search and Filter Toolbar -->
+    <div class="controls-toolbar">
+        <div class="search-input-wrap">
+            <i class="fa-solid fa-magnifying-glass search-icon"></i>
+            <input type="text" 
+                   id="reportSearchInput" 
+                   class="search-input" 
+                   placeholder="Search {{ current_team.name }} reports..."
+                   autocomplete="off">
+            <button id="searchClearBtn" class="search-clear-btn" type="button">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div class="category-chips-row" id="categoryChips">
+            {% for cat in categories %}
+            <button class="category-chip {% if loop.first %}active{% endif %}" data-category="{{ cat }}" type="button">
+                <span>{{ cat }}</span>
+            </button>
+            {% endfor %}
+        </div>
+
+        <!-- Multi-Select, Bulk Format & New Rule Buttons -->
+        <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
+            <button class="btn btn-outline-dark btn-sm px-3 fw-semibold shadow-sm" type="button" onclick="openUploadByReportModal()" title="Upload a source file specifically for a report">
+                <i class="fa-solid fa-cloud-arrow-up me-1"></i>
+                <span>Upload for Report</span>
+            </button>
+            <button id="btnOpenBulkFormatHub" class="btn btn-outline-success btn-sm px-3 fw-bold shadow-sm" type="button" onclick="openBulkFormatModal()" title="Upload custom Excel/CSV format or MSISDN list and download matched reports in bulk">
+                <i class="fa-solid fa-file-excel me-1"></i>
+                <span>Bulk Format Download</span>
+            </button>
+            <button id="btnToggleBatchMode" class="btn btn-outline-primary btn-sm px-3 fw-semibold shadow-sm" type="button" onclick="toggleBatchMode()" title="Select multiple reports to download in a single ZIP">
+                <i class="fa-solid fa-list-check me-1"></i>
+                <span id="batchBtnLabel">Multiple Select</span>
+            </button>
+            {% if selected_team == 'ir' %}
+            <a href="{{ url_for('reports_engine.rules_studio') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold shadow-sm" title="Build a new reusable report rule">
+                <i class="fa-solid fa-plus me-1"></i> New Report
+            </a>
+            <a href="{{ url_for('reports_engine.rules_studio') }}" class="btn btn-outline-primary btn-sm px-3 fw-semibold shadow-sm" title="Configure & Modify IR Report Rules">
+                <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Rules Studio
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Scalable Grid for Report Modules -->
+    <div class="module-grid" id="reportGrid">
+        {% for module in modules %}
+        <div class="report-card {% if module.status == 'active' %}is-active-card{% endif %}"
+             data-category="{{ module.category }}"
+             data-status="{{ module.status }}"
+             data-title="{{ module.title | lower }}"
+             data-desc="{{ module.description | lower }}"
+             data-tags="{{ module.tags | lower }}">
+            
+            <div>
+                <div class="card-top-header">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="form-check report-select-wrap mb-0" style="display: none;">
+                            <input class="form-check-input report-batch-checkbox" type="checkbox" 
+                                   data-action="{{ module.generate_action }}" 
+                                   data-title="{{ module.title }}"
+                                   data-hasfile="{{ 'true' if module.has_source_file else 'false' }}"
+                                   onchange="onBatchCheckChanged()"
+                                   style="cursor: pointer; width: 1.15rem; height: 1.15rem;">
+                        </div>
+                        <div class="card-icon-box {% if module.status == 'active' %}icon-box-active{% else %}icon-box-planned{% endif %}">
+                            <i class="fa-solid {{ module.icon }}"></i>
+                        </div>
+                    </div>
+                    
+                    {% if module.status == 'active' %}
+                    <span class="status-badge-ready">
+                        <span class="status-dot-pulse" style="width: 5px; height: 5px;"></span>
+                        <span>Active</span>
+                    </span>
+                    {% elif module.is_dynamic_rule or module.status == 'ready' %}
+                        {% if module.has_source_file %}
+                        <span class="badge" style="background-color: #ecfdf5; color: #047857; font-size: 0.68rem; font-weight: 600;">
+                            <i class="fa-solid fa-circle-check me-1"></i>Ready
+                        </span>
+                        {% else %}
+                        <span class="badge" onclick="triggerReportUpload('{{ module.source_required }}', '{{ module.title }}')" style="background-color: #fef3c7; color: #b45309; font-size: 0.68rem; font-weight: 600; cursor: pointer;" title="Click to upload source file for this report">
+                            <i class="fa-solid fa-cloud-arrow-up me-1"></i>Upload Source
+                        </span>
+                        {% endif %}
+                    {% else %}
+                    <span class="status-badge-missing">
+                        <span>Planned</span>
+                    </span>
+                    {% endif %}
+                </div>
+
+                <div class="card-category-tag">{{ module.category }} &bull; <span class="text-primary">{{ module.badge }}</span></div>
+                <h3 class="card-title-text">{{ module.title }}</h3>
+            </div>
+
+            <div class="card-footer-action">
+                <div class="text-muted" style="font-size: 0.72rem;">
+                    <i class="fa-regular fa-clock me-1"></i>{{ module.frequency }}
+                </div>
+
+                {% if module.status == 'active' and module.route %}
+                <a href="{{ url_for(module.route) }}" class="btn-launch-module">
+                    <span>Open Module</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </a>
+                {% elif module.generate_action %}
+                <div class="d-flex align-items-center gap-1">
+                    {% if module.is_mail_table %}
+                    <button type="button" 
+                            class="btn-launch-module btn-module-mail-table" 
+                            style="background-color: #059669; border: none;" 
+                            data-action="{{ module.generate_action }}" 
+                            data-title="{{ module.title }}" 
+                            data-slot="{{ module.source_required or 'prebar' }}" 
+                            onclick="openMailTableModal(this.getAttribute('data-action'), this.getAttribute('data-title'), this.getAttribute('data-slot'))"
+                            title="View boxed table and copy directly to Mail / Excel">
+                        <i class="fa-solid fa-table-cells"></i>
+                        <span>View &amp; Copy</span>
+                    </button>
+                    {% else %}
+                    <button type="button" 
+                            class="btn-launch-module btn-module-download" 
+                            style="background-color: #0284c7; border: none;" 
+                            data-action="{{ module.generate_action }}" 
+                            data-title="{{ module.title }}" 
+                            data-slot="{{ module.source_required or 'prebar' }}" 
+                            data-hasfile="{{ 'true' if module.has_source_file else 'false' }}"
+                            onclick="openDownloadModal(this.getAttribute('data-action'), this.getAttribute('data-title'), this.getAttribute('data-slot'), this.getAttribute('data-hasfile') === 'true')"
+                            title="Instant Download Manager (CSV / Excel / ZIP)">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                        <span>Download</span>
+                    </button>
+                    {% endif %}
+                    {% if module.is_dynamic_rule %}
+                    <button type="button" class="btn btn-outline-secondary btn-sm p-1 px-2" onclick="triggerReportUpload('{{ module.source_required }}', '{{ module.title }}')" title="Upload file for {{ module.title }}" style="font-size: 0.75rem; border-color: var(--border-color); background: #ffffff;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm p-1 px-2" data-action="{{ module.generate_action }}" onclick="duplicateReportRule(this.getAttribute('data-action'))" title="Duplicate / Clone this rule" style="font-size: 0.75rem; border-color: var(--border-color); background: #ffffff;">
+                        <i class="fa-solid fa-copy"></i>
+                    </button>
+                    <a href="{{ url_for('reports_engine.rules_studio') }}?edit={{ module.generate_action }}" class="btn btn-outline-secondary btn-sm p-1 px-2" style="font-size: 0.75rem; border-color: var(--border-color); background: #ffffff;" title="Edit this rule in Rules Studio">
+                        <i class="fa-solid fa-gear"></i>
+                    </a>
+                    {% endif %}
+                </div>
+                {% elif module.route %}
+                <a href="{{ url_for(module.route) }}" class="btn-launch-module" style="background-color: #4f46e5;">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>Open Workspace</span>
+                </a>
+                {% else %}
+                <span class="btn-planned-stub">Roadmap</span>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Floating Batch Selection Toolbar -->
+    <div id="batchActionBar" class="card shadow-lg border-primary border-2 position-sticky bottom-0 start-50 translate-middle-x mb-3 p-3 bg-white" style="display: none; z-index: 1050; max-width: 950px; width: 95%; border-radius: 12px;">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <div class="d-flex align-items-center gap-2">
+                <span class="badge bg-primary px-3 py-2 fs-6 fw-bold" id="batchSelectedCountBadge">0 Selected</span>
+                <span class="text-dark small fw-semibold" id="batchSelectedSummary">Select reports to generate together in 1 ZIP</span>
+            </div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <select id="batchFormatSelect" class="form-select form-select-sm" style="width: 120px;" title="Export Format">
+                    <option value="csv" selected>Fast CSV</option>
+                    <option value="xlsx">Excel (.xlsx)</option>
+                    <option value="zip">Zipped CSV</option>
+                </select>
+                <select id="batchChunkSelect" class="form-select form-select-sm" style="width: 160px;" title="Split / Chunking">
+                    <option value="" selected>Single File per Report</option>
+                    <option value="500">Split by 500 rows</option>
+                    <option value="1000">Split by 1,000 rows</option>
+                    <option value="2000">Split by 2,000 rows</option>
+                    <option value="5000">Split by 5,000 rows</option>
+                </select>
+                <button type="button" class="btn btn-outline-success btn-sm fw-semibold" onclick="openBulkFormatModalForSelected()" title="Upload custom Excel / CSV bulk format for selected reports">
+                    <i class="fa-solid fa-file-excel me-1"></i> With Bulk Format
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="clearBatchSelection()">Clear</button>
+                <button type="button" class="btn btn-primary btn-sm px-3 fw-bold" id="btnExecuteBatchDownload" onclick="executeBatchDownload()">
+                    <i class="fa-solid fa-cloud-arrow-down me-1"></i> Download All (ZIP)
+                </button>
+            </div>
+        </div>
+        <div id="batchProgressArea" class="mt-2" style="display: none;">
+            <div class="progress" style="height: 6px;">
+                <div class="progress-bar progress-bar-striped progress-bar-animated bg-primary" style="width: 100%;"></div>
+            </div>
+            <div class="text-muted small mt-1" id="batchStatusText">Generating batch reports...</div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="reportDownloadModal" tabindex="-1" aria-labelledby="downloadModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px;">
+            <div class="modal-header bg-light border-bottom py-3 px-4">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 38px; height: 38px; border-radius: 8px; background: #0284c7; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold mb-0 text-dark" id="dlModalReportTitle">Download &amp; Processing Hub</h6>
+                        <span class="text-muted small" id="dlModalSlotName" style="font-size: 0.72rem;"></span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" style="max-height: 75vh; overflow-y: auto;">
+                <!-- 1. Export Format Selection -->
+                <div class="alert alert-info py-2 px-3 small mb-3" style="font-size: 0.74rem;">
+                    <i class="fa-solid fa-circle-info me-1"></i>
+                    Columns, custom columns, 880 formatting, database linking and filters are configured and saved with this rule in <strong>Report Rules</strong>.
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-dark mb-2">1. Select Export Format</label>
+                    <div class="row g-2" id="formatSelectorGroup">
+                        <div class="col-md-4">
+                            <label class="card h-100 p-2 border rounded cursor-pointer format-choice-card active" style="cursor: pointer;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0" type="radio" name="exportFormatRadio" value="csv" checked>
+                                    <div>
+                                        <div class="fw-bold small text-dark">Fast CSV</div>
+                                        <div class="text-muted" style="font-size: 0.68rem;">Direct Excel compatible, 10L+ rows instant</div>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="card h-100 p-2 border rounded cursor-pointer format-choice-card" style="cursor: pointer;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0" type="radio" name="exportFormatRadio" value="zip">
+                                    <div>
+                                        <div class="fw-bold small text-dark">Zipped CSV (.zip)</div>
+                                        <div class="text-muted" style="font-size: 0.68rem;">Compressed 10-20% size</div>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="card h-100 p-2 border rounded cursor-pointer format-choice-card" style="cursor: pointer;">
+                                <div class="d-flex align-items-center gap-2">
+                                    <input class="form-check-input mt-0" type="radio" name="exportFormatRadio" value="xlsx">
+                                    <div>
+                                        <div class="fw-bold small text-dark">Excel (.xlsx)</div>
+                                        <div class="text-muted" style="font-size: 0.68rem;">Formatted workbook headers</div>
+                                    </div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MSISDN 880 Prefix Option (saved rule setting) -->
+                <div class="card p-2 px-3 mb-3 border rounded-3 bg-white" style="display: none;">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <label class="small fw-bold text-dark d-flex align-items-center gap-1 mb-0" for="toggleFormat880MainSwitch" style="cursor: pointer; font-size: 0.78rem;">
+                                <i class="fa-solid fa-phone text-primary"></i>
+                                <span>Add 880 Prefix to MSISDN</span>
+                            </label>
+                            <div class="text-muted" style="font-size: 0.68rem;">
+                                Prefix MSISDN with 880 (e.g. 018... &rarr; 88018...). Uncheck to keep original numbers.
+                            </div>
+                        </div>
+                        <div class="form-check form-switch fs-5 mb-0">
+                            <input class="form-check-input" type="checkbox" id="toggleFormat880MainSwitch" onchange="sync880Switches('main')" style="cursor: pointer;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Advanced Processing & Filters Trigger Card -->
+                <div class="card p-3 mb-3 border rounded-3 bg-light-subtle">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                        <div>
+                            <div class="fw-bold small text-dark d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-sliders text-primary"></i>
+                                <span>Advanced Processing &amp; Filters</span>
+                                <span id="savedSettingsIndicatorBadge" class="badge bg-success-subtle text-success border border-success-subtle small ms-1" style="display: none;">
+                                    <i class="fa-solid fa-bookmark me-1"></i> Saved Preferences Active
+                                </span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.72rem;">
+                                Configure split chunks and custom template VLOOKUP matching. Columns, 880 formatting, database linking and filters are saved with the rule in Report Rules.
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-bold shadow-sm" onclick="openAdvancedSettingsModal()">
+                                <i class="fa-solid fa-gear me-1"></i> Configure Settings
+                            </button>
+                        </div>
+                    </div>
+                    <!-- Active Config Summary Pills (Dynamically shown when settings are active) -->
+                    <div id="activeConfigSummaryPills" class="d-flex flex-wrap gap-1 mt-2 pt-2 border-top" style="display: none;"></div>
+                </div>
+
+                <!-- Quick Database Link Toggle (saved rule setting) -->
+                <div class="p-2 mb-3 bg-white rounded border d-flex align-items-center justify-content-between" style="display: none;">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="fa-solid fa-database text-info"></i>
+                        <div>
+                            <span class="small fw-semibold text-dark">Connect with Central Database</span>
+                            <div class="text-muted" style="font-size: 0.68rem;">Auto-enrich records with Master Account, Company, Bank &amp; Card</div>
+                        </div>
+                    </div>
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" id="modalQuickConnectDbSwitch" onchange="syncDbConnectSwitch(this.checked)" style="cursor: pointer;">
+                    </div>
+                </div>
+
+                <!-- Live Progress Card -->
+                <div id="dlProgressCard" class="card border bg-light p-3 mb-2" style="display: none; border-radius: 8px;">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="small fw-bold text-dark d-flex align-items-center gap-2" id="dlProgressStatusText">
+                            <span class="spinner-border spinner-border-sm text-primary" role="status"></span>
+                            <span>Generating report...</span>
+                        </span>
+                        <span class="badge bg-secondary" id="dlProgressTime">0.0s</span>
+                    </div>
+                    <div class="progress" style="height: 6px;">
+                        <div id="dlProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-primary" role="progressbar" style="width: 100%;"></div>
+                    </div>
+                    <div class="text-muted mt-2 small" id="dlProgressDetail" style="font-size: 0.7rem;">
+                        Reading source dataset &amp; evaluating audit filters...
+                    </div>
+                </div>
+
+                <!-- Result Card -->
+                <div id="dlResultCard" class="card border-success p-3 mb-2 bg-success-subtle rounded-3" style="display: none;">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div>
+                            <i class="fa-solid fa-circle-check text-success me-1"></i>
+                            <span class="fw-bold text-success" id="dlResultText">Report generated successfully!</span>
+                        </div>
+                        <a href="#" id="dlDirectLinkBtn" class="btn btn-sm btn-success px-3 fw-bold">
+                            <i class="fa-solid fa-download me-1"></i> Save File
+                        </a>
+                    </div>
+                    <!-- Parts List Container (Shown if chunked) -->
+                    <div id="dlPartsListWrap" style="display: none;" class="mt-2 pt-2 border-top border-success-subtle">
+                        <div class="d-flex align-items-center justify-content-between mb-1">
+                            <span class="small fw-bold text-dark">
+                                <i class="fa-solid fa-files me-1"></i> Generated Parts (Individual File Downloads):
+                            </span>
+                            <span class="badge bg-success" id="dlPartsCountBadge"></span>
+                        </div>
+                        <div id="dlPartsItemsContainer" class="list-group list-group-flush bg-white rounded border" style="max-height: 160px; overflow-y: auto;">
+                            <!-- Dynamic part rows rendered here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top py-2 px-4 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm" onclick="switchDownloadToMailTable()" title="View &amp; Copy boxed table for email">
+                        <i class="fa-solid fa-table-cells me-1"></i> View &amp; Copy Box
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm px-4 fw-bold" id="btnExecuteDownload" onclick="executeDownloadFromModal()">
+                        <i class="fa-solid fa-bolt me-1"></i> Start Download
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Advanced Download Configuration & Filter Modal (Popup) -->
+<div class="modal fade" id="advancedDownloadSettingsModal" tabindex="-1" aria-labelledby="advSettingsModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px;">
+            <div class="modal-header bg-light border-bottom py-3 px-4">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 38px; height: 38px; border-radius: 8px; background: #4f46e5; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.1rem;">
+                        <i class="fa-solid fa-sliders"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold mb-0 text-dark" id="advSettingsModalTitle">Report Configuration &amp; Advanced Settings</h6>
+                        <span class="text-muted small" id="advSettingsReportTitle" style="font-size: 0.72rem;">Configure and save download preferences</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" onclick="closeAdvancedSettingsModal()" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" style="max-height: 75vh; overflow-y: auto;">
+                <!-- 1. Part-by-Part Chunking -->
+                <div class="card p-3 mb-3 border bg-light-subtle rounded-3">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="fw-bold small text-dark d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-layer-group text-primary"></i>
+                                <span>1. Part-by-Part Download (Split Files)</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.72rem;">
+                                Split large datasets (e.g. 5,000 MSISDNs) into smaller batches (e.g. 1,000 records per file).
+                            </div>
+                        </div>
+                        <div class="form-check form-switch fs-5 mb-0">
+                            <input class="form-check-input" type="checkbox" id="toggleChunkingSwitch" onchange="toggleChunkingControls()" style="cursor: pointer;">
+                        </div>
+                    </div>
+                    <div id="chunkingControlsArea" class="mt-3 pt-2 border-top" style="display: none;">
+                        <div class="row align-items-center g-2">
+                            <div class="col-auto">
+                                <label class="small fw-semibold text-dark">Records per part:</label>
+                            </div>
+                            <div class="col-auto">
+                                <input type="number" id="chunkSizeInput" class="form-control form-control-sm text-center fw-bold" style="width: 120px;" value="1000" min="50" step="50">
+                            </div>
+                            <div class="col-auto d-flex align-items-center gap-1">
+                                <span class="badge bg-secondary-subtle text-secondary cursor-pointer chunk-pill" onclick="setChunkSize(500)" style="cursor: pointer;">500</span>
+                                <span class="badge bg-primary-subtle text-primary cursor-pointer chunk-pill" onclick="setChunkSize(1000)" style="cursor: pointer;">1,000</span>
+                                <span class="badge bg-secondary-subtle text-secondary cursor-pointer chunk-pill" onclick="setChunkSize(2000)" style="cursor: pointer;">2,000</span>
+                                <span class="badge bg-secondary-subtle text-secondary cursor-pointer chunk-pill" onclick="setChunkSize(5000)" style="cursor: pointer;">5,000</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Custom Excel Template & Matching / VLOOKUP -->
+                <div class="card p-3 mb-3 border bg-light-subtle rounded-3">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="fw-bold small text-dark d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-file-excel text-success"></i>
+                                <span>2. Custom Excel Template &amp; VLOOKUP Mapping</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.72rem;">
+                                Upload custom Excel format to filter report by target MSISDN/Account list or merge report data via VLOOKUP.
+                            </div>
+                        </div>
+                        <div class="form-check form-switch fs-5 mb-0">
+                            <input class="form-check-input" type="checkbox" id="toggleTemplateMatchSwitch" onchange="toggleTemplateMatchControls()" style="cursor: pointer;">
+                        </div>
+                    </div>
+                    <div id="templateMatchArea" class="mt-3 pt-2 border-top" style="display: none;">
+                        <!-- Mode Selector -->
+                        <div class="d-flex flex-wrap align-items-center gap-3 mb-2 p-2 bg-white rounded border">
+                            <span class="small fw-semibold text-dark">Processing Mode:</span>
+                            <div class="form-check form-check-inline mb-0">
+                                <input class="form-check-input" type="radio" name="tplModeRadio" id="tplModeFilter" value="filter_only" checked onchange="onTplModeChanged()">
+                                <label class="form-check-label small" for="tplModeFilter">Filter Report by Template Keys</label>
+                            </div>
+                            <div class="form-check form-check-inline mb-0">
+                                <input class="form-check-input" type="radio" name="tplModeRadio" id="tplModeVlookup" value="vlookup_merge" onchange="onTplModeChanged()">
+                                <label class="form-check-label small" for="tplModeVlookup">Excel VLOOKUP Merge (Keep template, append report data)</label>
+                            </div>
+                        </div>
+
+                        <!-- Template File Upload & Paste -->
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-7">
+                                <label class="form-label small fw-semibold text-dark mb-1">
+                                    <i class="fa-solid fa-file-arrow-up me-1 text-primary"></i> Upload Excel / CSV Template
+                                </label>
+                                <input type="file" id="dlTemplateFileInput" class="form-control form-control-sm" accept=".xlsx,.xls,.csv,.txt" onchange="onTemplateFileSelected(this)">
+                                <div class="text-muted" style="font-size: 0.68rem; margin-top: 2px;">
+                                    Uploads .xlsx, .xls, or .csv with your target MSISDN/Account columns.
+                                </div>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small fw-semibold text-dark mb-1">
+                                    <i class="fa-solid fa-paste me-1 text-secondary"></i> Or Quick Paste MSISDNs
+                                </label>
+                                <textarea id="dlPastedMsisdns" class="form-control form-control-sm font-monospace" rows="1" placeholder="88018..., 018... (comma/newline)"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Column Mapping Inspection Card (shown when template file is uploaded) -->
+                        <div id="templateInspectInfoCard" class="card border p-2 bg-white mb-2" style="display: none; border-radius: 6px;">
+                            <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                                <span class="small fw-bold text-success" id="templateFileStatusBadge">
+                                    <i class="fa-solid fa-circle-check me-1"></i> Template Schema Detected
+                                </span>
+                                <span class="badge bg-secondary-subtle text-secondary small" id="templateRowsBadge">0 rows</span>
+                            </div>
+                            <div class="row g-2 align-items-center mb-2">
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold text-dark mb-1" style="font-size: 0.72rem;">Template Key Column:</label>
+                                    <select id="dlTemplateKeySelect" class="form-select form-select-sm"></select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label small fw-semibold text-dark mb-1" style="font-size: 0.72rem;">Report Matching Key:</label>
+                                    <select id="dlReportKeySelect" class="form-select form-select-sm"></select>
+                                </div>
+                            </div>
+                            <!-- VLOOKUP Columns to Pull -->
+                            <div id="vlookupColumnsSection" class="mt-2 pt-2 border-top" style="display: none;">
+                                <div class="d-flex align-items-center justify-content-between mb-1">
+                                    <label class="form-label small fw-semibold text-dark mb-0" style="font-size: 0.72rem;">
+                                        Select Report Columns to pull into your Excel Template (VLOOKUP):
+                                    </label>
+                                    <div class="d-flex align-items-center gap-1">
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" onclick="selectAllVlookupCols(true)">All</button>
+                                        <span class="text-muted">&bull;</span>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted small" onclick="selectAllVlookupCols(false)">None</button>
+                                    </div>
+                                </div>
+                                <div id="dlVlookupColsContainer" class="d-flex flex-wrap gap-1 p-1 bg-light border rounded" style="max-height: 90px; overflow-y: auto;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-secondary py-2 px-3 small mb-3" style="font-size: 0.74rem;">
+                    <i class="fa-solid fa-lock me-1"></i>
+                    Column selection, custom columns, 880 MSISDN formatting, Central Database enrichment and Quick Excel Filters are saved with the rule in <strong>Report Rules</strong> and cannot be overridden at download time.
+                </div>
+
+                <!-- 3. Central Database Connection & Enrichment (saved rule setting) -->
+                <div class="card p-3 mb-3 border bg-light-subtle rounded-3" style="display: none;">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="fw-bold small text-dark d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-database text-info"></i>
+                                <span>3. Central Database Connection (VLOOKUP &amp; Enrichment)</span>
+                                <span class="badge bg-info-subtle text-info border border-info-subtle" style="font-size: 0.65rem;">Live Link</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.72rem;">
+                                Automatically match report MSISDN against Robi, Airtel &amp; Local Auto Debit Master Database to enrich Company, Bank, Card, Account &amp; Brand.
+                            </div>
+                        </div>
+                        <div class="form-check form-switch fs-5 mb-0">
+                            <input class="form-check-input" type="checkbox" id="toggleDatabaseConnectSwitch" onchange="toggleDatabaseConnectControls()" style="cursor: pointer;">
+                        </div>
+                    </div>
+                    <div id="databaseConnectArea" class="mt-3 pt-2 border-top" style="display: none;">
+                        <div class="p-2 bg-white rounded border mb-2">
+                            <span class="small fw-semibold text-dark d-block mb-1">Database Match &amp; Filter Mode:</span>
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="radio" name="dbFilterModeRadio" id="dbModeAll" value="all" checked>
+                                <label class="form-check-label small" for="dbModeAll">
+                                    <strong>Enrich All Rows:</strong> Keep all report records and append Database fields (Master Account, Company, Bank, Card No, Brand) via VLOOKUP.
+                                </label>
+                            </div>
+                            <div class="form-check mb-1">
+                                <input class="form-check-input" type="radio" name="dbFilterModeRadio" id="dbModeInDb" value="in_database">
+                                <label class="form-check-label small" for="dbModeInDb">
+                                    <strong>In Database Only:</strong> Download ONLY records that exist in the Central Database.
+                                </label>
+                            </div>
+                            <div class="form-check mb-0">
+                                <input class="form-check-input" type="radio" name="dbFilterModeRadio" id="dbModeNotDb" value="not_in_database">
+                                <label class="form-check-label small" for="dbModeNotDb">
+                                    <strong>Not in Database:</strong> Download ONLY records missing from the Central Database (find unmapped subscribers).
+                                </label>
+                            </div>
+                        </div>
+                        <div class="text-muted small" style="font-size: 0.72rem;">
+                            <i class="fa-solid fa-circle-info text-primary me-1"></i>
+                            Pulls enriched fields: <code>DB_Master_Account</code>, <code>DB_Company_Name</code>, <code>DB_Account_Number</code>, <code>DB_Card_No</code>, <code>DB_Card_Expiry</code>, <code>DB_Bank</code>, <code>DB_Source_Brand</code>.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Select Specific Columns Only (saved rule setting) -->
+                <div class="card p-3 mb-3 border bg-light-subtle rounded-3" style="display: none;">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div>
+                            <div class="fw-bold small text-dark d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-table-columns text-primary"></i>
+                                <span>4. Column Selection</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.72rem;">
+                                Export all columns or choose specific fields for download.
+                            </div>
+                        </div>
+                        <div class="btn-group btn-group-sm" role="group">
+                            <input type="radio" class="btn-check" name="colModeRadio" id="colModeAll" value="all" checked onchange="toggleColSelectionMode()">
+                            <label class="btn btn-outline-secondary" for="colModeAll">All Columns</label>
+                            <input type="radio" class="btn-check" name="colModeRadio" id="colModeSelect" value="select" onchange="toggleColSelectionMode()">
+                            <label class="btn btn-outline-primary" for="colModeSelect">Select Specific</label>
+                        </div>
+                    </div>
+                    <div id="colSelectionArea" class="mt-2 pt-2 border-top" style="display: none;">
+                        <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                            <input type="text" id="colSearchInput" class="form-control form-control-sm" placeholder="Search columns..." style="max-width: 220px;" oninput="filterColumnChecklist()">
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none small" onclick="selectAllColumns(true)">Select All</button>
+                                <span class="text-muted">&bull;</span>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none text-muted small" onclick="selectAllColumns(false)">Clear All</button>
+                                <span class="badge bg-primary-subtle text-primary ms-2" id="colSelectedCounterBadge">0 Selected</span>
+                            </div>
+                        </div>
+                        <div id="dlColumnChecklist" class="border rounded p-2 bg-white" style="max-height: 150px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 6px;">
+                            <span class="text-muted small">Loading available columns...</span>
+                        </div>
+
+                        <!-- Custom Added Columns Section (Name & Static Value) -->
+                        <div class="mt-3 pt-2 border-top">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <label class="small fw-bold text-dark d-flex align-items-center gap-1 mb-0" style="font-size: 0.76rem;">
+                                    <i class="fa-solid fa-plus-circle text-success"></i>
+                                    <span>Add Custom Columns (e.g. MSISDN + Custom Column &amp; Value)</span>
+                                </label>
+                                <button type="button" class="btn btn-outline-success btn-sm py-0 px-2 fw-semibold" style="font-size: 0.72rem;" onclick="addCustomColumnRow()">
+                                    <i class="fa-solid fa-plus me-1"></i> Add Custom Column
+                                </button>
+                            </div>
+                            <div id="customColumnsContainer" class="d-flex flex-column gap-2">
+                                <!-- Dynamic custom column rows (Name & Static Value) -->
+                            </div>
+                            <div class="text-muted mt-1" style="font-size: 0.68rem;">
+                                Add fixed or customized columns (e.g. Name: <code>NEW_DUNNING_CLASS</code>, Value: <code>90 Days</code> or Name: <code>ACTION</code>, Value: <code>BAR</code>) to export with your selected columns.
+                            </div>
+                        </div>
+
+                        <!-- 880 Prefix Switch inside Advanced Column Settings -->
+                        <div class="mt-3 pt-2 border-top">
+                            <div class="d-flex align-items-center justify-content-between">
+                                <div>
+                                    <label class="small fw-bold text-dark d-flex align-items-center gap-1 mb-0" for="toggleFormat880AdvSwitch" style="cursor: pointer; font-size: 0.76rem;">
+                                        <i class="fa-solid fa-phone text-primary"></i>
+                                        <span>Add 880 Prefix to MSISDN</span>
+                                    </label>
+                                    <div class="text-muted" style="font-size: 0.68rem;">
+                                        Prefix all MSISDN numbers with 880 (e.g. 018... &rarr; 88018...). Uncheck to keep original format.
+                                    </div>
+                                </div>
+                                <div class="form-check form-switch fs-5 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="toggleFormat880AdvSwitch" onchange="sync880Switches('adv')" style="cursor: pointer;">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Quick Excel Filters (saved rule setting) -->
+                <div class="card p-3 mb-3 border bg-light-subtle rounded-3" style="display: none;">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <div class="fw-bold small text-dark d-flex align-items-center gap-2">
+                                <i class="fa-solid fa-filter text-warning"></i>
+                                <span>4. Quick Excel Filters</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.72rem;">
+                                Add column filters before downloading (e.g. LIMIT &gt; 5000, STATUS Equals Active).
+                            </div>
+                        </div>
+                        <div class="form-check form-switch fs-5 mb-0">
+                            <input class="form-check-input" type="checkbox" id="toggleAdhocFilterSwitch" onchange="toggleAdhocFilterControls()" style="cursor: pointer;">
+                        </div>
+                    </div>
+                    <div id="adhocFilterArea" class="mt-3 pt-2 border-top" style="display: none;">
+                        <div id="adhocRowsContainer" class="d-flex flex-column gap-2 mb-2"></div>
+                        <div class="d-flex align-items-center justify-content-between">
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="addAdhocFilterRow()">
+                                <i class="fa-solid fa-plus me-1"></i> Add Condition
+                            </button>
+                            <span class="small text-muted" id="adhocFilterSummaryBadge">0 conditions active</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top py-2 px-4 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="resetAdvancedSettings()">
+                    <i class="fa-solid fa-rotate-left me-1"></i> Reset to Default
+                </button>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="closeAdvancedSettingsModal()">Cancel</button>
+                    <button type="button" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm" onclick="saveAndApplyAdvancedSettings()">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Save &amp; Apply
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Mail / Boxed Table Copy Modal -->
+<div class="modal fade" id="mailTableModal" tabindex="-1" aria-labelledby="mailTableModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px;">
+            <div class="modal-header bg-light border-bottom py-3 px-4">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 36px; height: 36px; border-radius: 8px; background: #059669; color: white; display: flex; align-items: center; justify-content: center; font-size: 1rem;">
+                        <i class="fa-solid fa-table-cells"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold mb-0 text-dark" id="mailTableModalTitle">Mail Copy Table</h6>
+                        <span class="text-muted small" id="mailTableSlotMeta" style="font-size: 0.72rem;">Boxed table view &bull; All numbers in Number Mode</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 p-md-4">
+                <!-- Action Toolbar -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-2 border-bottom">
+                    <div id="mailTableStatsText" class="small text-muted fw-semibold">
+                        Loading records...
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <button type="button" class="btn btn-success btn-sm fw-bold px-3" id="btnCopyMailTable" onclick="copyMailTableToClipboard()" disabled>
+                            <i class="fa-regular fa-copy me-1"></i> Copy Table for Mail / Excel
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-sm fw-semibold" id="btnDownloadMailExcel" onclick="downloadCurrentMailTableExcel()" disabled>
+                            <i class="fa-regular fa-file-excel me-1"></i> Download Excel (.xlsx)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loading State -->
+                <div id="mailTableLoading" class="text-center py-5">
+                    <div class="spinner-border text-success mb-2" role="status"></div>
+                    <div class="small text-muted fw-medium">Filtering source data &amp; formatting Number Mode table...</div>
+                </div>
+
+                <!-- Error / Empty State -->
+                <div id="mailTableAlert" class="alert alert-warning py-3 mb-0" style="display: none; font-size: 0.85rem;"></div>
+
+                <!-- Boxed Excel-Style Scrollable Table -->
+                <div id="mailTableScrollWrap" style="display: none; max-height: 60vh; overflow: auto; border: 1px solid #94a3b8; border-radius: 6px; background: #fff;">
+                    <table id="mailBoxTable" style="border-collapse: collapse; width: 100%; font-family: Calibri, Arial, sans-serif; font-size: 0.82rem; color: #0f172a;">
+                        <thead></thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top py-2 px-4 d-flex justify-content-between">
+                <span class="text-muted" style="font-size: 0.72rem;">
+                    <i class="fa-solid fa-circle-info me-1 text-primary"></i>
+                    Click <strong>Copy Table for Mail / Excel</strong> then press <strong>Ctrl+V</strong> inside Outlook mail or Excel (borders &amp; Number Mode preserved).
+                </span>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Format Upload & Download Hub Modal -->
+<div class="modal fade" id="bulkFormatModal" tabindex="-1" aria-labelledby="bulkFormatModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px;">
+            <div class="modal-header bg-light border-bottom py-3 px-4">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 38px; height: 38px; border-radius: 8px; background: #059669; color: white; display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
+                        <i class="fa-solid fa-file-excel"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold mb-0 text-dark" id="bulkFormatModalTitle">Bulk Format Processing &amp; Download Hub</h6>
+                        <span class="text-muted small" style="font-size: 0.72rem;">Upload your custom Excel / CSV format, match records, and download reports in bulk</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4" style="max-height: 75vh; overflow-y: auto;">
+                <!-- Step 1: Upload Bulk File or Paste MSISDNs -->
+                <div class="card p-3 mb-3 border bg-light-subtle rounded-3">
+                    <div class="fw-bold small text-dark d-flex align-items-center gap-2 mb-2">
+                        <i class="fa-solid fa-file-arrow-up text-success"></i>
+                        <span>1. Upload Bulk Format File (Custom Excel or MSISDN list)</span>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-7">
+                            <label class="form-label small fw-semibold text-dark mb-1">Upload Excel / CSV Bulk Format:</label>
+                            <input type="file" id="bulkFormatFileInput" class="form-control form-control-sm" accept=".xlsx,.xls,.csv,.txt" onchange="onBulkFormatFileSelected(this)">
+                            <div class="text-muted" style="font-size: 0.68rem; margin-top: 2px;">
+                                Upload .xlsx, .xls, or .csv containing your target MSISDN or custom columns.
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-semibold text-dark mb-1">Or Quick Paste MSISDNs:</label>
+                            <textarea id="bulkPastedMsisdns" class="form-control form-control-sm font-monospace" rows="2" placeholder="88018..., 018... (comma/newline)" oninput="onBulkPastedMsisdnsChanged()"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- Inspected Bulk Template Info -->
+                    <div id="bulkTemplateInspectCard" class="card border p-2 bg-white mt-2" style="display: none; border-radius: 6px;">
+                        <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                            <span class="small fw-bold text-success" id="bulkTemplateFileStatusBadge">
+                                <i class="fa-solid fa-circle-check me-1"></i> File Schema Detected
+                            </span>
+                            <span class="badge bg-secondary-subtle text-secondary small" id="bulkTemplateRowsBadge">0 rows</span>
+                        </div>
+                        <div class="row g-2 align-items-center mb-2">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-dark mb-1" style="font-size: 0.72rem;">Matching Key Column:</label>
+                                <select id="bulkTemplateKeySelect" class="form-select form-select-sm">
+                                    <option value="">Auto Detect (MSISDN / Account)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold text-dark mb-1" style="font-size: 0.72rem;">Processing Mode:</label>
+                                <select id="bulkTemplateModeSelect" class="form-select form-select-sm">
+                                    <option value="filter_only" selected>Filter Only (Download matching records only)</option>
+                                    <option value="vlookup_merge">VLOOKUP Merge (Preserve custom Excel format &amp; merge)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="small text-muted" style="font-size: 0.70rem;" id="bulkTemplateColsPreview">
+                            Columns: -
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 2: Select Reports to Process -->
+                <div class="card p-3 mb-3 border bg-light-subtle rounded-3">
+                    <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                        <div class="fw-bold small text-dark d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-list-check text-primary"></i>
+                            <span>2. Select Target Reports</span>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-outline-primary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="bulkModalSelectAll(true)">Select All Ready</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="bulkModalSelectAll(false)">Deselect All</button>
+                            <span class="badge bg-primary text-white" id="bulkModalSelectedCountBadge">0 Selected</span>
+                        </div>
+                    </div>
+                    <div style="max-height: 180px; overflow-y: auto; padding-right: 4px;" class="border rounded p-2 bg-white">
+                        <div class="row g-2" id="bulkReportsCheckboxList">
+                            {% for module in modules %}
+                            {% if module.generate_action %}
+                            <div class="col-md-6">
+                                <label class="form-check d-flex align-items-start gap-2 p-2 border rounded cursor-pointer h-100 mb-0 {% if not module.has_source_file %}opacity-50{% endif %}" style="cursor: pointer; background: #f8fafc;">
+                                    <input class="form-check-input bulk-modal-report-cb mt-1" type="checkbox"
+                                           value="{{ module.generate_action }}"
+                                           data-title="{{ module.title }}"
+                                           data-ready="{{ 'true' if module.has_source_file else 'false' }}"
+                                           {% if module.has_source_file %}checked{% else %}disabled{% endif %}
+                                           onchange="updateBulkModalSelectedCount()">
+                                    <div class="small">
+                                        <div class="fw-semibold text-dark text-truncate" title="{{ module.title }}">{{ module.title }}</div>
+                                        <div class="text-muted" style="font-size: 0.68rem;">
+                                            {{ module.category }} &bull;
+                                            {% if module.has_source_file %}
+                                            <span class="text-success"><i class="fa-solid fa-circle-check"></i> Ready</span>
+                                            {% else %}
+                                            <span class="text-warning"><i class="fa-regular fa-clock"></i> Needs Source</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 3: Download Options & Splitting -->
+                <div class="card p-3 mb-3 border bg-light-subtle rounded-3">
+                    <div class="fw-bold small text-dark d-flex align-items-center gap-2 mb-2">
+                        <i class="fa-solid fa-sliders text-secondary"></i>
+                        <span>3. Output Format &amp; Splitting Options (Download Settings)</span>
+                    </div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-dark mb-1">Export Format:</label>
+                            <select id="bulkExportFormatSelect" class="form-select form-select-sm">
+                                <option value="csv" selected>Fast CSV (Direct Excel Compatible, Instant)</option>
+                                <option value="xlsx">Excel Workbook (.xlsx)</option>
+                                <option value="zip">Zipped CSV (.zip)</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold text-dark mb-1">
+                                <i class="fa-solid fa-layer-group text-primary me-1"></i> Part-by-Part Split (Split into smaller files):
+                            </label>
+                            <select id="bulkChunkSizeSelect" class="form-select form-select-sm">
+                                <option value="" selected>Single File per Report (No split)</option>
+                                <option value="500">Split by 500 rows per file</option>
+                                <option value="1000">Split by 1,000 rows per file (e.g. 5,000 MSISDN &rarr; 5 files)</option>
+                                <option value="2000">Split by 2,000 rows per file</option>
+                                <option value="5000">Split by 5,000 rows per file</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Step 4: Progress and Summary Area -->
+                <div id="bulkProgressArea" class="card p-3 border-primary border-2 bg-light rounded-3" style="display: none;">
+                    <div class="d-flex align-items-center justify-content-between mb-1">
+                        <span class="small fw-bold text-primary" id="bulkProgressStatus">
+                            <span class="spinner-border spinner-border-sm me-1"></span> Processing bulk reports...
+                        </span>
+                    </div>
+                    <div class="progress" style="height: 8px;">
+                        <div id="bulkProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" style="width: 100%;"></div>
+                    </div>
+                </div>
+
+                <!-- Results / Completed Reports Summary Area -->
+                <div id="bulkCompletedArea" class="card p-3 border-success border-2 bg-success-subtle rounded-3 mt-3" style="display: none;">
+                    <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom border-success">
+                        <span class="small fw-bold text-success">
+                            <i class="fa-solid fa-circle-check me-1"></i> Bulk Generation Complete!
+                        </span>
+                        <a id="bulkFinalZipLink" href="#" class="btn btn-success btn-sm fw-bold px-3">
+                            <i class="fa-solid fa-download me-1"></i> Download All as ZIP
+                        </a>
+                    </div>
+                    <div id="bulkCompletedReportList" class="small text-dark"></div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light border-top py-2 px-4 d-flex justify-content-between">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-success btn-sm px-4 fw-bold shadow-sm" id="btnExecuteBulkDownload" onclick="executeBulkFormatDownload()">
+                    <i class="fa-solid fa-bolt me-1"></i> Process &amp; Download (ZIP)
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upload by Report Name Modal -->
+<div class="modal fade" id="uploadByReportModal" tabindex="-1" aria-labelledby="uploadByReportModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-md modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px;">
+            <div class="modal-header bg-light border-bottom py-3 px-4">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 36px; height: 36px; border-radius: 8px; background: #0284c7; color: white; display: flex; align-items: center; justify-content: center; font-size: 1rem;">
+                        <i class="fa-solid fa-cloud-arrow-up"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold mb-0 text-dark" id="uploadByReportModalTitle">Upload File by Report Name</h6>
+                        <span class="text-muted small" style="font-size: 0.72rem;">Select target report and upload source file directly</span>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('source_files.upload_file') }}" method="POST" enctype="multipart/form-data">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark mb-1">Target Report Name:</label>
+                        <select name="slot_key" id="uploadModalReportSelect" class="form-select form-select-sm" required>
+                            <option value="" disabled selected>-- Choose Target Report --</option>
+                            <optgroup label="Reports Available for Download">
+                                {% for m in modules %}
+                                {% if m.generate_action %}
+                                <option value="{{ m.source_required }}">{{ m.title }} ({{ m.category }})</option>
+                                {% endif %}
+                                {% endfor %}
+                            </optgroup>
+                            <optgroup label="Direct Source Storage Slots">
+                                {% for s in active_source_slots %}
+                                <option value="{{ s.key }}">{{ s.name }}{% if s.is_custom %} (Custom){% endif %}</option>
+                                {% endfor %}
+                            </optgroup>
+                        </select>
+                        <div class="text-muted mt-1" style="font-size: 0.68rem;">
+                            Choosing a report automatically routes your uploaded file to that report's required source slot.
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark mb-1">Select File (Excel / CSV / ZIP):</label>
+                        <input type="file" name="file" class="form-control form-control-sm" accept=".zip,.xlsx,.xls,.csv" required>
+                        <div class="text-muted mt-1" style="font-size: 0.68rem;">
+                            Supports .xlsx, .xls, .csv, or .zip. Multi-file uploads will be linked automatically.
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-top py-2 px-4 d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-4 fw-bold">
+                        <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload File
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Create Custom Source Slot Modal -->
+<div class="modal fade" id="createSourceSlotModal" tabindex="-1" aria-labelledby="createSourceSlotModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0" style="border-radius: 14px; overflow: hidden;">
+            <div class="modal-header bg-light border-bottom px-4 py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div style="width: 34px; height: 34px; border-radius: 8px; background: #ecfdf5; color: #059669; display: flex; align-items: center; justify-content: center; font-size: 1rem;">
+                        <i class="fa-solid fa-folder-plus"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold text-dark mb-0" id="createSourceSlotModalLabel">Create Source File Slot</h6>
+                        <p class="text-muted small mb-0" style="font-size: 0.72rem;">Add a new source file repository slot for reports or processing</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form action="{{ url_for('source_files.create_slot') }}" method="POST" id="createSourceSlotForm">
+                <div class="modal-body px-4 py-3">
+                    <div class="mb-3">
+                        <label for="slotNameInput" class="form-label fw-semibold text-dark small mb-1">
+                            Slot Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" class="form-control form-control-sm" id="slotNameInput" name="name" required placeholder="e.g. Roaming CDR, Corporate Deposit, HLR Dump" style="border-radius: 8px;">
+                        <div class="form-text text-muted" style="font-size: 0.72rem;">Give a descriptive name for this source file type.</div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-7">
+                            <label for="slotCategoryInput" class="form-label fw-semibold text-dark small mb-1">Category</label>
+                            <input type="text" class="form-control form-control-sm" id="slotCategoryInput" name="category" list="categoryOptions" placeholder="e.g. CDR, Payment, Custom" value="Custom" style="border-radius: 8px;">
+                            <datalist id="categoryOptions">
+                                <option value="CDR">
+                                <option value="Payment">
+                                <option value="Prebar">
+                                <option value="Dunning Class">
+                                <option value="Current Balance">
+                                <option value="Ageing">
+                                <option value="Welcome Call">
+                                <option value="Billing">
+                                <option value="Custom">
+                            </datalist>
+                        </div>
+                        <div class="col-md-5">
+                            <label for="slotIconSelect" class="form-label fw-semibold text-dark small mb-1">Icon</label>
+                            <select class="form-select form-select-sm" id="slotIconSelect" name="icon" style="border-radius: 8px;">
+                                <option value="fa-file-lines" selected>Document</option>
+                                <option value="fa-database">Database</option>
+                                <option value="fa-tower-broadcast">Telecom / CDR</option>
+                                <option value="fa-file-zipper">Archive (ZIP)</option>
+                                <option value="fa-users">Subscribers</option>
+                                <option value="fa-file-invoice-dollar">Billing / Limit</option>
+                                <option value="fa-chart-pie">Analytics</option>
+                                <option value="fa-headset">Operations</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="slotDescInput" class="form-label fw-semibold text-dark small mb-1">Description</label>
+                        <input type="text" class="form-control form-control-sm" id="slotDescInput" name="description" placeholder="e.g. Daily CDR export from mediation gateway" style="border-radius: 8px;">
+                    </div>
+
+                    <div class="mb-2">
+                        <label for="slotKeywordsInput" class="form-label fw-semibold text-dark small mb-1">Auto-Map Keywords <span class="text-muted fw-normal">(Optional)</span></label>
+                        <input type="text" class="form-control form-control-sm" id="slotKeywordsInput" name="keywords" placeholder="e.g. cdr, mediation, call_detail" style="border-radius: 8px;">
+                        <div class="form-text text-muted" style="font-size: 0.72rem;">Comma-separated keywords. When files matching these words are dropped in Bulk Upload, they will auto-map to this slot.</div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light px-4 py-2 border-top d-flex justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success btn-sm px-4 fw-bold">
+                        <i class="fa-solid fa-plus me-1"></i> Create Source Slot
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% endblock %}

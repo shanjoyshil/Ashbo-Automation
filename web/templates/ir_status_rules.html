@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}IR Status Rules &bull; Operations Automation{% endblock %}
+
+{% block extra_head %}
+<link href="{{ url_for('static', filename='css/database_hub.css') }}" rel="stylesheet">
+<style>
+    .field-mapping-table th {
+        font-size: 0.73rem;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        color: #64748b;
+        background: #f8fafc;
+        white-space: nowrap;
+    }
+    .field-mapping-table td {
+        vertical-align: middle;
+        font-size: 0.82rem;
+    }
+    .field-mapping-table tr.is-current-balance {
+        background: #f0f9ff;
+    }
+    .field-mapping-table tr.is-database {
+        background: #ffffff;
+    }
+    .field-mapping-table tr.is-manual {
+        background: #fffbeb;
+    }
+    .field-mapping-table .manual-value-input:disabled {
+        background-color: #f8fafc;
+        color: #94a3b8;
+    }
+    .field-mapping-table tr.is-disabled {
+        background: #f8fafc !important;
+        opacity: 0.62;
+    }
+    .field-mapping-table tr.is-disabled .fw-bold {
+        text-decoration: line-through;
+    }
+    .field-mapping-table .form-switch .form-check-input {
+        width: 2.2em;
+        height: 1.15em;
+        cursor: pointer;
+        margin-top: 0;
+    }
+    .mapping-card,
+    .template-card {
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background: #ffffff;
+    }
+    .template-col-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.7rem;
+        padding: 0.12rem 0.45rem;
+        border-radius: 999px;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #475569;
+    }
+    .template-col-chip.is-mapped {
+        background: #ecfdf5;
+        border-color: #a7f3d0;
+        color: #065f46;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0">
+    <!-- Header -->
+    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-3 pb-3 border-bottom">
+        <div class="d-flex align-items-center gap-3">
+            <a href="{{ url_for('ir_status.ir_status') }}" class="btn btn-outline-secondary btn-sm fw-semibold" title="Back to IR Status" id="btnBackToIrStatus">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back
+            </a>
+            <div style="width: 42px; height: 42px; border-radius: 10px; background: #fef3c7; color: #b45309; display: flex; align-items: center; justify-content: center; font-size: 1.15rem;">
+                <i class="fa-solid fa-sliders"></i>
+            </div>
+            <div>
+                <h1 class="h5 fw-bold text-dark mb-0">IR Status Rules</h1>
+                <span class="text-muted small">Turn output fields on/off, choose Database, Current Balance or Manual, set manual values, map source columns and manage the download template</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Download Template Manager -->
+    <div class="template-card shadow-sm mb-4" id="templateCard">
+        <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <div style="width: 32px; height: 32px; border-radius: 7px; background: #dcfce7; color: #15803d; display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-file-excel"></i>
+                </div>
+                <div>
+                    <h6 class="fw-bold text-dark mb-0">Download Template (M_IR Status)</h6>
+                    <span class="text-muted" style="font-size: 0.72rem;">Excel downloads are generated using this template. Upload a new template to replace it.</span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <a href="{{ url_for('ir_status.download_template') }}" class="btn btn-outline-secondary btn-sm fw-semibold" id="btnDownloadTemplate">
+                    <i class="fa-solid fa-download me-1"></i> Download Template
+                </a>
+                {% if template_info and not template_info.is_default and template_info.exists %}
+                <button type="button" class="btn btn-outline-danger btn-sm fw-semibold" onclick="deleteTemplate()" id="btnDeleteTemplate">
+                    <i class="fa-regular fa-trash-can me-1"></i> Remove Uploaded
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body p-3">
+            <div class="row g-3 align-items-center">
+                <div class="col-12 col-lg-7">
+                    {% if template_info and template_info.exists %}
+                    <div class="d-flex align-items-center flex-wrap gap-2 mb-2">
+                        <span class="fw-semibold text-dark">
+                            <i class="fa-solid fa-file-excel text-success me-1"></i>{{ template_info.original_filename }}
+                        </span>
+                        {% if template_info.is_default %}
+                        <span class="badge bg-light text-secondary border">Built-in Default</span>
+                        {% else %}
+                        <span class="badge bg-success-subtle text-success border border-success-subtle">Uploaded Template</span>
+                        {% endif %}
+                        {% if template_info.size_formatted %}
+                        <span class="text-muted small">{{ template_info.size_formatted }}</span>
+                        {% endif %}
+                        {% if template_info.uploaded_at %}
+                        <span class="text-muted small">&bull; Uploaded: {{ template_info.uploaded_at }}</span>
+                        {% endif %}
+                        <span class="text-muted small">&bull; {{ template_info.columns|length }} columns</span>
+                    </div>
+                    <div class="d-flex flex-wrap gap-1">
+                        {% for col in template_info.column_map or [] %}
+                        <span class="template-col-chip {% if col.field_key %}is-mapped{% endif %}" title="{% if col.field_key %}Mapped to field: {{ col.field_key }}{% else %}Not a mapped IR Status field (column is kept as-is){% endif %}">
+                            {% if col.field_key %}<i class="fa-solid fa-link"></i>{% else %}<i class="fa-regular fa-square"></i>{% endif %}
+                            {{ col.header }}{% if col.field_key %} &rarr; {{ col.field_key }}{% endif %}
+                        </span>
+                        {% endfor %}
+                    </div>
+                    <div class="text-muted small mt-2" style="font-size: 0.74rem;">
+                        Disabled fields are removed from the downloaded workbook. Enabled fields that are not present in the template are appended as extra columns so nothing is lost.
+                    </div>
+                    {% else %}
+                    <div class="alert alert-light border small mb-0 py-2">
+                        <i class="fa-solid fa-circle-info text-primary me-1"></i>
+                        No template is available. Upload an .xlsx template to enable template-based downloads.
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="col-12 col-lg-5">
+                    <form id="templateUploadForm" onsubmit="uploadTemplate(event)">
+                        <label for="templateFile" class="form-label small fw-bold text-dark mb-1">Upload M_IR Status Template (.xlsx, .xlsm)</label>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <input type="file" id="templateFile" name="template" class="form-control form-control-sm" style="max-width: 250px;" accept=".xlsx,.xlsm,.xltx" required>
+                            <button type="submit" id="btnUploadTemplate" class="btn btn-primary btn-sm px-3 fw-semibold shadow-sm">
+                                <i class="fa-solid fa-cloud-arrow-up me-1"></i> Upload Template
+                            </button>
+                        </div>
+                        <div class="text-muted mt-1" style="font-size: 0.72rem;">
+                            Header row is auto-detected. Sample rows in the template are cleared; your header styling, borders and column widths are preserved.
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Field On/Off + Source & Column Mapping -->
+    <div class="mapping-card shadow-sm mb-4" id="irFieldMappingCard">
+        <div class="card-header bg-white border-bottom p-3 d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <div style="width: 32px; height: 32px; border-radius: 7px; background: #eef2ff; color: #4338ca; display: flex; align-items: center; justify-content: center;">
+                    <i class="fa-solid fa-toggle-on"></i>
+                </div>
+                <div>
+                    <h6 class="fw-bold text-dark mb-0">IR Status Fields, Sources &amp; Column Mapping</h6>
+                    <span class="text-muted" style="font-size: 0.72rem;">Use the switch to turn any field on/off for the output table and Excel download &bull; choose Database, Current Balance or Manual for each enabled field</span>
+                </div>
+            </div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="badge bg-light text-secondary border" id="mappingSavedBadge">
+                    {% if config_payload.updated_at %}Saved: {{ config_payload.updated_at }}{% else %}Default Mapping{% endif %}
+                </span>
+                <button type="button" class="btn btn-outline-secondary btn-sm fw-semibold" onclick="resetFieldMapping()">
+                    <i class="fa-solid fa-arrow-rotate-left me-1"></i> Reset Defaults
+                </button>
+                <button type="button" class="btn btn-primary btn-sm px-3 fw-semibold shadow-sm" id="btnSaveFieldMapping" onclick="saveFieldMapping()">
+                    <i class="fa-solid fa-floppy-disk me-1"></i> Save Field Mapping
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive" style="max-height: 560px; overflow-y: auto;">
+                <table class="table table-hover align-middle mb-0 field-mapping-table" id="irFieldMappingTable">
+                    <thead class="table-light sticky-top">
+                        <tr>
+                            <th style="min-width: 82px;">Use</th>
+                            <th style="min-width: 210px;">IR Status Output Field</th>
+                            <th style="min-width: 150px;">Take Data From</th>
+                            <th style="min-width: 240px;">Source Column</th>
+                            <th style="min-width: 220px;">Manual Value</th>
+                            <th style="min-width: 130px;">Active Source</th>
+                        </tr>
+                    </thead>
+                    <tbody id="irFieldMappingBody">
+                        {% for f in fields %}
+                        <tr data-field-key="{{ f.key }}" data-field-enabled="{{ 'true' if f.enabled else 'false' }}" class="{% if f.source == 'current_balance' %}is-current-balance{% elif f.source == 'manual' %}is-manual{% else %}is-database{% endif %}{% if not f.enabled %} is-disabled{% endif %}">
+                            <td>
+                                <div class="form-check form-switch m-0">
+                                    <input class="form-check-input field-enabled-toggle" type="checkbox" role="switch" id="enabled_{{ f.key }}" data-field-key="{{ f.key }}" onchange="toggleFieldEnabled('{{ f.key }}', this.checked)" {% if f.enabled %}checked{% endif %} title="Turn this field on/off in the output and Excel download" aria-label="Enable {{ f.label }} in output">
+                                </div>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark small">{{ f.label }}</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">{{ f.key }}</div>
+                            </td>
+                            <td>
+                                <select class="form-select form-select-sm field-source-select" id="source_{{ f.key }}" data-field-key="{{ f.key }}" onchange="handleFieldSourceChange('{{ f.key }}')">
+                                    <option value="database" {% if f.source == 'database' %}selected{% endif %}>Database</option>
+                                    <option value="current_balance" {% if f.source == 'current_balance' %}selected{% endif %}>Current Balance</option>
+                                    <option value="manual" {% if f.source == 'manual' %}selected{% endif %}>Manual (fixed value)</option>
+                                </select>
+                            </td>
+                            <td>
+                                {% if f.source == 'manual' %}
+                                {% set cols = [] %}
+                                {% else %}
+                                {% set cols = database_columns if f.source == 'database' else current_balance_columns %}
+                                {% endif %}
+                                <select class="form-select form-select-sm field-column-select" id="column_{{ f.key }}" data-field-key="{{ f.key }}" {% if f.source == 'manual' %}disabled{% endif %} title="{% if f.source == 'manual' %}Manual source is selected; choose Database or Current Balance to pick a column{% else %}Choose the source column for this field{% endif %}">
+                                    {% if f.source == 'manual' %}
+                                    <option value="">-- Manual value is used --</option>
+                                    {% else %}
+                                    <option value="">-- Auto-detect / Default --</option>
+                                    {% for col in cols %}
+                                    <option value="{{ col }}" {% if f.column == col %}selected{% endif %}>{{ col }}</option>
+                                    {% endfor %}
+                                    {% if f.column and f.column not in cols %}
+                                    <option value="{{ f.column }}" selected>{{ f.column }} (not in uploaded file)</option>
+                                    {% endif %}
+                                    {% endif %}
+                                </select>
+                            </td>
+                            <td>
+                                <input type="text" class="form-control form-control-sm manual-value-input" id="manual_{{ f.key }}" data-field-key="{{ f.key }}" value="{{ f.manual_value }}" placeholder="Enter manual value" {% if f.source != 'manual' %}disabled{% endif %} title="{% if f.source == 'manual' %}This manual value is used in the output and Excel download{% else %}Choose Manual (fixed value) as the source to edit this value{% endif %}" aria-label="Manual value for {{ f.label }}">
+                            </td>
+                            <td>
+                                <span class="badge {% if f.source == 'current_balance' %}bg-info-subtle text-info border border-info-subtle{% elif f.source == 'manual' %}bg-warning-subtle text-dark border border-warning-subtle{% else %}bg-primary-subtle text-primary border border-primary-subtle{% endif %} field-source-badge" data-field-key="{{ f.key }}">{{ f.source_label }}</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-muted small mb-3">
+        <i class="fa-solid fa-circle-info me-1"></i>
+        Turning a field off with the switch takes effect immediately (saved automatically). Source, column and Manual Value changes are applied when you click <strong>Save Field Mapping</strong>. Fields whose data is given manually (HLR Status, CBS Status, IR Pack, Write Off, No. of Open Invoices, Barring Reason) default to the <strong>Manual</strong> source &mdash; edit their values in the <strong>Manual Value</strong> box.
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+window.IR_STATUS_BOOTSTRAP = {{ config_payload | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/ir_status_rules.js') }}"></script>
+{% endblock %}

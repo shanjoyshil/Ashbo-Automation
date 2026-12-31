@@ -1,0 +1,41 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Environment
+.env
+.env.*
+!.env.example
+.dev.vars
+!.dev.vars.example
+
+# Data, outputs, scratch, and logs
+data/
+outputs/
+logs/
+scratch/
+ubill_test_data/
+*.db
+*.sqlite
+*.sqlite-*
+*.xlsx
+!processes/payment/payment_report_template.xlsx
+!processes/ir_status/templates/M_IR Status.xlsx
+*.xls
+*.csv
+*.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Portable release output
+portable_package/

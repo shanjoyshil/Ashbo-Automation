@@ -1,0 +1,22 @@
+# Cloudflare Pages configuration for the Admin Website.
+# Functions live in admin/functions/ and API routes under admin/functions/api/.
+# Build first with `npm run build`, then serve locally with
+# `wrangler pages dev` or deploy the `dist` output to Cloudflare Pages.
+name = "admin-portal"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-12-30"
+
+[vars]
+# Synthetic login email domain for normal user accounts (username@domain).
+PORTAL_EMAIL_DOMAIN = "portal.local"
+
+# Server-side secrets are NEVER stored in this file. Set them in the Cloudflare
+# Pages dashboard (Settings -> Variables and Secrets) for production, and in a
+# gitignored `.dev.vars` file for local `wrangler pages dev`:
+#   SUPABASE_URL
+#   SUPABASE_SERVICE_ROLE_KEY
+#   PORTAL_DOWNLOAD_URL (optional free HTTPS link, e.g. Google Drive or GitHub Releases)
+#   CRON_SECRET (only for manually invoking POST /cron/retention)
+#
+# The automatic 30-day cleanup is a separate scheduled Worker in
+# admin/cron-worker/ (Cloudflare Pages Functions do not support cron triggers).

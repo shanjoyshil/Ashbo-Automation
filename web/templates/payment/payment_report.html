@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}Payment Report | Operations Automation{% endblock %}
+
+{% block extra_head %}
+<link href="{{ url_for('static', filename='css/payment_report.css') }}" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-0 payment-report-page">
+    <header class="payment-report-header">
+        <div>
+            <div class="payment-report-breadcrumb">
+                <span>Payment Operations</span>
+                <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                <span>Payment Report</span>
+            </div>
+            <h1 class="h2 fw-bold mb-2"><i class="fa-solid fa-file-invoice-dollar text-danger me-2" aria-hidden="true"></i>Payment Report</h1>
+            <p class="text-secondary mb-0">Build a payment or bank-summary report from matching Outlook emails and supported spreadsheet attachments.</p>
+        </div>
+        <button type="button" class="btn btn-outline-secondary fw-semibold" id="openPaymentReportRules">
+                        <i class="fa-solid fa-sliders me-1" aria-hidden="true"></i>Email Rules
+
+        </button>
+    </header>
+
+    <section class="card border-0 shadow-sm payment-report-card" aria-labelledby="paymentReportSetupTitle">
+        <div class="card-header bg-white border-bottom py-3">
+            <h2 class="h5 fw-bold mb-0" id="paymentReportSetupTitle">Report setup</h2>
+        </div>
+        <div class="card-body p-4">
+            <div class="alert alert-info d-flex align-items-start gap-2" id="outlookStatus" role="status" aria-live="polite">
+                <i class="fa-solid fa-circle-info mt-1" aria-hidden="true"></i>
+                <span>Connecting to Outlook Desktop…</span>
+            </div>
+
+            <form id="paymentReportForm" novalidate>
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="paymentReportFolder" class="form-label fw-semibold">Outlook folder</label>
+                        <div class="input-group">
+                            <select class="form-select" id="paymentReportFolder" name="folder_id" required disabled>
+                                <option value="">Load folders to choose one</option>
+                            </select>
+                            <button class="btn btn-outline-secondary" type="button" id="refreshPaymentReportFolders" aria-label="Refresh Outlook folders">
+                                <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <div class="form-text">Select one folder; only messages received within the chosen date/time range are scanned.</div>
+                    </div>
+
+                    <div class="col-12">
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                            <span class="form-label fw-semibold mb-0">Quick range</span>
+                            <div class="d-flex flex-wrap gap-2" role="group" aria-label="Date range presets">
+                                <button class="btn btn-sm btn-outline-secondary" type="button" data-range="today">Today</button>
+                                <button class="btn btn-sm btn-outline-secondary" type="button" data-range="yesterday">Yesterday</button>
+                                <button class="btn btn-sm btn-outline-secondary" type="button" data-range="last3days">Last 3 days</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="paymentReportFrom" class="form-label fw-semibold">From date &amp; time</label>
+                        <input class="form-control" id="paymentReportFrom" name="date_from" type="datetime-local" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="paymentReportTo" class="form-label fw-semibold">To date &amp; time</label>
+                        <input class="form-control" id="paymentReportTo" name="date_to" type="datetime-local" required>
+                    </div>
+                    <div class="col-md-8">
+                        <label for="paymentReportFilename" class="form-label fw-semibold">Workbook name <span class="text-secondary fw-normal">(optional)</span></label>
+                        <input class="form-control" id="paymentReportFilename" name="filename" type="text" maxlength="100" placeholder="payment_report.xlsx" autocomplete="off">
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button class="btn btn-danger fw-bold w-100" id="generatePaymentReport" type="submit" disabled>
+                            <i class="fa-solid fa-file-arrow-down me-2" aria-hidden="true"></i>Generate report
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </section>
+
+    <section class="card border-0 shadow-sm payment-report-card mt-4" aria-labelledby="paymentReportActivityTitle">
+        <div class="card-header bg-white border-bottom py-3 d-flex align-items-center justify-content-between gap-2 flex-wrap">
+            <h2 class="h5 fw-bold mb-0" id="paymentReportActivityTitle">Report activity</h2>
+            <span class="badge text-bg-light border" id="paymentReportStatusBadge">Ready</span>
+        </div>
+        <div class="card-body p-4">
+            <div id="paymentReportProgress" class="d-none" aria-live="polite">
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <span class="fw-semibold" id="paymentReportProgressMessage">Preparing…</span>
+                    <span class="small text-secondary" id="paymentReportProgressValue">0%</span>
+                </div>
+                <div class="progress" role="progressbar" aria-label="Payment Report progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                    <div class="progress-bar bg-danger" id="paymentReportProgressBar" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="payment-report-empty" id="paymentReportEmpty">
+                <i class="fa-regular fa-envelope-open" aria-hidden="true"></i>
+                <p class="mb-0">Choose a folder and date range to create a report.</p>
+            </div>
+            <div class="d-none" id="paymentReportResult" aria-live="polite">
+                <div class="payment-report-metrics">
+                    <div><span class="payment-report-metric-value" id="reportEmailCount">0</span><span class="payment-report-metric-label">Matching emails</span></div>
+                    <div><span class="payment-report-metric-value" id="reportAttachmentCount">0</span><span class="payment-report-metric-label">Attachments checked</span></div>
+                    <div><span class="payment-report-metric-value" id="reportRowCount">0</span><span class="payment-report-metric-label">Report rows</span></div>
+                </div>
+                <div class="alert alert-warning d-none mt-3" id="paymentReportMessage" role="status"></div>
+                <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mt-3" id="paymentReportDownloadRow">
+                    <span class="font-monospace small" id="paymentReportFilenameResult"></span>
+                    <a class="btn btn-success fw-semibold" id="paymentReportDownload" href="#">
+                        <i class="fa-solid fa-download me-2" aria-hidden="true"></i>Download Excel workbook
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div class="modal fade" id="paymentReportRulesModal" tabindex="-1" aria-labelledby="paymentReportRulesTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <form id="paymentReportRulesForm">
+                <div class="modal-header bg-dark text-white">
+                    <div>
+                        <h2 class="modal-title fs-5 fw-bold text-white" id="paymentReportRulesTitle">Payment Report email rules</h2>
+                        <p class="small text-white-50 mb-0 mt-1">Rules check both the email subject and body.</p>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <section class="report-rule-block mb-4" aria-labelledby="reportRuleMatchTitle">
+                        <div class="report-rule-heading">
+                            <span class="report-rule-icon"><i class="fa-solid fa-envelope-open-text" aria-hidden="true"></i></span>
+                            <div>
+                                <h3 id="reportRuleMatchTitle">Required email match</h3>
+                                <p>These checks are always applied before an email can contribute to the report.</p>
+                            </div>
+                        </div>
+                        <div class="report-rule-steps">
+                            <div><span class="report-rule-step">Subject</span><strong><code>Bank File_…</code></strong><small>Must begin with “Bank File_” (for example, <code>Bank File_RIRSBILL_20260312</code>).</small></div>
+                            <div><span class="report-rule-step">New message body</span><strong>Same file identifier</strong><small>The identifier after <code>Bank File_</code> must also appear in the current message body.</small></div>
+                            <div><span class="report-rule-step">Reply / forward chain</span><strong>Ignored</strong><small>Quoted original messages are not searched for a match or report details.</small></div>
+                        </div>
+                    </section>
+
+                    <section class="report-rule-block mb-4" aria-labelledby="reportRuleOutputTitle">
+                        <div class="report-rule-heading">
+                            <span class="report-rule-icon report-rule-icon-output"><i class="fa-solid fa-table" aria-hidden="true"></i></span>
+                            <div>
+                                <h3 id="reportRuleOutputTitle">Details used in the final report</h3>
+                                <p>Matching summary information is read from the email body and supported attachments.</p>
+                            </div>
+                        </div>
+                        <div class="report-rule-fields" aria-label="Final report fields">
+                            <span>Report date</span><span>Bank File Name</span><span>Records</span><span>Amount (BDT)</span>
+                        </div>
+                        <p class="form-text mb-0 mt-2">Summary Sheet totals and payment-detail rows are included when their file format and columns match.</p>
+                    </section>
+
+                    <div class="report-rule-editable mb-4">
+                        <div class="d-flex align-items-start justify-content-between gap-3 flex-wrap mb-2">
+                            <div><label for="paymentReportIncludeRules" class="form-label fw-semibold mb-1">Additional include phrases</label><p class="form-text mb-0">Optional: if set, at least one phrase must appear in the subject or current message body.</p></div>
+                            <span class="badge text-bg-light border">Optional</span>
+                        </div>
+                        <textarea class="form-control" id="paymentReportIncludeRules" rows="3" placeholder="One phrase per line" maxlength="16000" aria-describedby="paymentReportIncludeHelp"></textarea>
+                        <span id="paymentReportIncludeHelp" class="visually-hidden">Optional include phrases, one per line. Any phrase can match the subject or current message body.</span>
+                    </div>
+                    <div class="report-rule-editable">
+                        <label for="paymentReportExcludeRules" class="form-label fw-semibold">Exclude phrases <span class="text-secondary fw-normal">(optional)</span></label>
+                        <textarea class="form-control" id="paymentReportExcludeRules" rows="3" placeholder="One phrase per line" maxlength="16000"></textarea>
+                        <div class="form-text">If any phrase appears in the subject or current body, the email is excluded.</div>
+                    </div>
+                    <div class="alert alert-light border mt-3 mb-0" role="note"><strong>Supported attachments:</strong> <code>.xlsx</code> and <code>.csv</code>. Payment detail files need <code>MSISDN</code> and <code>Payment Amount</code>; Excel Summary Sheets need <code>Bank File Name</code>, <code>Records</code>, and <code>Amount (BDT)</code>.</div>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-outline-secondary me-auto" id="resetPaymentReportRules" type="button">Reset rules</button>
+                    <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancel</button>
+                    <button class="btn btn-danger fw-semibold" type="submit" id="savePaymentReportRules">Save rules</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+
+<script src="{{ url_for('static', filename='js/payment_report.js') }}" defer></script>
+{% endblock %}

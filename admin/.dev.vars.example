@@ -1,0 +1,11 @@
+# Server-side secrets for local `wrangler pages dev` and the cron worker.
+# Copy to .dev.vars (gitignored). NEVER prefix these with VITE_ and never commit values.
+
+SUPABASE_URL=https://your-project-ref.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key-here
+
+# Synthetic login email domain for normal users created in the Admin Panel.
+PORTAL_EMAIL_DOMAIN=portal.local
+
+# Required only to call POST /cron/retention manually. Generate a long random value.
+CRON_SECRET=replace-with-a-long-random-secret

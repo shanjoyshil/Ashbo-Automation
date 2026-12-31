@@ -38,9 +38,14 @@ PORTAL_ROOT_MARKER = b"Ashbo Operations Portal"
 PORTAL_LOGIN_MARKER = b"Robi Credit operations"
 
 
-def _http_get(url: str, timeout: float = 1.5) -> Tuple[Optional[int], bytes]:
+def _http_get(
+    url: str,
+    timeout: float = 1.5,
+    headers: Optional[dict] = None,
+) -> Tuple[Optional[int], bytes]:
     try:
-        with urllib.request.urlopen(url, timeout=timeout) as response:
+        req = urllib.request.Request(url, headers=headers or {})
+        with urllib.request.urlopen(req, timeout=timeout) as response:
             return response.status, response.read(262144)
     except Exception:
         return None, b""
@@ -58,7 +63,11 @@ def is_portal_running(port: int) -> bool:
         return False
     if payload.get("status") != "ok" or not payload.get("storage_ready"):
         return False
-    root_status, root_body = _http_get(f"{base_url}/", timeout=1.5)
+    root_status, root_body = _http_get(
+        f"{base_url}/",
+        timeout=1.5,
+        headers={"Accept": "text/html"},
+    )
     return root_status == 200 and (
         PORTAL_ROOT_MARKER in root_body or PORTAL_LOGIN_MARKER in root_body
     )

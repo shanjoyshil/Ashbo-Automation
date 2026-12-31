@@ -49,7 +49,7 @@ REPORT_HISTORY_TABLE = "report_history"
 ALLOWED_ACTIVITY_TYPES = frozenset({"Generate", "Upload", "Download", "Login", "Logout"})
 
 # Allowed categories
-ALLOWED_CATEGORIES = frozenset({"IR", "Payment"})
+ALLOWED_CATEGORIES = frozenset({"IR", "Payment", "System"})
 
 # Allowed statuses
 ALLOWED_STATUSES = frozenset({"Success", "Failed"})
